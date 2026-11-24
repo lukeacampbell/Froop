@@ -393,6 +393,10 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
   - *Ryan Fusco's answer (2026-11-23): Froop runs in Ryan Fusco's AWS account. How Graham Cohick and Luke Campbell get access (IAM users, roles, or SSO) will be worked out later. The instructor meeting (MQ-2026-11-19-01, on credits) may still change this.*
   - Owner: Ryan Fusco (account); group (teammate access)
   - Blocks: OPS-T02 (bootstrap needs the account), and teammates running deploys or the runbook
+- **OPS-Q13: Should Froop use Bedrock from a second account, to spread the cost across our credits?** The instructor pointed to Bedrock's cross-account model sharing and cross-account invocation (MQ-2026-11-19-01). Froop runs in Ryan Fusco's account (OPS-Q12), and Bedrock is its main usage-priced cost (OPS-002).
+  - Not yet answered. Using it would mean an IAM role in the second account that Froop's Lambdas assume to call Bedrock, and the cost caps (OPS-002, JDM-I04) would still count every call.
+  - Owner: group
+  - Blocks: nothing yet; it may change OPS-T11 and the parser and Matcher IAM roles
 - **OPS-Q07: Are the RFC-derived Requirements Intake rows right?** Luke Campbell and Graham Cohick need to confirm the rows for their areas.
   - *Graham Cohick confirms the `web-app-and-api` row (2026-11-18), as revised from WEB-001 to WEB-011. Its regeneration queue is pending WEB-Q03. Luke confirms his amended row in OPS-I05 (2026-11-21).*
   - Owner: Luke Campbell, Graham Cohick

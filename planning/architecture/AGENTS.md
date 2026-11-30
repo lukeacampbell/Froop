@@ -145,7 +145,7 @@ Most cross-area work is interfaces. In this design, they're mostly SQS messages,
 These dependencies come from the diagram and data model on RFC pp.3–5. Update this list when a decision changes them.
 
 - `web-app-and-api` owns sign-in (Cognito) and the public API. The API Lambda serves sources, matches, and settings from the table, and serves the experience bank through the experience-bank package (EB-I03). It also offers the regenerate choice, "mark as applied", and per-match regenerate (DEL-Q12). Every other area identifies the user by their Cognito `sub`.
-- `experience-bank` is fed by a single `.tex` upload through `web-app-and-api` (presigned POST to `uploads/`, EB-018), and each upload replaces the bank. It provides verbatim roles, bullets, and skills (`source` and `text`), plus the term resolver, through its package (EB-I03). Users are `web-app-and-api` (list and delete), `job-discovery-and-matching` (selects bullets), and `delivery` (renders them). No other area reads its items from the table directly.
+- `experience-bank` is fed by a single `.tex` upload through `web-app-and-api` (presigned POST to `uploads/`, EB-018), and each upload replaces the bank. It provides verbatim roles, bullets, and skills (`source` and `text`), through its package (EB-I03). The term resolver is deferred (EB-007). Users are `web-app-and-api` (list and delete), `job-discovery-and-matching` (selects bullets), and `delivery` (renders them). No other area reads its items from the table directly.
 - `job-discovery-and-matching` provides matches to `delivery` through `MATCH#` items and the SQS render message: ranked experiences, projects, and skills by category (DEL-010). It marks matches for the next digest (DEL-011), and re-ranks matches when a student regenerates (DEL-014). It reads the bank through the experience-bank package (EB-I03) and settings that `web-app-and-api` writes.
 - `delivery` fits and renders one-page resume PDFs (`resume/` prefix, kept for as long as the match exists), and sends instant emails with the PDF attached and digests with signed links. `web-app-and-api` serves signed links to the PDFs (`GET /matches/{postingKey}`).
 - `database` designs the shared DynamoDB table: its access patterns, keys, indexes, and every item type. Every area reads or writes through those definitions.
@@ -175,6 +175,10 @@ Questions that span areas or affect the whole architecture. They use the `SYS-Q`
 - **SYS-Q05: Add "no account deletion" to the RFC's Non-Goals?** A student can delete their experience bank, but nothing deletes their account, matches, or resume PDFs. **Proposed answer (Graham Cohick, 2026-11-18, WEB-012):** list account deletion as a non-goal for this version, and delete a student's data by hand on request. **Ryan Fusco agrees (2026-11-19). Luke Campbell agrees (2026-11-21):** omit self-service account deletion to keep the demo focused; retain manual deletion on request. Resolved: all three agree.
   - Owner: group
   - Blocks: WEB-012, and the Non-Goals section of the revised RFC
+
+- **SYS-Q06: May the TeX test run before Phase 2?** The riskiest part of Froop is whether `pdflatex` runs inside a Lambda container (DEL-T01 criterion 5). Phase 1 forbids writing code, so the test would otherwise wait until every area's plan is agreed. **Proposed answer (Ryan Fusco, 2026-11-24):** allow one exception: a throwaway test outside the repository (a Dockerfile and one EB-T08-style sample resume, compiled locally in the Lambda runtime). Nothing from it is committed as code; its results (image size, compile time, cold start, and any problem found) are written into `delivery/architecture.md`, and DEL-T01 is still built properly in Phase 2. **Graham Cohick agrees (2026-11-24).** Waiting for Luke Campbell.
+  - Owner: group
+  - Blocks: starting the TeX test before Phase 2
 
 ## Keeping Area Diagrams Current
 

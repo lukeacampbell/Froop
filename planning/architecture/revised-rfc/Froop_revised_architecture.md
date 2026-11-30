@@ -5,7 +5,7 @@
 | Status | Revised. It reflects Accepted decisions only. |
 | Based on | `architecture/inputs/Froop_inital_architecture.pdf` (RFC 0001, last updated 2026-11-03) |
 | Repository | https://github.com/lukeacampbell/Froop |
-| Last updated | 2026-11-29 |
+| Last updated | 2026-11-30 |
 
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
 
@@ -58,6 +58,21 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 | 2026-11-19 | WEB-013: The API's side of regeneration | API |
 | 2026-11-19 | EB-019: The package creates the upload record, and an unused link expires | Data Model, API |
 | 2026-11-19 | DB-I05: Profile and Settings items (accepted by every owner) | Data Model |
+| 2026-11-21 | SYS-Q05 and WEB-012: no self-service account deletion | Non-Goals |
+| 2026-11-21 | OPS-001 to OPS-012 accepted by every owner | AWS Services (ECR), Infrastructure as Code, CI/CD |
+| 2026-11-21 | DB-001, DB-I01, DB-I03, and DB-I04 (base) accepted by every owner | Data Model |
+| 2026-11-23 | OPS-I01 to OPS-I04 accepted by every owner | Infrastructure as Code, Security, Observability (no text change) |
+| 2026-11-23 | EB-I01 and the EB-019 extension to EB-I03 accepted by every owner | Data Model (no text change) |
+| 2026-11-23 | JDM-011 (WEB-Q08) and the EB-019 amendment: the work record alone triggers regeneration after an upload | Data Model, API |
+| 2026-11-23 | DB-Q10 and DB-I02: the upload-link deadline is separate from TTL; experience items accepted by every owner | Data Model |
+| 2026-11-23 | EB-020: no automatic retry of unclassified sections | Data Model |
+| 2026-11-23 | DEL-021: the Renderer invokes the Notifier for instant emails; DEL-022: no sweep for stuck instant emails | Architecture diagram, Security |
+| 2026-11-23 | WEB-012 and WEB-I01 accepted | Non-Goals, API (no text change) |
+| 2026-11-23 | EB-021: a stuck upload reports `failed`, the parser has a DLQ, and the later-issued upload wins; EB-022: students' own macros aren't expanded | Data Model |
+| 2026-11-23 | WEB-014: the dashboard uses Vite, React, TypeScript, and oidc-client-ts | AWS Services (no text change) |
+| 2026-11-24 | EB-023 (the `source`-to-`text` rules), EB-024 (the leftover-section Bedrock call), EB-025 (parser retries and limits); WEB-014 amended: generated API types | Data Model |
+| 2026-11-24 | EB-015 and EB-016 amended: `\resumeSubSubheading` and `\resumeSubItem`; DEL-023: the Renderer's allowed commands come from the experience-bank package | Security |
+| 2026-11-24 | EB-026: the parser ignores the preamble, and checks only the document body for dangerous commands | Security |
 
 ## Team
 
@@ -69,7 +84,7 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 
 Shared platform/database ownership is confirmed (SYS-Q01/02): Ryan coordinates; Ryan, Graham and Luke share decision authority. The detailed area owners are listed in `planning/architecture/AGENTS.md`.
 
-> **Current discovery scope (JDM-013):** Jobicy shared engineering feed for intended deployment; Greenhouse retained locally. The earlier shared Greenhouse contracts below are pending JDM-Q07 amendments, not a deployed Jobicy integration. Historical agreement: Greenhouse only. All owners agree to the shared scope/demo wording (SYS-Q04). JDM-006/007/008/009 and JDM-I03/I04 record accepted cost, delivery, identity and filter behavior. Other proposals, including regeneration intake JDM-I05, remain pending.
+> **Current discovery scope (JDM-013):** Jobicy shared engineering feed for intended deployment; Greenhouse retained locally. The earlier shared Greenhouse contracts below are pending JDM-Q07 amendments, not a deployed Jobicy integration. Historical agreement: Greenhouse only. All owners agree to the shared scope/demo wording (SYS-Q04). JDM-006/007/008/009 and JDM-I03/I04 record accepted cost, delivery, identity and filter behavior. Regeneration intake JDM-I05 and its JDM-011 clarification are Accepted. Other proposals, including the DB-I04 regeneration amendment, remain pending.
 
 ## Summary
 
@@ -152,11 +167,11 @@ All app data, from user profiles to job matches, lives in DynamoDB. S3 holds upl
 - **Experience items:** each role, bullet, and skill stores both its exact LaTeX `source` and its plain `text`. Both come from the uploaded file without any rewording. Plain text is used for matching and the dashboard, and the source is used to build new resumes.
 - **Header block:** each upload also stores its header block (name and contact details) verbatim, and every generated resume starts with it.
 - **Matches:** matches never expire, so students can look back at them later. Postings still expire.
-- **Upload status:** an upload records its status: `awaiting_file` (link issued), `pending` (file arrived), `parsed`, `parsed_with_unclassified` (when the Bedrock cost cap was reached), or `failed`. A link that's never used reports `expired`, and a student who never uploaded reports `none` (EB-019).
+- **Upload status:** an upload records its status: `awaiting_file` (link issued), `pending` (file arrived), `parsed`, `parsed_with_unclassified` (when a leftover section couldn't be classified: the Bedrock cost cap was reached, the section was over the size limits, or the call failed, EB-024), or `failed`. An upload still `pending` after 10 minutes reports `failed` with reason `timeout`, and when two uploads finish out of order the one issued later becomes current (EB-021). A link that's never used reports `expired`, and a student who never uploaded reports `none` (EB-019). Unclassified sections aren't retried automatically; uploading again tries again (EB-020). Students' own `\newcommand` macros aren't expanded (EB-022).
 - **Replacing the bank:** a new upload's items are written under its own `docId` and become current in one pointer switch, so no reader ever sees a half-replaced bank (EB-008). Every section is labeled with a category, and skills keep their own categories (EB-016).
 - **postingKey (JDM-008, pending JDM-Q07):** `gh.{boardToken}.{jobPostId}`. The same Greenhouse post reached through catalog/private sources has one identity; distinct provider post IDs stay distinct. Conditional puts block duplicate postings and matches.
 - **Postings:** public provider records store title, company, location, description and apply link; source/subscription records hold membership separately. Postings expire 30 days after last seen; readers check expiry without waiting for TTL deletion (DB-I04).
-- **Capacity and durable work:** on-demand table and GSIs (DB-001). DB-I04 defines durable WORK records, dispatcher checkpoints and cost reservations. Pending work has no TTL; recovery scans are paginated. Bank schema expiry clarification remains pending DB-Q10; the regeneration amendment remains separately pending WEB-Q08.
+- **Capacity and durable work:** on-demand table and GSIs (DB-001). DB-I04 defines durable WORK records, dispatcher checkpoints and cost reservations. Pending work has no TTL; recovery scans are paginated. Upload-link deadlines are stored apart from TTL, so a current bank never expires (DB-Q10, DB-I02). The DB-I04 regeneration amendment remains pending.
 - **Indexes:**
   - GSI1: catalog sources, private sources, source subscribers and board postings (DB-I01/I04).
   - GSI2: matches waiting for the next hourly UTC or daily 13:00 UTC digest window (DB-I03; DEL-020).
@@ -185,7 +200,7 @@ Source/API contract below is pending JDM-Q07; its previously agreed constraint i
 | GET | /health | no | Health check |
 | GET | /me | yes | Get profile and settings. The first call creates them, with default settings. |
 | PUT | /me | yes | Replace settings (delivery mode, filters). Invalid settings are rejected. |
-| POST | /uploads | yes | Get a link to upload one LaTeX (`.tex`) file, and record the "regenerate?" choice on the upload record (EB-019) When the student opts in, the request is saved before the link is returned (WEB-013). |
+| POST | /uploads | yes | Get a link to upload one LaTeX (`.tex`) file, and record the "regenerate?" choice on the upload record for display (EB-019). When the student opts in, a regeneration work record is saved before the link is returned, and that record alone triggers regeneration once the upload parses (WEB-013, JDM-011). |
 | GET | /experience | yes | List the experience bank, with the upload's status (EB-019) |
 | DELETE | /experience | yes | Delete the experience bank and the uploaded file |
 | GET | /sources | yes | List catalog sources and the user's private sources |
@@ -243,8 +258,8 @@ Each module creates its own Lambdas, queues, roles, and alarms.
 - **Links:** upload links only allow one file in the user's own folder, and resume links expire. Links signed for the dashboard expire after 15 minutes, and only for resumes that have finished rendering.
 - **Cross-origin access:** the API accepts browser requests only from the dashboard's own address.
 - **Logs:** the API never logs tokens, email addresses, or resume text.
-- **Uploaded LaTeX is never run as code:** the parser only reads it as text and rejects dangerous commands (EB-009). The Renderer compiles only the macros its own template defines, with shell escape off (DEL-002).
-- **IAM:** each Lambda has its own role, with only the access it needs.
+- **Uploaded LaTeX is never run as code:** the parser only reads it as text, ignores the preamble, and rejects dangerous commands in the document body (EB-009, EB-026). The Renderer compiles only the macros its own template defines plus the formatting commands the experience-bank package lists, with shell escape off (DEL-002, DEL-023).
+- **IAM:** each Lambda has its own role, with only the access it needs. The Renderer may invoke only the Notifier, to send instant emails (DEL-021).
 - **Secrets:** the only secret is the CloudFront signing key. It's kept in Secrets Manager, and only the api and notifier can read it. Job boards need no keys, and CI uses OIDC instead of AWS keys.
 
 ## Observability

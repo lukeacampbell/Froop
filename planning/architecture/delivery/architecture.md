@@ -492,4 +492,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| _None yet._ | | |
+| JDM-Q07 | [job-discovery-and-matching/architecture.md](../job-discovery-and-matching/architecture.md#open-questions) | Review Jobicy source, identity, availability, hourly dispatch, and attribution amendments before production wiring. Luke approved discovery scope; consumer acceptance remains pending. |

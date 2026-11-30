@@ -255,6 +255,34 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   - **Luke's proposed answer (2026-11-21):** Persist the 15-minute deadline as uploadExpiresAt; keep the public create_upload response's expiresAt field unchanged. Reserve the table TTL attribute expiresAt for intentional record deletion. Current upload metadata and its current-bank items have no TTL; link expiry alone must never delete them. Apply retention/cleanup only when an item is no longer current, under the bank cleanup policy.
   - Reasoning: DB-T01 selects expiresAt as the table TTL attribute, while EB-019/DB-I02 reuse that name for the link deadline. [DynamoDB TTL documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-how-to.html) specifies one attribute name for deletion eligibility. Luke agrees to the proposed separation; Ryan and Graham must confirm it before the shared schema is changed.
 
+### DB-I04 amendment B: Jobicy discovery (JDM-Q07 / JDM-T12)
+Status: Proposed for shared adoption. Luke authorized implementation on 2026-11-29;
+Ryan/Graham acceptance is not implied. Existing contracts are not renamed/removed.
+- Access patterns: claim/resume one feed, idempotently persist provider IDs, query
+  pending discoveries for later per-user fan-out. Existing PK/SK/GSI1 conventions
+  are reused; no new table/index is required.
+- Checkpoint: `SOURCE#jobicy.engineering` / `DISCOVERY`, itemType
+  `DiscoveryCheckpoint`. Fields: `leaseOwner` (unique invocation token), epoch
+  `leaseUntil`, `cursor` (string/null), bounded `cursorHashes`, `startedAt`,
+  `running`, `baselineComplete`, `nextPollAt`, `lastSuccessAt`. The Source META
+  record remains untouched. Token + expiry fence every mutation/transaction.
+- Posting: `POSTING#jobicy.{id}` / `META`, itemType Posting, provider jobicy,
+  string jobPostId, postingKey, sourceId, title, company, location, description,
+  applyUrl, attribution, publishedAt, epoch firstSeenAt/lastSeenAt,
+  availability=advertised, discoveryStatus=baseline|pending (future complete).
+  No boardToken, active/expiry inference, or TTL. Consumer migration must explicitly
+  handle this provider's lifecycle instead of Greenhouse closure/expiry rules.
+- Pending index only on new IDs after baseline: GSI1PK
+  `DISCOVERY#jobicy.engineering#PENDING`, GSI1SK `POSTING#{postingKey}`.
+  Future fan-out must query with pagination, confirm base state, persist all
+  per-user work before acknowledging/removing the sparse index. That consumer
+  is not part of T12. Replayed discovery only updates lastSeenAt on existing rows.
+- Entire page validated before writes. Chunks of <=10 postings + checkpoint fence
+  transact below 4 MiB, each serialized posting <=300 KiB. Checkpoint advances
+  after all chunks. Partial writes replay safely; baseline remains quiet until
+  the first complete traversal. No automatic retention/reset migration.
+Implementation: libs/froop_keys, services/scraper/dynamo_discovery.py.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).
@@ -262,3 +290,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | JDM-Q03, DB-I04 | `job-discovery-and-matching/architecture.md`; this file | Review the complete discovery/work/cost schema, GSI3 proposal and open digest/history details with all owners. |
+| JDM-Q07 | [job-discovery-and-matching/architecture.md](../job-discovery-and-matching/architecture.md#open-questions) | Review Jobicy source, identity, availability, hourly dispatch, and attribution amendments before production wiring. Luke approved discovery scope; consumer acceptance remains pending. |

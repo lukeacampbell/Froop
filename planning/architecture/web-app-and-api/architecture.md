@@ -538,3 +538,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | JDM-011 / DB-Q10 | job-discovery-and-matching/architecture.md; database/architecture.md | Review trigger/expiry clarification and DB regeneration amendment; keep WEB-T10 and diagram aligned after agreement. |
+| JDM-Q07 | [job-discovery-and-matching/architecture.md](../job-discovery-and-matching/architecture.md#open-questions) | Review Jobicy source, identity, availability, hourly dispatch, and attribution amendments before production wiring. Luke approved discovery scope; consumer acceptance remains pending. |

@@ -9,12 +9,12 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 
 ## Purpose
 
-Find Greenhouse jobs from subscribed boards and select the student’s existing experience for a tailored resume.
+Discover Jobicy engineering jobs and select the student’s existing experience for a tailored resume.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: 2. Implementation for JDM-T01 and JDM-T11/T12 (Luke authorized 2026-11-23, 2026-11-27 and 2026-11-29); remaining tasks retain their existing gates.
 Area state: Draft
-Last reviewed: 2026-11-21
+Last reviewed: 2026-11-29
 
 ## Files
 
@@ -51,4 +51,4 @@ Where to look:
 - Proposing anything that adds cost or a new external service.
 - Moving any item to `Accepted`, or the area to `In Review` or `Approved`.
 
-**Ground rules:** Greenhouse only for this version. State each decision and its reasoning. Keep work in Phase 1; preserve the submitted baseline; do not attribute agreement to other owners.
+**Ground rules:** Jobicy for intended deployed discovery; Greenhouse retained locally (JDM-013). Cross-area changes require JDM-Q07 agreement. State each decision and its reasoning. JDM-T01 has Luke's scoped Phase 2 approval (2026-11-23); other work remains subject to its existing gates. Preserve the submitted baseline; do not attribute agreement to other owners.

@@ -5,14 +5,22 @@
 | Status | Revised. It reflects Accepted decisions only. |
 | Based on | `architecture/inputs/Froop_inital_architecture.pdf` (RFC 0001, last updated 2026-11-03) |
 | Repository | https://github.com/lukeacampbell/Froop |
-| Last updated | 2026-11-21 |
+| Last updated | 2026-11-29 |
 
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
+
+**Discovery implementation (JDM-014, 2026-11-29):** the container worker,
+DynamoDB persistence, SQS retries/continuations, hourly Scheduler and dev Terraform
+module are implemented and locally validated. They consume the existing shared
+table; DB-I04 amendment B and the shared rollout remain pending JDM-Q07. No deploy
+has run. See `infra/README.md` for exact resource/data boundaries and verification.
 
 ## Change Log
 
 | Date | Decision | Sections changed |
 |---|---|---|
+| 2026-11-29 | JDM-014 | Discovery implementation: DynamoDB worker, SQS, hourly schedule and dev deployment config; shared rollout remains pending JDM-Q07 |
+| 2026-11-27 | JDM-013 | Discovery provider changed to Jobicy in Luke's scope; shared source/data/UI/demo amendments marked pending JDM-Q07 |
 | 2026-11-16 | EB-001: Accept only a single LaTeX resume or CV | Summary, Goals, Architecture diagram, Data Model, API, Demo Plan |
 | 2026-11-16 | EB-002: A new upload replaces the whole bank | Summary, Data Model |
 | 2026-11-16 | EB-003: Parse by section without an LLM; Bedrock only for leftover sections | AWS Services (Bedrock), Architecture diagram |
@@ -61,13 +69,13 @@ This is the current version of the Froop architecture proposal. It starts from t
 
 Shared platform/database ownership is confirmed (SYS-Q01/02): Ryan coordinates; Ryan, Graham and Luke share decision authority. The detailed area owners are listed in `planning/architecture/AGENTS.md`.
 
-> **Current discovery scope:** Greenhouse only. All owners agree to the shared scope/demo wording (SYS-Q04). JDM-006/007/008/009 and JDM-I03/I04 record accepted cost, delivery, identity and filter behavior. Other proposals, including regeneration intake JDM-I05, remain pending.
+> **Current discovery scope (JDM-013):** Jobicy shared engineering feed for intended deployment; Greenhouse retained locally. The earlier shared Greenhouse contracts below are pending JDM-Q07 amendments, not a deployed Jobicy integration. Historical agreement: Greenhouse only. All owners agree to the shared scope/demo wording (SYS-Q04). JDM-006/007/008/009 and JDM-I03/I04 record accepted cost, delivery, identity and filter behavior. Other proposals, including regeneration intake JDM-I05, remain pending.
 
 ## Summary
 
 Froop finds new internship and job postings and builds a tailored one-page resume for each match from the student's own words.
 - **Upload:** students upload their complete resume or CV as a single LaTeX (`.tex`) file. The Jake's Resume template is fully supported. Froop splits the file by section into an experience bank of verbatim bullets, roles, and skills, plus the resume's header. A new upload replaces the bank. The student chooses whether to regenerate resumes for existing matches whose postings are still active and that they haven't applied to. Any single match can also be regenerated from the dashboard.
-- **Discovery:** on a schedule, Froop checks a curated catalog of Greenhouse boards and public Greenhouse boards a student adds privately. Listings come from the Job Board API.
+- **Discovery (shared wording pending JDM-Q07):** on a schedule, Froop checks a curated catalog of Greenhouse boards and public Greenhouse boards a student adds privately. Listings come from the Job Board API.
 - **Tailoring:** for each match, an AI model ranks the student's bullets and skills without editing a word. Froop fits the highest-ranked ones onto a one-page LaTeX resume. Every resume has the student's header, Education, and Experience. It adds Projects and Technical Skills whenever they fit, and Awards, Certifications, or Publications if there's still room. Leadership and any other section are never included.
 - **Results:**
   - Students get the PDF attached to an instant email, or as links in an hourly or daily digest.
@@ -81,8 +89,8 @@ Internship postings are spread across hundreds of job boards, and tailoring a re
 
 ### Goals
 
-- **Goal 1:** Repeatedly discover the same Greenhouse post, including through catalog and private references to the same board, without duplicate postings or user matches.
-- **Goal 2:** Discover postings from the Greenhouse catalog and a user-added Greenhouse board.
+- **Goal 1 (pending JDM-Q07):** Repeatedly discover the same Greenhouse post, including through catalog and private references to the same board, without duplicate postings or user matches.
+- **Goal 2 (pending JDM-Q07):** Discover postings from the Greenhouse catalog and a user-added Greenhouse board.
 - **Goal 3:** Upload a LaTeX resume and see it split into bullets that match the original text exactly.
 - **Goal 4:** Get a one-page PDF resume for each job match.
 
@@ -146,7 +154,7 @@ All app data, from user profiles to job matches, lives in DynamoDB. S3 holds upl
 - **Matches:** matches never expire, so students can look back at them later. Postings still expire.
 - **Upload status:** an upload records its status: `awaiting_file` (link issued), `pending` (file arrived), `parsed`, `parsed_with_unclassified` (when the Bedrock cost cap was reached), or `failed`. A link that's never used reports `expired`, and a student who never uploaded reports `none` (EB-019).
 - **Replacing the bank:** a new upload's items are written under its own `docId` and become current in one pointer switch, so no reader ever sees a half-replaced bank (EB-008). Every section is labeled with a category, and skills keep their own categories (EB-016).
-- **postingKey (JDM-008):** `gh.{boardToken}.{jobPostId}`. The same Greenhouse post reached through catalog/private sources has one identity; distinct provider post IDs stay distinct. Conditional puts block duplicate postings and matches.
+- **postingKey (JDM-008, pending JDM-Q07):** `gh.{boardToken}.{jobPostId}`. The same Greenhouse post reached through catalog/private sources has one identity; distinct provider post IDs stay distinct. Conditional puts block duplicate postings and matches.
 - **Postings:** public provider records store title, company, location, description and apply link; source/subscription records hold membership separately. Postings expire 30 days after last seen; readers check expiry without waiting for TTL deletion (DB-I04).
 - **Capacity and durable work:** on-demand table and GSIs (DB-001). DB-I04 defines durable WORK records, dispatcher checkpoints and cost reservations. Pending work has no TTL; recovery scans are paginated. Bank schema expiry clarification remains pending DB-Q10; the regeneration amendment remains separately pending WEB-Q08.
 - **Indexes:**
@@ -170,7 +178,7 @@ All app data, from user profiles to job matches, lives in DynamoDB. S3 holds upl
 
 ## API
 
-Discovery sources are limited to Greenhouse boards (JDM-001). Arbitrary careers pages are no longer supported. Source validation and ownership follow Accepted JDM-I01: validated board tokens/recognized Greenhouse URLs, authenticated user ownership and durable refresh intake.
+Source/API contract below is pending JDM-Q07; its previously agreed constraint is Greenhouse boards (JDM-001). Arbitrary careers pages are no longer supported. Source validation and ownership follow Accepted JDM-I01: validated board tokens/recognized Greenhouse URLs, authenticated user ownership and durable refresh intake.
 
 | Method | Path | Auth Required? | Description |
 |---|---|---|---|
@@ -251,14 +259,14 @@ Each module creates its own Lambdas, queues, roles, and alarms.
 Recorded video.
 
 1. Sign up and upload a LaTeX resume. The parsed bullets match the original text word for word.
-2. Add a Greenhouse board privately and trigger a refresh. Show postings from that board and the catalog.
+2. *(Pending JDM-Q07)* Add a Greenhouse board privately and trigger a refresh. Show postings from that board and the catalog.
 3. Refresh again, including catalog/private references to the same board. Show one posting and one match per provider job ID, with no duplicate email.
 4. Open the match email and its attached PDF. Every line matches a bullet in the bank, and the resume fits on one page.
-5. Configure an invalid Greenhouse board token in the demo, show the source failure alarm, and show other boards continuing to update.
+5. *(Pending JDM-Q07)* Configure an invalid Greenhouse board token in the demo, show the source failure alarm, and show other boards continuing to update.
 
 ## Risks and Open Questions
 
-- **Greenhouse availability (JDM-001):** public API failures or changed response shapes can interrupt discovery; browser scraping has been removed.
+- **Jobicy availability (JDM-013):** public API failures, publication delay, remote-only coverage and the seven-day discovery window limit discovery. Follow cursor pagination and retain Jobicy links/attribution. Feed absence is not closure; separate availability reconciliation needs JDM-Q07.
 - **Bedrock:** none of us have used it yet.
 - **Delivering the resume:** resolved by DEL-004. Instant emails attach the PDF. Digests carry signed links, so they stay small and are less likely to be marked as spam. Once a link expires, the dashboard signs a fresh one.
 
@@ -267,7 +275,7 @@ Open questions from planning are tracked in each area's `architecture.md` and in
 ## Alternatives Considered
 
 - **Fargate:** we considered it but chose Lambda, because the work is idle most of the day, and the Greenhouse adapter needs only HTTP (JDM-001).
-- **Multiple providers and LLM webpage extraction (JDM-001):** removed for this version. Greenhouse Job Board JSON supplies listings; no browser or extraction LLM is needed.
+- **Multiple providers and LLM webpage extraction (JDM-001):** removed for this version. JDM-013 now selects Jobicy JSON for deployed discovery; no browser or extraction LLM is needed.
 - **Accepting PDF, DOCX, and TXT resumes (EB-001):** we chose LaTeX only. A deterministic section parser can keep the text verbatim with little or no LLM use, while other formats need OCR or LLM splitting.
 
 ## AI Usage

@@ -1,0 +1,107 @@
+name: Discovery checks and manual dev deployment
+
+on:
+  pull_request:
+    paths:
+      - 'services/scraper/**'
+      - 'libs/froop_keys/**'
+      - 'infra/**'
+      - '.github/workflows/discovery.yml'
+  workflow_dispatch:
+    inputs:
+      deploy:
+        description: Deploy discovery to the configured development account
+        type: boolean
+        default: false
+      enable_schedule:
+        description: Enable hourly discovery after deployment
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r services/scraper/requirements-dev.txt
+      - run: python -m unittest discover -s services/scraper -p 'test_*.py'
+        env:
+          PYTHONPATH: libs
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.0'
+      - run: terraform fmt -check -recursive infra
+      - run: |
+          terraform -chdir=infra/envs/dev init -backend=false -input=false
+          terraform -chdir=infra/envs/dev validate
+          terraform -chdir=infra/envs/dev test
+          terraform -chdir=infra/modules/ingestion init -backend=false -input=false
+          terraform -chdir=infra/modules/ingestion test
+      - run: docker build --platform linux/amd64 -f services/scraper/Dockerfile -t froop-discovery-test .
+
+  deploy:
+    needs: checks
+    if: github.event_name == 'workflow_dispatch' && inputs.deploy && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: froop-dev
+    concurrency:
+      group: froop-dev-discovery-deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      EXPECTED_ACCOUNT_ID: ${{ vars.AWS_ACCOUNT_ID }}
+      ECR_REPOSITORY_URL: ${{ vars.SCRAPER_ECR_REPOSITORY_URL }}
+      TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+      TF_VAR_aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+      TF_VAR_table_name: ${{ vars.FROOP_TABLE_NAME }}
+      TF_VAR_alarm_topic_arn: ${{ vars.FROOP_ALARM_TOPIC_ARN }}
+      TF_VAR_permissions_boundary_arn: ${{ vars.FROOP_PERMISSIONS_BOUNDARY_ARN }}
+      TF_VAR_schedule_enabled: ${{ inputs.enable_schedule }}
+      STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check account configuration
+        shell: bash
+        run: |
+          set -euo pipefail
+          for name in AWS_REGION EXPECTED_ACCOUNT_ID ECR_REPOSITORY_URL STATE_BUCKET TF_VAR_table_name TF_VAR_alarm_topic_arn TF_VAR_permissions_boundary_arn; do
+            test -n "${!name}" || { echo "Missing environment variable: $name"; exit 1; }
+          done
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - name: Publish an immutable image reference
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(aws sts get-caller-identity --query Account --output text)" = "$EXPECTED_ACCOUNT_ID"
+          registry="${ECR_REPOSITORY_URL%%/*}"
+          repository="${ECR_REPOSITORY_URL#*/}"
+          tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+          docker build --platform linux/amd64 -f services/scraper/Dockerfile -t "$ECR_REPOSITORY_URL:$tag" .
+          docker push "$ECR_REPOSITORY_URL:$tag"
+          digest="$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)"
+          echo "TF_VAR_image_uri=$ECR_REPOSITORY_URL@$digest" >> "$GITHUB_ENV"
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: '1.14.0'
+      - name: Plan and deploy discovery
+        shell: bash
+        run: |
+          set -euo pipefail
+          terraform -chdir=infra/envs/dev init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="key=froop/dev/discovery.tfstate" -backend-config="region=$AWS_REGION" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=infra/envs/dev plan -input=false -out=discovery.tfplan
+          terraform -chdir=infra/envs/dev apply -input=false discovery.tfplan

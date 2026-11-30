@@ -348,6 +348,19 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
   - Owner: Graham Cohick (proposes), group (accepts)
   - Blocks: the `web-app-and-api` implementation plan's dashboard tasks, and the dashboard's part of OPS-I01
 
+### JDM-T12 scoped deployment review (2026-11-29)
+Proposed for shared adoption under JDM-Q07. Luke authorized implementing a
+container scraper, SQS queue/DLQ, Scheduler hourly at minute 17 UTC, scoped roles,
+14-day log group and error/DLQ alarms in infra/modules/ingestion. It consumes the
+existing shared table, ECR repository and SNS topic. No VPC or new shared store.
+The new discovery workflow checks PRs without AWS and deploys only on manual
+main-branch dispatch through protected environment froop-dev/OIDC. This is a
+scoped rollout, not acceptance of changing OPS-005's future automatic full deploy.
+Account owner must configure environment-bound OIDC trust, main-only environment
+rules, boundary, existing bootstrap resources and regional concurrency quota.
+The initial schedule is disabled. Runtime counts and timeouts are documented in
+infra/README.md; no actual deployment or shared acceptance has occurred.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).
@@ -355,3 +368,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | JDM-Q03, OPS-I05 | `job-discovery-and-matching/architecture.md`; this file | Agree amended HTTP-only intake, dispatcher/recovery configuration and ingestion module placement. |
+| JDM-Q07 | [job-discovery-and-matching/architecture.md](../job-discovery-and-matching/architecture.md#open-questions) | Review Jobicy source, identity, availability, hourly dispatch, and attribution amendments before production wiring. Luke approved discovery scope; consumer acceptance remains pending. |

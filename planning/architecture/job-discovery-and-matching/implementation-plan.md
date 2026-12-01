@@ -104,3 +104,10 @@ Acceptance criteria:
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Group agrees revised Greenhouse demo: catalog plus user-added board, repeated poll without duplicate matches, tailored PDF, isolated board failure. Integration validation waits for the approved Phase 3/4 plan.
 Status: Blocked (JDM-003/004 remain Proposed, through JDM-T04; OPS-I01 to I05 Accepted; shared Greenhouse demo wording is agreed)
+
+### JDM-T01 local branch preservation (2026-12-01)
+Luke explicitly requested separating the existing Greenhouse tools from Jobicy.
+This branch preserves only the JDM-T01 adapter and authorized local catalog checker,
+its data and 25 offline tests. No AWS resources or Jobicy implementation are added.
+Original scoped implementation authorization: 2026-11-23. The repository-wide phase
+and other owners' decisions are unchanged. CI completion is not claimed.

@@ -12,9 +12,9 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 Find Greenhouse jobs from subscribed boards and select the student’s existing experience for a tailored resume.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: scoped JDM-T01 local implementation authorized by Luke (2026-11-23), preserved separately at his request (2026-12-01); all other work retains its existing phase.
 Area state: Draft
-Last reviewed: 2026-11-21
+Last reviewed: 2026-12-01
 
 ## Files
 

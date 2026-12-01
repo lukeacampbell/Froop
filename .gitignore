@@ -1,0 +1,5 @@
+__pycache__/
+*.py[cod]
+.venv/
+.catalog-check.lock
+services/scraper/catalog-progress.jsonl

@@ -1,8 +1,8 @@
 __pycache__/
 *.py[cod]
 .venv/
+.worktrees/
 .catalog-check.lock
-services/scraper/catalog-progress.jsonl
 jobicy-state.sqlite3*
 .terraform/
 *.tfstate

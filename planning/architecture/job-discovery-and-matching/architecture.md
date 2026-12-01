@@ -269,6 +269,91 @@ Accepted by: Luke Campbell (2026-11-18, JDM side), Ryan Fusco (2026-11-19, uploa
   - Luke approves discovery direction only; Graham/Ryan/shared-schema acceptance is pending. Shared Summary/Goals/Demo and old diagrams need their contract-dependent wording reconciled when accepted.
 
 
+### Jobicy change requests (2026-12-01)
+
+These are concrete amendments under JDM-Q07, **Proposed for cross-owner review**.
+Luke requested recording them so teammates can assess the implemented discovery
+slice. Implementation on a feature branch is not shared approval or permission to
+deploy. Reply at the individual request below; after agreement, update the named
+consumer plan/interface and diagram. No approvals are attributed to others.
+
+Branch scope: `feature/JDM-T12-jobicy-discovery` contains only Jobicy discovery;
+`feature/JDM-T01-greenhouse-local` preserves local Greenhouse code/catalog/tests
+independently from current main. No company catalog is packaged or scheduled in
+Jobicy. The shared text converter has no provider dependency.
+
+| Request | Owner / reviewer | Existing contract affected | Concrete requested change | Blocks / status |
+|---|---|---|---|---|
+| JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
+| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; awaiting shared review |
+| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; awaiting shared review |
+| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Rendering/email integration; awaiting Ryan |
+| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Shared scope/demo signoff; awaiting group |
+
+**JDM-Q08 - API, settings and enrollment.** Graham: the deployed source proposal
+changes from many `gh.{boardToken}` or private sources to `jobicy.engineering`.
+Do not accept arbitrary board URLs for this feed. Please decide whether the existing
+subscription endpoint attaches a user to that fixed source or enrollment does so
+automatically, and update WEB-T07/UI and its diagram accordingly. Existing settings
+still filter each user's jobs downstream; the engineering feed is not proof of a
+SWE/entry-level/location match. Current defaults are `titleIncludes=["intern"]`
+and daily email; Luke's requested experience is SWE alerts. Please explicitly
+review the default title filter and instant-versus-digest choice rather than
+silently changing DB-I05. The implemented first *global* pass is quiet. Whether a
+newly enrolled user gets existing feed jobs is not implemented and needs agreement.
+No source UI, enrollment, matching consumer or default-setting change has shipped.
+
+**JDM-Q09 - Shared schema and recovery.** All owners: review DB-I04 amendment B
+against `libs/froop_keys` and `services/scraper/dynamo_discovery.py`. It adds
+`SOURCE#jobicy.engineering` / `DISCOVERY` separately from Source META; keeps
+`POSTING#jobicy.{id}` / META; uses string jobPostId, sourceId, attribution and
+availability=advertised; and indexes pending discoveries as
+`DISCOVERY#jobicy.engineering#PENDING` in GSI1. There is no boardToken or inferred
+active/expiry state. Existing readers that require active/expiresAt therefore need
+an explicit provider-aware amendment before use. Seven-day feed absence must not
+close a posting. Decide status-check freshness and retention before matching
+stored jobs; unbounded dedup/pending history is an acknowledged current limitation.
+The future consumer must paginate, reread base state, persist per-user work, then
+acknowledge/remove the index. This consumer is not implemented. Please review the
+additive key helper and Moto coverage rather than treating DB-T02/T03 as complete.
+
+**JDM-Q10 - Operations and deployment.** All owners: review the exact module and
+runbook in `infra/README.md`. The implementation uses one hourly tick at minute 17
+UTC, SQS retry/DLQ and continuation messages, a 120s/256MB container worker,
+180s fenced lease, reserved/event-source concurrency 2, batch size 1, 720s queue
+visibility, five receives, 14-day logs and failure/DLQ alarms. No VPC, browser,
+Bedrock or SES call is in this slice. It consumes the existing table, ECR repo,
+SNS topic, boundary and backend bucket; it does not bootstrap them. Please agree
+how `froop/dev/discovery.tfstate` is composed/migrated into the eventual shared
+environment to avoid double ownership. The manual protected-environment workflow
+is a rollout proposal, not a replacement for OPS-005's automatic main deployment.
+OIDC subject uses environment `froop-dev`, requiring main-only environment rules;
+review permissions/CODEOWNERS, account quota, bootstrap and the default-disabled
+schedule before enabling. Review runtime polling/write/log costs; no AWS savings
+or live deployment result has been measured. Container build and cloud smoke test
+remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
+
+**JDM-Q11 - Delivery compatibility.** Ryan: Jobicy posting identities are
+`jobicy.{numericId}`; keep the existing requestId/generation, bank-ID and render
+payload rules. Free applyUrl is a Jobicy listing page, not the employer ATS link.
+Please confirm the snapshot/email/UI link contract carries that URL plus source
+attribution, and check any validators that assume `gh.` or boardToken. Preserve
+existing at-most-once email behavior; no provider change promises reliable instant
+employer-post alerts. Update delivery's interface/task/diagram only after review.
+This branch does not alter rendering, notification handoff or SES retry policy.
+
+**JDM-Q12 - Coverage and demo.** All owners: the instructor's 2026-11-24 advice
+(MQ-2026-11-19-02) says short-lived EC2/Playwright is a valid way to add postings;
+it does not mandate it or establish approval for this alternative. Luke's current
+implementation uses the Jobicy API to reduce per-company collection. Please
+confirm that remote-only coverage, publication delay, the seven-day window and
+quiet initial baseline meet the course/demo goals. Proposed demo: seed a baseline,
+introduce a controlled new provider ID, retry without duplicates, and eventually
+show user filtering -> selected resume content -> PDF/email. The real feed cannot
+guarantee a fresh matching job during a live demo. AWS credit/account choices and
+possible cross-account Bedrock (OPS-Q13) remain separate from this no-Bedrock
+collector. Shared scope acceptance and browser/EC2 expansion are not implied.
+
 **Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
 
 

@@ -559,4 +559,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| JDM-Q07 | [job-discovery-and-matching/architecture.md](../job-discovery-and-matching/architecture.md#open-questions) | Review Jobicy source, identity, availability, hourly dispatch, and attribution amendments before production wiring. Luke approved discovery scope; consumer acceptance remains pending. |
+| JDM-Q08 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Graham: review fixed-feed enrollment/source UI, title/location filters, instant/digest defaults and new-user baseline; amend WEB-T07/JDM-I01/settings plan and diagram after agreement. |

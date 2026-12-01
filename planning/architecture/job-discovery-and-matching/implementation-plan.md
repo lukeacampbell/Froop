@@ -168,3 +168,13 @@ cases); Terraform validate and two mocked plan runs passed. Docker daemon is not
 running, so container build remains unverified locally and is required by the
 new CI workflow. No AWS account calls, Terraform apply, commit or push performed.
 Runbook: infra/README.md. Production shared acceptance remains pending JDM-Q07.
+
+### Branch separation and consumer requests (2026-12-01)
+Luke requested keeping Greenhouse off this branch. JDM-T01 code/catalog/checker
+and its 25 tests now live on feature/JDM-T01-greenhouse-local. Historical task
+records above remain intact. JDM-T11/T12 here use a provider-independent text
+converter; no Greenhouse imports, tools, catalog or data are packaged. The current
+Jobicy suite has 32 tests; prior 53-test results covered the formerly combined tree.
+JDM-Q08/Q09/Q10/Q11/Q12 make the previously generic Q07 review concrete for API,
+database, operations, delivery and shared scope owners. Their approval is pending;
+no new user subscription/matching or delivery implementation is claimed.

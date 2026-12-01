@@ -17,7 +17,7 @@ from urllib.parse import urlencode, urlsplit
 
 if __name__ == "__main__":
     sys.path.insert(0, str(Path(__file__).resolve().parent))
-from greenhouse import plain_text
+from description_text import plain_text
 
 
 class FeedError(Exception):

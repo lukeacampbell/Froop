@@ -187,7 +187,7 @@ docker build --platform linux/amd64 -f services/scraper/Dockerfile -t froop-disc
 
 All Python tests run against Moto or fakes; Terraform tests use a mocked provider.
 No credentials are required for these checks. Terraform init downloads providers.
-As of 2026-11-29: 53 Python tests pass, Terraform validate passes, and both mocked
+After branch separation (2026-12-01): 32 Jobicy-branch Python tests pass, Terraform validate passes, and both mocked
 plan runs pass. Docker build is not locally verified because the daemon is not
 running; the workflow enforces it before deployment. No real AWS plan/apply or
 deployed integration test has run.

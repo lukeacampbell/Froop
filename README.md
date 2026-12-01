@@ -8,5 +8,7 @@ The DynamoDB worker, Lambda container, SQS retry path, hourly schedule and Terra
 deployment configuration are implemented and locally tested. See the
 [AWS setup and deployment runbook](infra/README.md). Nothing is deployed yet.
 
-Greenhouse remains available as a local tool. Resume matching, PDF generation,
+Greenhouse tools and catalog data live separately on `feature/JDM-T01-greenhouse-local`; they are not included on this branch. Resume matching, PDF generation,
 and email delivery are not connected yet.
+
+Owner-specific [Jobicy planning requests](planning/architecture/job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) are recorded for teammate review.

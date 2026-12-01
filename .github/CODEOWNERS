@@ -1,0 +1,47 @@
+# Code owners (OPS-016, OPS-T13). Proposed: in force once every owner accepts OPS-016.
+# Mirrors the Code Map in the root AGENTS.md. The last matching line wins.
+#
+# GitHub requires approval from ANY ONE owner listed on a line. For shared paths,
+# OPS-016 also requires all three owners to approve; the person merging checks that.
+#
+# Ryan Fusco = @rfusco, Graham Cohick = @GMCohick424, Luke Campbell = @lukeacampbell
+
+# Default and shared: every owner.
+*                                           @rfusco @GMCohick424 @lukeacampbell
+/AGENTS.md                                  @rfusco @GMCohick424 @lukeacampbell
+/CLAUDE.md                                  @rfusco @GMCohick424 @lukeacampbell
+/.github/                                   @rfusco @GMCohick424 @lukeacampbell
+/libs/froop_keys/                           @rfusco @GMCohick424 @lukeacampbell
+/infra/bootstrap/                           @rfusco @GMCohick424 @lukeacampbell
+/infra/modules/data/                        @rfusco @GMCohick424 @lukeacampbell
+/infra/modules/ops/                         @rfusco @GMCohick424 @lukeacampbell
+/infra/envs/                                @rfusco @GMCohick424 @lukeacampbell
+/planning/AGENTS.md                         @rfusco @GMCohick424 @lukeacampbell
+/planning/architecture/AGENTS.md            @rfusco @GMCohick424 @lukeacampbell
+/planning/architecture/build-and-operation/ @rfusco @GMCohick424 @lukeacampbell
+/planning/architecture/database/            @rfusco @GMCohick424 @lukeacampbell
+/planning/architecture/revised-rfc/         @rfusco @GMCohick424 @lukeacampbell
+# The logging helper in libs/ is shared too; add its folder when OPS-T08 names it.
+
+# web-app-and-api: Graham Cohick
+/services/api/                              @GMCohick424
+/web/                                       @GMCohick424
+/infra/modules/app/                         @GMCohick424
+/planning/architecture/web-app-and-api/     @GMCohick424
+
+# experience-bank and delivery: Ryan Fusco
+/services/parser/                           @rfusco
+/libs/experience_bank/                      @rfusco
+/services/renderer/                         @rfusco
+/services/notifier/                         @rfusco
+/infra/modules/resumes/                     @rfusco
+/planning/architecture/experience-bank/     @rfusco
+/planning/architecture/delivery/            @rfusco
+
+# job-discovery-and-matching: Luke Campbell
+/services/dispatcher/                       @lukeacampbell
+/services/scraper/                          @lukeacampbell
+/services/matcher/                          @lukeacampbell
+/infra/modules/ingestion/                   @lukeacampbell
+/planning/architecture/job-discovery-and-matching/ @lukeacampbell
+# The budget reservation package in libs/ (JDM-T05) is Luke's; add its folder when JDM-T05 names it.

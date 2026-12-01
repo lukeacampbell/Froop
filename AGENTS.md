@@ -63,6 +63,25 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Update the task's status** in `implementation-plan.md` when you start (`In Progress`) and finish (`Done`).
 - **When the code teaches you something** (an approach fails, an assumption is wrong), record a `Proposed` decision or an Open Question in the area's `architecture.md`. Don't work around it silently.
 
+## Git workflow
+
+*Proposed in OPS-016 (`planning/architecture/build-and-operation/architecture.md`). It isn't in force until every owner accepts OPS-016. The full rules and their reasons are there.*
+
+- **Never push to `main`.** Every change, code or planning, goes through a pull request.
+- **Branches:** `<TASK-ID>-<short-slug>` for code (`EB-T04-jakes-resume-entries`), `plan/<area>-<topic>` for planning only, and `fix/<issue-number>-<short-slug>` for a Phase 4 or 6 issue. Use one task per branch. Bring in `main` often, and push the same day.
+- **Commits** start with the task or decision ID: `EB-T04: parse Jake's Resume entries`.
+- **Pull requests** fill in the template. Open them as drafts early. Explain any PR over about 1,000 changed lines.
+- **Reviews:**
+  - one approval from someone other than the author
+  - plus every owner `CODEOWNERS` names for the files touched
+  - shared folders need all three owners (GitHub enforces only one, so the person merging checks for all three)
+- **An owner's PR approval is their acceptance.** Record it as `Accepted by: <name> (<date>, PR #<n>)`.
+- **Contract changes merge first,** in their own planning PR, before the code that depends on them.
+- **Phase changes and early starts** are one PR to the phase table in `planning/AGENTS.md`, approved by all three owners.
+- **Squash-merge** once the approvals are in and checks pass. Delete the branch afterward.
+- **Keep out of git:** generated data, catalogs, and files over 1 MB.
+- **Agents** work only on branches and open draft PRs. They never push to `main`, merge, approve, force-push a shared branch, deploy, or record anyone's acceptance.
+
 ## Rules every component follows
 
 - **A student is their Cognito `sub`,** taken from the sign-in token by the API and never from a request (WEB-005, WEB-I02). Every item and object a student owns is stored under that `sub`.

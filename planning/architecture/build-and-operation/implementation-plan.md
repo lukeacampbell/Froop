@@ -172,3 +172,20 @@ Acceptance criteria:
 2. The runbook lists, in order: `terraform destroy` for dev; delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities; remove teammates' Identity Center access and the GitHub OIDC roles.
 3. A check one billing cycle later confirms the bill is $0.
 Status: Blocked (Proposed)
+
+## Repository workflow (Proposed, 2026-11-30)
+
+### OPS-T13: Set up the git workflow
+Depends on: OPS-016
+Acceptance criteria:
+1. `.github/pull_request_template.md` asks for the task ID, each acceptance criterion with its test, the interfaces and other areas touched, the planning docs updated, the cost, deploy, and AWS-account impact, and AI usage.
+2. `.github/CODEOWNERS` gives every folder in the root `AGENTS.md` Code Map, and every `planning/architecture/<area>/` folder, to its owner. Shared folders list all three owners, with each person's real GitHub login.
+3. Branch protection on `main` (Luke Campbell applies it, as the repository owner):
+   - a pull request is required, with 1 approving review and code-owner review
+   - force pushes and deletion are blocked
+   - the rules apply to administrators too
+   - `ci.yml` is a required status check once OPS-T06 creates it
+4. Repository settings allow only squash merging, use the PR title as the default commit message, and delete head branches automatically.
+5. The root `AGENTS.md` has a "Git workflow" section that matches OPS-016.
+6. A test PR from a teammate's branch that touches another owner's folder can't merge until that owner approves, and a direct push to `main` is refused. For shared folders, GitHub requires only one of the listed owners, so the "all three" rule in OPS-016 is checked by the person merging.
+Status: Blocked (Proposed; OPS-016 needs every owner)

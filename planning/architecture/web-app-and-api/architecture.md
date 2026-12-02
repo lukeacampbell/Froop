@@ -580,5 +580,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| JDM-Q09 | `job-discovery-and-matching/architecture.md` | As a co-owner of `database`: review DB-I04 amendment B (the Jobicy checkpoint, posting, and pending-index items) against `libs/froop_keys`. Not yet reviewed. |
-| JDM-Q10 | `job-discovery-and-matching/architecture.md` | As a co-owner of `build-and-operation`: review the Jobicy worker's module, state file, and manual deploy workflow in `infra/README.md`. Not yet reviewed. |
+| _None yet._ | | |

@@ -325,6 +325,13 @@ The future consumer must paginate, reread base state, persist per-user work, the
 acknowledge/remove the index. This consumer is not implemented. Please review the
 additive key helper and Moto coverage rather than treating DB-T02/T03 as complete.
 
+*Graham Cohick's review (2026-12-02), as a co-owner of `database`: not accepted yet. He read DB-I04 amendment B, `libs/froop_keys/__init__.py`, and `services/scraper/dynamo_discovery.py`. The feed and text unit tests pass locally (17 ran); the DynamoDB tests were not run, because `boto3` isn't installed on his machine. Three gaps block acceptance:*
+1. *No Source record for the feed. Nothing writes `SOURCE#jobicy.engineering` / `META` with the GSI1 `CATALOG` keys (DB-I04). `GET /sources` reads that index, and a subscribe request checks that record, so WEB-015 has no source to list or validate against. Suggested: the seed step writes one Source META item for the feed. `lastSuccessAt` is on the `DISCOVERY` item and `lastErrorCode` is never written, so say which item the API reads them from, and add that read to the API's permissions.*
+2. *No way to query recent postings. Only postings found after the first pass get a GSI1 key, and that key is removed once they're handled. The first-matches rule in his JDM-Q08 answer (the last 7 days, newest 25) has nothing to query. Suggested: give every Jobicy posting a GSI1 key such as `SOURCE#jobicy.engineering#POSTINGS` / `{publishedAt}#{postingKey}`, with `publishedAt` stored as ISO 8601 so it sorts.*
+3. *Postings never expire. They have no `expiresAt`, though DB-I01 gives postings a 30-day TTL, and no `active` flag, though DB-I04 readers check both. The table grows without limit, and the regeneration window (DEL-014, "posting still active") would treat every Jobicy posting as gone. Suggested: set `expiresAt` to 30 days after `lastSeenAt` on every sighting, and state in the amendment that `availability=advertised` plus an unexpired `expiresAt` is what "active" means for this provider.*
+
+*Smaller points: `location` is stored raw while `title` and `company` go through `plain_text`; `firstSeenAt` and `lastSeenAt` are epoch numbers while DB-I05 uses ISO 8601, so the amendment should say which the table uses; and `libs/froop_keys` holds only the Jobicy keys, so DB-T02 isn't done by it.*
+
 **JDM-Q10 - Operations and deployment.** All owners: review the exact module and
 runbook in `infra/README.md`. The implementation uses one hourly tick at minute 17
 UTC, SQS retry/DLQ and continuation messages, a 120s/256MB container worker,
@@ -340,6 +347,13 @@ review permissions/CODEOWNERS, account quota, bootstrap and the default-disabled
 schedule before enabling. Review runtime polling/write/log costs; no AWS savings
 or live deployment result has been measured. Container build and cloud smoke test
 remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
+
+*Graham Cohick's review (2026-12-02), as a co-owner of `build-and-operation`: not accepted yet. He read `infra/modules/ingestion/`, `infra/envs/dev/`, `.github/workflows/discovery.yml`, and the scraper's Dockerfile. What's there follows the shared decisions: one image by digest (OPS-004), 14-day logs and no VPC (OPS-015), OIDC with no stored keys (OPS-005), IAM limited to the Jobicy keys, a DLQ alarm (OPS-I04), and the schedule off by default. Three changes are needed before any deploy:*
+1. *One state layout, agreed with Ryan Fusco. `infra/envs/dev/` is now the discovery worker's own root, with state key `froop/dev/discovery.tfstate`, and it reads the table through a data source. OPS-T03 plans that same folder as the root for the whole environment. If both are applied, two states own overlapping resources. Suggested: keep one root and one state key for dev, and have it call the `ingestion` module next to the others once OPS-T02 to OPS-T04 exist. Nothing is deployed yet, so this costs nothing to change now.*
+2. *Drop `reserved_concurrent_executions = 2`. OPS-T11 criterion 7 already notes that new accounts often start with a Lambda concurrency limit of 10, which rejects reserved concurrency. The event source mapping's `maximum_concurrency = 2` already caps the worker.*
+3. *Protect the `froop-dev` GitHub environment. The deploy job runs on a manual trigger from `main`, so anyone with write access can deploy into Ryan Fusco's AWS account (OPS-Q12). Suggested: the environment requires his approval, recorded in OPS-T13.*
+
+*Also: `discovery.yml` is the only workflow in the repository and runs only when its paths change, so pull requests that touch other code run no checks until OPS-T06's `ci.yml` exists. And the project is still in Phase 1 in `planning/AGENTS.md`, with this code merged by its author without review; an early start should be recorded in the phase table (OPS-016).*
 
 **JDM-Q11 - Delivery compatibility.** Ryan: Jobicy posting identities are
 `jobicy.{numericId}`; keep the existing requestId/generation, bank-ID and render
@@ -417,6 +431,7 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
+| JDM-Q09, JDM-Q10 | this file | Luke Campbell: Graham Cohick reviewed both (2026-12-02) and hasn't accepted yet. His replies list three database gaps and three changes needed before any deploy. |
 | WEB-015 | `web-app-and-api/architecture.md` | Luke Campbell: Graham Cohick answered JDM-Q08 (2026-12-02). Amend JDM-I01 for the one fixed feed, and accept or change the first-matches rule (last 7 days, newest 25). |
 | DB-I05 amendment A | `database/architecture.md` | Luke Campbell: as a co-owner and reader, accept the new default title filter (`intern`, `junior`, `entry`, `new grad`, `graduate`). |
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |

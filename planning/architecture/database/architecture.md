@@ -328,6 +328,8 @@ Ryan/Graham acceptance is not implied. Existing contracts are not renamed/remove
   the first complete traversal. No automatic retention/reset migration.
 Implementation: libs/froop_keys, services/scraper/dynamo_discovery.py.
 
+Review by Graham Cohick (2026-12-02): not accepted yet. Three gaps: no Source META record for the feed, no index for querying recent postings, and no `expiresAt` or `active` on postings. The detail and suggested fixes are in his reply under JDM-Q09 in `job-discovery-and-matching/architecture.md`. Waiting for: Luke Campbell to amend; Ryan Fusco to review.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).

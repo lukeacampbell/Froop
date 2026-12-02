@@ -180,12 +180,9 @@ Depends on: OPS-016
 Acceptance criteria:
 1. `.github/pull_request_template.md` asks for the task ID, each acceptance criterion with its test, the interfaces and other areas touched, the planning docs updated, the cost, deploy, and AWS-account impact, and AI usage.
 2. `.github/CODEOWNERS` gives every folder in the root `AGENTS.md` Code Map, and every `planning/architecture/<area>/` folder, to its owner. Shared folders list all three owners, with each person's real GitHub login.
-3. Branch protection on `main` (Luke Campbell applies it, as the repository owner):
-   - a pull request is required, with 1 approving review and code-owner review
-   - force pushes and deletion are blocked
-   - the rules apply to administrators too
-   - `ci.yml` is a required status check once OPS-T06 creates it
-4. Repository settings allow only squash merging, use the PR title as the default commit message, and delete head branches automatically.
-5. The root `AGENTS.md` has a "Git workflow" section that matches OPS-016.
-6. A test PR from a teammate's branch that touches another owner's folder can't merge until that owner approves, and a direct push to `main` is refused. For shared folders, GitHub requires only one of the listed owners, so the "all three" rule in OPS-016 is checked by the person merging.
+3. Branch protection on `main` (Luke Campbell applies it, as the repository owner): force pushes and deletion are blocked, and the rules apply to administrators too. "Require a pull request" stays off, because GitHub can't limit it to code paths and planning is committed directly (OPS-016 amendment).
+4. A workflow runs on every push to `main`. If the push changes a code path (`services/`, `libs/`, `web/`, `infra/`, `.github/`) and the commit didn't come from a merged pull request, the workflow fails and names the commit. The owners then review that change after the fact.
+5. Repository settings allow only squash merging, use the PR title as the default commit message, and delete head branches automatically.
+6. The root `AGENTS.md` has a "Git workflow" section that matches OPS-016.
+7. Checks: a test PR that touches another owner's folder requests that owner's review; a direct push that changes `planning/` raises no failure; and a direct push that changes `services/` fails the workflow in criterion 4. For shared folders, GitHub requests all three owners, and the person merging checks that all three approved.
 Status: Blocked (Proposed; OPS-016 needs every owner)

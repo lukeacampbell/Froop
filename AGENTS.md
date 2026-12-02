@@ -72,20 +72,24 @@ Shared packages whose folder name isn't fixed above get their name from the task
 
 *Proposed in OPS-016 (`planning/architecture/build-and-operation/architecture.md`). It isn't in force until every owner accepts OPS-016. The full rules and their reasons are there.*
 
-- **Never push to `main`.** Every change, code or planning, goes through a pull request.
-- **Branches:** `<TASK-ID>-<short-slug>` for code (`EB-T04-jakes-resume-entries`), `plan/<area>-<topic>` for planning only, and `fix/<issue-number>-<short-slug>` for a Phase 4 or 6 issue. Use one task per branch. Bring in `main` often, and push the same day.
+- **Code goes through a pull request; planning may go straight to `main`.** Code is anything under `services/`, `libs/`, `web/`, `infra/`, or `.github/`, plus any test, Dockerfile, or dependency file. Everything else, such as `planning/` and this file, is planning.
+- **Planning commits to `main`:** pull first, make one logical change per commit, start the message with the item's ID, and push the same day. Edit only your own area's items. Mark anything that concerns another owner `Proposed`.
+- **Code branches:** `<TASK-ID>-<short-slug>` (`EB-T04-jakes-resume-entries`), or `fix/<issue-number>-<short-slug>` for a Phase 4 or 6 issue. Use one task per branch. Bring in `main` often, and push the same day.
 - **Commits** start with the task or decision ID: `EB-T04: parse Jake's Resume entries`.
 - **Pull requests** fill in the template. Open them as drafts early. Explain any PR over about 1,000 changed lines.
-- **Reviews:**
+- **Reviews of code PRs:**
   - one approval from someone other than the author
   - plus every owner `CODEOWNERS` names for the files touched
-  - shared folders need all three owners (GitHub enforces only one, so the person merging checks for all three)
-- **An owner's PR approval is their acceptance.** Record it as `Accepted by: <name> (<date>, PR #<n>)`.
-- **Contract changes merge first,** in their own planning PR, before the code that depends on them.
-- **Phase changes and early starts** are one PR to the phase table in `planning/AGENTS.md`, approved by all three owners.
+  - shared code folders need all three owners (GitHub enforces only one, so the person merging checks for all three)
+- **Acceptance** is written on the item as `Accepted by: <name> (<date>)`, by that owner or at their instruction. Add `PR #<n>` when the acceptance is a PR approval. Never record anyone else's acceptance.
+- **Contract changes are agreed first,** in planning, before the code that depends on them merges.
+- **Phase changes and early starts** are an edit to the phase table in `planning/AGENTS.md`, made only after all three owners record their agreement there.
 - **Squash-merge** once the approvals are in and checks pass. Delete the branch afterward.
 - **Keep out of git:** generated data, catalogs, and files over 1 MB.
-- **Agents** work only on branches and open draft PRs. They never push to `main`, merge, approve, force-push a shared branch, deploy, or record anyone's acceptance.
+- **Agents:**
+  - Put code on a branch and open a draft PR.
+  - Commit planning to `main` only when the person you work for asks.
+  - Never push code to `main`, merge, approve, force-push a shared branch, deploy, or record anyone's acceptance.
 
 ## Rules every component follows
 

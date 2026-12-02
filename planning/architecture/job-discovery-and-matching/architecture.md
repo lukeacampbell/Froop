@@ -287,8 +287,8 @@ Jobicy. The shared text converter has no provider dependency.
 | JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
 | JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; awaiting shared review |
 | JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; awaiting shared review |
-| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Rendering/email integration; awaiting Ryan |
-| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Shared scope/demo signoff; awaiting group |
+| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Rendering/email integration; answered by Ryan (2026-12-02), waiting for Luke to add `attribution` to the match copy |
+| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Shared scope/demo signoff; Graham and Ryan agree (2026-12-02), waiting for Luke to update JDM-001/JDM-013, SYS-Q04 and the revised RFC |
 
 **JDM-Q08 - API, settings and enrollment.** Graham: the deployed source proposal
 changes from many `gh.{boardToken}` or private sources to `jobicy.engineering`.
@@ -350,6 +350,14 @@ existing at-most-once email behavior; no provider change promises reliable insta
 employer-post alerts. Update delivery's interface/task/diagram only after review.
 This branch does not alter rendering, notification handoff or SES retry policy.
 
+*Ryan Fusco's answer (2026-12-02), for delivery. It takes effect when JDM-Q12 is agreed.*
+- *Posting keys: `jobicy.{numericId}` works with delivery as is. It uses only letters, digits, and `.`, so it's safe in S3 keys, CloudFront signed URLs, and `/matches/{postingKey}` (DEL-Q15). Delivery treats `postingKey` as opaque and checks only that it matches `[A-Za-z0-9._-]{1,200}`. Nothing in delivery parses a `gh.` prefix or a board token, and no delivery task is built yet, so there's nothing to migrate.*
+- *JDM-I03 doesn't change. `requestId`, `generation`, the bank IDs, and the 200 KiB limit work as before, and so do delivery's deduplication and at-most-once email (DEL-017, DEL-021).*
+- *The match keeps a copy of the posting (DB-Q05). For Jobicy that copy must also hold `attribution`, the provider's name, alongside `applyUrl`. The Matcher copies both from the Posting item when it creates the match (DB-AP07). Delivery reads them only from the match, never from the Posting, because the posting may be gone by the time a digest is sent.*
+- *Emails: in instant emails (DEL-T05) and digests (DEL-T06), the apply link is labeled "View on Jobicy" and links to the Jobicy listing page, with the line "Listing from Jobicy." The job description is still never included. If `attribution` is missing, the email uses "View listing" and leaves out the line, rather than failing to send.*
+- *No new delivery guarantee: an email is still sent at most once, and how fresh a match is depends on the feed's delay.*
+- *Still needed from Luke Campbell: add `attribution` to the match copy in DB-I04 amendment B (the Matcher writes it). Delivery's task criteria change once JDM-Q12 is agreed; nothing changes in DEL-I01.*
+
 **JDM-Q12 - Coverage and demo.** All owners: the instructor's 2026-11-24 advice
 (MQ-2026-11-19-02) says short-lived EC2/Playwright is a valid way to add postings;
 it does not mandate it or establish approval for this alternative. Luke's current
@@ -363,6 +371,23 @@ possible cross-account Bedrock (OPS-Q13) remain separate from this no-Bedrock
 collector. Shared scope acceptance and browser/EC2 expansion are not implied.
 
 *Graham Cohick agrees (2026-12-02) to Jobicy as the deployed job source for this version, with its remote-only coverage, publication delay, seven-day window, and quiet first pass, and to a Jobicy-based demo. This drops student-added private boards from this version, so the shared Goal 2 and Demo wording agreed in SYS-Q04 has to change. JDM-001 is still marked Accepted next to JDM-013 and should be marked superseded for the deployed provider. Waiting for: Ryan Fusco.*
+
+*Ryan Fusco agrees (2026-12-02), with the conditions below. With Graham Cohick's agreement, every owner now agrees to the scope. JDM-Q12 is resolved once Luke Campbell makes the changes listed under "Still needed".*
+- *Scope: Jobicy's engineering feed is the deployed job source for this version. Its remote-only coverage, publication delay, seven-day window, and quiet first pass are acceptable with about two weeks left. DB-I05 amendment A's wider title filter makes up for the feed's few internships.*
+- *No EC2 or Playwright in this version. The instructor called it valid (MQ-2026-11-19-02), but it adds a new service, a running cost, and setup time. It goes in the revised RFC's Alternatives Considered as future work for coverage beyond remote jobs.*
+- *Goals, replacing the SYS-Q04 wording:*
+  - *Goal 1: seeing the same Jobicy job again, whether from a retried page, overlapping pages, or the next hourly pass, never creates a duplicate posting, match, or email.*
+  - *Goal 2: a student who subscribes to the Jobicy feed gets matches only for postings that pass their filters.*
+- *Demo, still a recorded video:*
+  - *Step 2: subscribe to the feed, and show that the first pass is quiet.*
+  - *Step 3: add one controlled posting ID, show it matched once, then repeat the same page and show no duplicate.*
+  - *Step 5, replacing the invalid board: a failed page, either malformed or timed out, leaves the checkpoint where it was. The failure alarm fires, and the next pass resumes from there.*
+  - *The controlled posting is written by a dev-only script through the same persistence code (`dynamo_discovery.py`). It's never a code path in the deployed worker.*
+- *This agreement covers scope and the demo only. It doesn't accept DB-I04 amendment B (JDM-Q09) or the deployment design (JDM-Q10); those are reviewed separately.*
+- *Still needed from Luke Campbell:*
+  - *mark JDM-001 superseded by JDM-013 for the deployed provider*
+  - *move JDM-013 from "Accepted for Luke's scope" to Accepted, citing this agreement*
+  - *update SYS-Q04 and the revised RFC's Summary, Goals, and Demo Plan with the wording above*
 
 **Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
 

@@ -290,8 +290,8 @@ Consequences:
 - OPS-T03, OPS-T04, and OPS-T10 change; OPS-004's retention is amended for `renderer` only.
 
 ### OPS-016: Git workflow: branches, pull requests, reviews, and acceptance
-Status: Proposed. Proposed by: Ryan Fusco (2026-11-30). Accepted by: Graham Cohick (2026-12-01). Waiting for: Ryan Fusco, Luke Campbell.
-Date: 2026-11-30
+Status: Proposed. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01, before the amendment). Waiting for: Luke Campbell; Graham Cohick to confirm the amendment.
+Date: 2026-11-30, amended 2026-12-02
 Context: Every commit so far went straight to `main`, and no rule says how code or planning changes get reviewed. The rules that exist are scattered: `planning/AGENTS.md` (Phase 2) asks for task IDs in branch names, commit messages, and PR descriptions; OPS-005 asks for required checks on `main`; OPS-T11 criterion 5 asks Luke Campbell to turn on branch protection. The JDM-T12 branch (`feature/JDM-T12-jobicy-discovery`, 2026-11-29) showed what's missing:
 - It edits folders owned by other areas (`libs/froop_keys/`, `infra/envs/dev/`, `.github/workflows/`) and other areas' planning files, with nothing requiring those owners to review it.
 - It records Phase 2 approvals for single tasks while the project is in Phase 1. Those approvals are copied into five files instead of being agreed in one place.
@@ -299,53 +299,54 @@ Context: Every commit so far went straight to `main`, and no rule says how code 
 - It was built on a `main` that was missing a teammate's unpushed commit (the 2026-11-24 instructor meeting notes, MQ-2026-11-19-02), so a provider decision was made without those notes.
 None of this is a judgment of the work itself. It shows the gaps that review on a protected `main` would close.
 
-Decision:
-- **`main` is protected.** Nobody pushes to it directly, including the repository owner and agents. Every change, code or planning, lands through a pull request.
-- **Branch names:**
-  - code: `<TASK-ID>-<short-slug>`, for example `EB-T04-jakes-resume-entries`
-  - planning only: `plan/<area>-<topic>`, for example `plan/ops-git-workflow`
-  - fixes for a Phase 4 or Phase 6 issue: `fix/<issue-number>-<short-slug>`
+**Amendment (2026-12-02).** The first version required a pull request for every change, planning included. In practice, planning edits are small answers and acceptances, each written by the owner it concerns. A PR for each one means waiting on a review for text that only its author can decide. So code goes through PRs, and planning can be committed straight to `main`.
 
-  One task per branch. Merge or rebase `main` into it often, and push local commits the same day, so nobody builds on a stale `main`.
-- **Commit messages** start with the task or decision ID: `EB-T04: parse Jake's Resume entries`, `OPS-016: propose git workflow`. Agent-written commits keep their co-author trailer.
+Decision:
+- **What counts as code:** anything under `services/`, `libs/`, `web/`, `infra/`, or `.github/`, and any test, Dockerfile, or dependency file wherever it is. Everything else is planning and docs: `planning/`, the root `AGENTS.md` and `CLAUDE.md`, and the root `README.md`.
+- **Code lands only through a pull request.** Nobody pushes code to `main` directly, including the repository owner and agents. A PR may also change planning files, for example to update a task's status.
+- **Planning may be committed straight to `main`:**
+  - Pull first, keep each commit to one logical change, start the message with the item's ID, and push the same day.
+  - Edit only your own area's items, and record anything that concerns another owner as `Proposed`.
+  - Opening a `plan/<area>-<topic>` PR is still allowed when you want someone to review your text before it lands.
+- **Branch names for code:** `<TASK-ID>-<short-slug>` (for example `EB-T04-jakes-resume-entries`), or `fix/<issue-number>-<short-slug>` for a Phase 4 or Phase 6 issue. One task per branch. Merge or rebase `main` into it often, and push local commits the same day, so nobody builds on a stale `main`.
+- **Commit messages** start with the task or decision ID: `EB-T04: parse Jake's Resume entries`, `OPS-016: propose git workflow`. A co-author trailer for an AI tool is up to the author.
 - **Pull requests:**
   - Every PR fills in `.github/pull_request_template.md`: the task ID; each acceptance criterion with the test that covers it; the interfaces and other areas it touches; the planning docs it updates; and its cost, deploy, and AWS-account impact.
   - Open a draft PR early, so others can see what's coming.
   - Keep PRs small. More than about 1,000 changed lines, not counting lockfiles, needs a sentence in the description saying why it can't be split.
 - **Reviews:**
   - Every PR needs one approving review from someone other than the author.
-  - `.github/CODEOWNERS` maps the Code Map in the repository's `AGENTS.md`, and each area's `planning/architecture/<area>/` folder, to its owner. GitHub then requires that owner's approval whenever the PR touches their files.
-  - Shared folders (`libs/froop_keys/`, the logging helper, `infra/bootstrap/`, `infra/modules/data/`, `infra/modules/ops/`, `infra/envs/`, `.github/`, the shared planning areas, `planning/AGENTS.md`, `planning/architecture/AGENTS.md`, the revised RFC, and the root `AGENTS.md`) list all three owners. A PR touching them needs every owner's approval. GitHub itself only enforces one approval from the owners on a CODEOWNERS line, so the person merging checks that all three have approved.
-- **An approval is how an owner accepts.** When an owner approves a PR that moves an item to `Accepted`, that approval is their acceptance. The item records it as `Accepted by: <name> (<date>, PR #<n>)`. Nobody accepts "for their own scope" an item that other owners consume.
-- **Contracts change before code.** A change to an interface, a DB-I0x key or item format, or a shared decision goes in its own planning PR, merged before any code PR that depends on it. Planning and code may share one PR only when no other area is affected.
-- **Phase changes need everyone.** Moving the project to a new phase, or starting one task's implementation early while the project is still in an earlier phase, is a PR that changes the phase table in `planning/AGENTS.md`, approved by all three owners. Early starts are listed in that one table, not in each area's files.
+  - `.github/CODEOWNERS` maps the Code Map in the repository's `AGENTS.md`, and each area's `planning/architecture/<area>/` folder, to its owner. GitHub then requests that owner's review whenever the PR touches their files, and requires it once OPS-T13's settings are on.
+  - Shared folders (`libs/froop_keys/`, the logging helper, `infra/bootstrap/`, `infra/modules/data/`, `infra/modules/ops/`, `infra/envs/`, and `.github/`) list all three owners. A PR touching them needs every owner's approval. GitHub itself only enforces one approval from the owners on a CODEOWNERS line, so the person merging checks that all three have approved.
+- **How acceptance is recorded.** An owner accepts an item by writing `Accepted by: <name> (<date>)` on it, either in their own commit or in one made at their instruction. When the acceptance is a PR approval, add `PR #<n>`. Nobody records someone else's acceptance, and nobody accepts "for their own scope" an item that other owners consume. A shared item is `Accepted` only when every owner has recorded their acceptance on it.
+- **Contracts change before code.** A change to an interface, a DB-I0x key or item format, or a shared decision is agreed in planning before any code PR that depends on it is merged. A code PR may carry its own area's planning updates, but not another area's contract change.
+- **Phase changes need everyone.** Moving the project to a new phase, or starting one task's implementation early while the project is still in an earlier phase, is an edit to the phase table in `planning/AGENTS.md`. It's made only after all three owners have recorded their agreement next to the table. Early starts are listed in that one table, not in each area's files.
 - **Merging:**
   - Squash-merge, with the PR title as the commit message, so `main` gets one commit per task.
   - The author merges once the approvals are in and the required checks (OPS-005's `ci.yml`, once it exists) pass.
   - The branch is deleted after merging.
-- **Waiting on review:** if a PR touches only the author's own area and gets no review within 48 hours, the author may merge it once checks pass, and says so in the PR. This never applies to shared folders, interfaces, `Accepted` changes, or phase changes.
+- **Waiting on review:** if a code PR touches only the author's own area and gets no review within 48 hours, the author may merge it once checks pass, and says so in the PR. This never applies to shared folders.
 - **Files that don't belong in git:** generated data, catalogs, and any file over 1 MB stay out of the repository. Add them to `.gitignore`, or keep them in S3 or a release asset, with the README saying how to rebuild or fetch them. Secrets are covered by OPS-005 and OPS-T07.
 - **Agents:**
-  - Agents work only on branches and open PRs as drafts.
-  - Agents never push to `main`, merge, approve, force-push a branch someone else uses, or deploy.
-  - Agents never record another person's acceptance or approval. That rule already exists in `planning/AGENTS.md`; this decision makes the PR approval the only record of it.
+  - Agents put code changes on a branch and open the PR as a draft.
+  - Agents commit planning changes to `main` only when the person they work for asks.
+  - Agents never push code to `main`, merge, approve, force-push a branch someone else uses, or deploy.
+  - Agents never record another person's acceptance or approval (`planning/AGENTS.md`).
 - **Deploys** come only from `main`, through the CI workflows (OPS-005, OPS-T11 criterion 4). A workflow that deploys from any other branch isn't merged.
 
 Alternatives:
-- Keep pushing to `main` and agree on changes in conversation. Rejected: it's how the gaps above happened, and approvals in chat can't be found later.
+- Keep pushing everything to `main` and agree on changes in conversation. Rejected for code: it's how the gaps above happened. Kept for planning, where acceptance is written on the item itself.
+- Require a pull request for planning too (this decision's first version). Rejected in the amendment: a review adds waiting time to text that only its owner can decide.
 - Require all three owners on every PR. Rejected: with a mid-December deadline, three reviews per PR would stall each area's own work. Shared folders still require all three.
 - Merge commits instead of squash. Rejected: work-in-progress commits make `main`'s history hard to read, and one commit per task matches the task-ID rule.
 - Git LFS for the large catalogs. Rejected: it adds a tool and a storage quota for files that are generated anyway.
 
 Consequences:
-- OPS-T13 adds the template, CODEOWNERS, branch protection, and repository settings. Luke Campbell, as the repository owner, applies the GitHub settings.
+- **GitHub can't require pull requests for some paths only.** Branch protection's "require a pull request" applies to every push to `main`, planning included, so OPS-T13 doesn't turn it on. The rule for code is kept by agreement, and checked after the fact by a workflow that flags any push to `main` that changes code without a merged PR (OPS-T13).
+- OPS-T13 adds the template, CODEOWNERS, the after-the-fact check, and repository settings. Luke Campbell, as the repository owner, applies the GitHub settings.
 - The repository's `AGENTS.md` gets a "Git workflow" section that summarizes this decision for agents.
-- **For the open JDM-T12 branch** (Luke Campbell decides):
-  - Its edits to `libs/froop_keys/`, `infra/envs/dev/`, and `.github/workflows/discovery.yml` need every owner's review under this decision.
-  - Its contract changes (DB-I04 amendment B, JDM-Q07) would merge as a separate planning PR first.
-  - Its catalog data files would move out of git.
-  - Its scoped Phase 2 approvals would be made in one phase-table PR, or withdrawn.
-- OPS-005's "required pull-request checks on `main`" becomes part of the branch protection in OPS-T13.
+- **The JDM-T12 code** was merged as PR #2 (2026-12-02) without a review, before this decision was in force. Under this decision, its shared-folder files (`libs/froop_keys/`, `infra/envs/dev/`, and `.github/workflows/discovery.yml`) still need every owner's review. JDM-Q09 and JDM-Q10 cover that review.
+- OPS-005's "required pull-request checks on `main`" applies to code PRs. Without branch protection's PR rule, it's enforced by the authors and the after-the-fact check.
 - No cost and no AWS change.
 
 ## Interfaces

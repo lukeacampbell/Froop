@@ -303,6 +303,14 @@ silently changing DB-I05. The implemented first *global* pass is quiet. Whether 
 newly enrolled user gets existing feed jobs is not implemented and needs agreement.
 No source UI, enrollment, matching consumer or default-setting change has shipped.
 
+*Graham Cohick's answer (2026-12-02), recorded at his instruction. His area's side is WEB-015 in `web-app-and-api/architecture.md`.*
+- *Enrollment: a student subscribes through the existing endpoint. `jobicy.engineering` is listed as one catalog source by `GET /sources`, and `POST` or `DELETE /subscriptions/jobicy.engineering` attaches or detaches the student. No automatic enrollment, so a student who hasn't opted in costs no matching.*
+- *Private boards and manual refresh aren't built in this version: `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. The API accepts no board URL for this feed.*
+- *Default title filter: change it from `["intern"]` to `["intern", "junior", "entry", "new grad", "graduate"]`. This keeps Froop aimed at students and bounds matching cost on a feed with few internships. It amends DB-I05, so it is proposed there as DB-I05 amendment A and needs every owner.*
+- *Default delivery mode: stays `daily`. He was not asked to change it, and SES is still in the sandbox (OPS-008).*
+- *A newly subscribed student: match the feed's last 7 days, limited to the newest 25 postings that pass the student's filters. Show them in the dashboard and the next digest, never as a burst of instant emails. This is Luke Campbell's to accept and build.*
+- *Still needed from Luke Campbell: amend JDM-I01 for the fixed feed, so WEB-T07 and WEB-T13 have a contract to build against.*
+
 **JDM-Q09 - Shared schema and recovery.** All owners: review DB-I04 amendment B
 against `libs/froop_keys` and `services/scraper/dynamo_discovery.py`. It adds
 `SOURCE#jobicy.engineering` / `DISCOVERY` separately from Source META; keeps
@@ -353,6 +361,8 @@ show user filtering -> selected resume content -> PDF/email. The real feed canno
 guarantee a fresh matching job during a live demo. AWS credit/account choices and
 possible cross-account Bedrock (OPS-Q13) remain separate from this no-Bedrock
 collector. Shared scope acceptance and browser/EC2 expansion are not implied.
+
+*Graham Cohick agrees (2026-12-02) to Jobicy as the deployed job source for this version, with its remote-only coverage, publication delay, seven-day window, and quiet first pass, and to a Jobicy-based demo. This drops student-added private boards from this version, so the shared Goal 2 and Demo wording agreed in SYS-Q04 has to change. JDM-001 is still marked Accepted next to JDM-013 and should be marked superseded for the deployed provider. Waiting for: Ryan Fusco.*
 
 **Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
 
@@ -407,6 +417,8 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
+| WEB-015 | `web-app-and-api/architecture.md` | Luke Campbell: Graham Cohick answered JDM-Q08 (2026-12-02). Amend JDM-I01 for the one fixed feed, and accept or change the first-matches rule (last 7 days, newest 25). |
+| DB-I05 amendment A | `database/architecture.md` | Luke Campbell: as a co-owner and reader, accept the new default title filter (`intern`, `junior`, `entry`, `new grad`, `graduate`). |
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |
 | EB-Q14 | `experience-bank/architecture.md` | Luke Campbell: say where Bedrock model prices live; the proposal is a price table per model in the reservation package (JDM-T05) (2026-11-24). |
 | SYS-Q06 | `planning/architecture/AGENTS.md` | Luke Campbell: agree or disagree that the TeX test may run before Phase 2, outside the repository (Ryan Fusco and Graham Cohick agree, 2026-11-24). |

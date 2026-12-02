@@ -450,6 +450,27 @@ Consequences:
 
 **Amended 2026-11-24 (Graham Cohick):** the dashboard's TypeScript types for WEB-I01 aren't written by hand. They're generated with `openapi-typescript` from the OpenAPI schema the FastAPI app produces, and CI fails if the committed types differ from freshly generated ones. A change to the API that the dashboard doesn't handle then fails the build. This adds one development dependency.
 
+### WEB-015: Sources are one fixed Jobicy feed in this version
+Status: Proposed. Accepted by: Graham Cohick (2026-12-02). It takes effect when the group agrees the Jobicy switch (JDM-Q12, waiting for Ryan Fusco) and Luke Campbell amends JDM-I01 for the fixed feed.
+Date: 2026-12-02
+Context: Answers JDM-Q08. Luke Campbell's JDM-013 replaces the deployed Greenhouse catalog and student-added boards with one shared feed, `jobicy.engineering`. WEB-001, WEB-I01, WEB-009, WEB-T07, and WEB-T13 were written for many catalog boards plus private boards (JDM-I01, JDM-009).
+Decision:
+- **One catalog source.** `GET /sources` lists `jobicy.engineering` under `catalog`. `private` is always empty.
+- **A student opts in.** `POST` and `DELETE /subscriptions/{sourceId}` work as they do now, with `jobicy.engineering` as the only valid `sourceId`. Nobody is subscribed automatically.
+- **Not built in this version:** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. The feed is checked hourly for everyone, and the API accepts no board URL.
+- **Sources screen:** shows the one feed, whether the student is subscribed, when it was last checked, and that listings come from Jobicy. It has no add, delete, or refresh.
+- **Match screen:** the apply link opens the Jobicy listing page, and the screen says the listing comes from Jobicy (JDM-Q11).
+- **Posting keys** become `jobicy.{id}`. The dashboard already treats them as opaque (WEB-I01).
+Alternatives:
+- Subscribe every student automatically. Rejected: every sign-up would spend from the shared Bedrock budget (OPS-010), and it changes DB-I05's rule that a student subscribes by choice.
+- Keep the private-board endpoints. Rejected for this version: nothing deployed would poll a board a student adds.
+Consequences:
+- **When it takes effect:** WEB-001 and WEB-I01 lose three endpoints, WEB-009's Sources screen shrinks, and WEB-T07 and WEB-T13 are rewritten. Until then they stay as written, and WEB-T07 and WEB-T13 are Blocked.
+- **Shared RFC wording:** Goal 2 and the Demo Plan promise student-added Greenhouse boards (SYS-Q04). That changes only with the group (JDM-Q12).
+- **Default title filter:** proposed separately as DB-I05 amendment A.
+- **First matches for a new subscriber:** Graham Cohick asked Luke Campbell for the feed's last 7 days, limited to the newest 25 that pass the student's filters (his answer on JDM-Q08). The dashboard needs nothing new for it.
+- **The diagram** changes when this takes effect: the job-discovery box loses "refresh".
+
 ## Interfaces
 
 ### Provides
@@ -559,4 +580,5 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| JDM-Q08 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Graham: review fixed-feed enrollment/source UI, title/location filters, instant/digest defaults and new-user baseline; amend WEB-T07/JDM-I01/settings plan and diagram after agreement. |
+| JDM-Q09 | `job-discovery-and-matching/architecture.md` | As a co-owner of `database`: review DB-I04 amendment B (the Jobicy checkpoint, posting, and pending-index items) against `libs/froop_keys`. Not yet reviewed. |
+| JDM-Q10 | `job-discovery-and-matching/architecture.md` | As a co-owner of `build-and-operation`: review the Jobicy worker's module, state file, and manual deploy workflow in `infra/README.md`. Not yet reviewed. |

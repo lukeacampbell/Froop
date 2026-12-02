@@ -290,7 +290,7 @@ Consequences:
 - OPS-T03, OPS-T04, and OPS-T10 change; OPS-004's retention is amended for `renderer` only.
 
 ### OPS-016: Git workflow: branches, pull requests, reviews, and acceptance
-Status: Proposed. Proposed by: Ryan Fusco (2026-11-30). Waiting for: Ryan Fusco, Graham Cohick, Luke Campbell.
+Status: Proposed. Proposed by: Ryan Fusco (2026-11-30). Accepted by: Graham Cohick (2026-12-01). Waiting for: Ryan Fusco, Luke Campbell.
 Date: 2026-11-30
 Context: Every commit so far went straight to `main`, and no rule says how code or planning changes get reviewed. The rules that exist are scattered: `planning/AGENTS.md` (Phase 2) asks for task IDs in branch names, commit messages, and PR descriptions; OPS-005 asks for required checks on `main`; OPS-T11 criterion 5 asks Luke Campbell to turn on branch protection. The JDM-T12 branch (`feature/JDM-T12-jobicy-discovery`, 2026-11-29) showed what's missing:
 - It edits folders owned by other areas (`libs/froop_keys/`, `infra/envs/dev/`, `.github/workflows/`) and other areas' planning files, with nothing requiring those owners to review it.

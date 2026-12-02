@@ -239,6 +239,16 @@ Contract:
 Why the default title filter: empty filters mean no restriction (JDM-005), so a new student who subscribes to a large board would otherwise trigger a ranking call for every posting on it. Whether `intern` also matches "Internship" depends on how the Matcher compares terms (WEB-Q06).
 Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
 
+#### DB-I05 amendment A: Default title filter for the Jobicy feed
+Status: Proposed. Proposed by Graham Cohick (2026-12-02), answering JDM-Q08. Accepted by: Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell (shared area).
+Contract: changes one default in DB-I05. Everything else in DB-I05 is unchanged.
+- **Default `titleIncludes`:** `["intern", "junior", "entry", "new grad", "graduate"]`, in place of `["intern"]`.
+- **Why:** deployed discovery is now one feed of remote engineering jobs (JDM-013, Proposed across areas), which lists few internships. With `intern` alone, a new student would see almost no matches. These terms keep the default aimed at students and still limit how many postings reach the ranking call. Matching is by case-insensitive substring (JDM-009), so `entry` also matches "entry-level", and `intern` still matches "Internal".
+- **Existing students:** unchanged. The default applies only when Settings are first created (WEB-003).
+- **Limits and the other defaults** (delivery mode `daily`, empty `titleExcludes` and `locationIncludes`, 20 terms of up to 60 characters) are unchanged.
+- **Depends on JDM-Q12:** if the group keeps Greenhouse instead of Jobicy, this amendment is withdrawn.
+Accepted by: Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell.
+
 **Regeneration amendment (JDM-I05):** drafted below as DB-I04 amendment A (2026-11-23).
 
 ### Consumes
@@ -324,6 +334,7 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
+| DB-I05 amendment A | this file | Ryan Fusco and Luke Campbell: accept or challenge the new default title filter (Graham Cohick has accepted). |
 | DB-T03 criterion 1 | `implementation-plan.md` | Luke Campbell: accept testing access patterns with `moto` instead of DynamoDB Local (2026-11-23). |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
 | JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | All owners: review checkpoint/key helper, Jobicy posting fields, pending GSI1/acknowledgement, provider-aware availability and retention; reconcile DB-T02/T03 before deployment. |

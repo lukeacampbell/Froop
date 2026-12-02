@@ -14,16 +14,16 @@ Web App and API is how a student gets into Froop and uses it: signing in, upload
 ## Status
 Project phase: 1. Architecture Planning
 Area state: Draft
-Last reviewed: 2026-11-24
+Last reviewed: 2026-12-02
 
 ## Files
 
 | File | Holds | Status |
 |---|---|---|
 | `AGENTS.md` | This guide | Current. Purpose and ground rules approved by the owner on 2026-11-18. |
-| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Draft. Scope (confirmed), Initial Architecture, Architecture Review (17 findings), Decisions WEB-001 to WEB-014, Interfaces (WEB-I01 Accepted; WEB-I02 Proposed, waiting for Luke Campbell), and Open Questions have content (WEB-Q01 to WEB-Q08 answered). Requests From Other Areas is empty. |
+| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Draft. Scope (confirmed), Initial Architecture, Architecture Review (17 findings), Decisions WEB-001 to WEB-014 (Accepted) and WEB-015 (Proposed: one fixed Jobicy feed), Interfaces (WEB-I01 Accepted; WEB-I02 Proposed, waiting for Luke Campbell), and Open Questions have content (WEB-Q01 to WEB-Q08 answered). Requests From Other Areas is empty. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. It carries the IDs of the Accepted decisions, the presigned POST (EB-018), and the API's link to job discovery for refresh and regeneration (JDM-I01, JDM-I05, WEB-013). Its dashed "Still open" box lists what waits on Luke Campbell. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. 16 tasks (WEB-T01 to WEB-T16). WEB-T10, WEB-T12, and WEB-T14 are Blocked on DB-I04 amendment A (waiting for Luke Campbell); the rest are Planned. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. 16 tasks (WEB-T01 to WEB-T16). WEB-T10, WEB-T12, and WEB-T14 are Blocked on DB-I04 amendment A (waiting for Luke Campbell). WEB-T07 and WEB-T13 are Blocked on the Jobicy change (WEB-015, JDM-Q12, and an amended JDM-I01). The other 11 are Planned. |
 | Code (Phase 2) | `services/api/`, `web/`, and `infra/modules/app/`. These folders are created by OPS-T01. | Not yet created |
 
 Where to look:

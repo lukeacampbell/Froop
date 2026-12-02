@@ -100,7 +100,7 @@ Acceptance criteria:
 4. `POST /subscriptions/{sourceId}` returns 201 for a catalog source or the caller's own private source, 409 when already subscribed, and 404 for another student's private source. `DELETE` returns 204 whether or not the caller was subscribed.
 5. `POST /sources/{sourceId}/refresh` returns 202 and records the request before sending anything to a queue. Within the cooldown it returns 429 with `retryAfterSeconds`. Two requests at once start one refresh.
 6. Source IDs have the forms in JDM-009. A private source ID that encodes another student's `sub` gives no access to that student's source: ownership is read from the stored record.
-Status: Planned (after DB-T02)
+Status: Blocked (JDM-I01 is being changed for the Jobicy feed; WEB-015 and JDM-Q12 are Proposed. The criteria below describe the Greenhouse design and will be rewritten.)
 
 ### WEB-T08: Matches feed and one match (`GET /matches`, `GET /matches/{postingKey}`)
 Depends on: WEB-T01, WEB-T04, WEB-006, WEB-007, DB-I03, DB-I04, DEL-I01, DB-T01, DB-T02
@@ -173,7 +173,7 @@ Acceptance criteria:
 3. The student can add a private board by token or URL. A 400 or 409 from the API is shown as a message next to the form.
 4. The student can delete a private board, after confirming.
 5. Refresh shows that a check was requested. On 429 it shows how long to wait.
-Status: Planned (after WEB-T07)
+Status: Blocked (WEB-T07)
 
 ### WEB-T14: Matches and Match screens
 Depends on: WEB-T11, WEB-T08, WEB-T09, WEB-T10

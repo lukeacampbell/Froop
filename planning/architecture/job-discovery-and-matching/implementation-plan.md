@@ -1,7 +1,17 @@
+> **2026-11-27 source migration:** JDM-013 supersedes deployed Greenhouse discovery.
+> JDM-T11 below is explicitly authorized and locally implemented. Existing T02/T03/T04/T10
+> criteria referring to board sources, gh keys, or absence-based closure are historical
+> pending JDM-Q07 amendments, not permission to implement them for Jobicy.
+
 # Job Discovery and Matching Implementation Plan
 
 Owner: Luke Campbell. Contributor: Ryan Fusco (Matcher/ranking).
 Date: 2026-11-18. Phase: Architecture Planning. State: Draft.
+
+**Implementation update (2026-11-23):** Luke explicitly authorized implementing
+the Greenhouse API part, approving Phase 2 for JDM-T01 only. The adapter and its
+unit tests now live in `services/scraper/`. The earlier planning-only statements
+below describe the prior state; other tasks retain their recorded blockers.
 
 This is the Greenhouse-only build plan. JDM-001/006/007/008/009 are Accepted; JDM-I03/I04 have provider/consumer agreement. Other design choices and shared schemas remain Proposed. Blocked means a named planning dependency needs agreement before implementation, not that the task has been attempted. No application or test code exists in this checkout. Phase 2 begins only after human confirmation under `planning/AGENTS.md`.
 
@@ -15,7 +25,28 @@ Acceptance criteria:
 2. Validates token/recognized board URL; arbitrary hosts, credentials, ports, malformed tokens and redirects off the fixed API host cannot trigger a fetch.
 3. Parses post ID, title, location, URL and description; missing required fields or malformed/partial/oversized responses fail the poll without changing availability. HTML is converted to safe plain text, never executed.
 4. A configured 10-second HTTP timeout, 5 MiB response limit and at most three attempts bound work. 429/5xx/timeouts use bounded backoff and honor Retry-After within remaining execution time; persistent errors are visible. These are application defaults, not provider rate-limit claims.
-Status: Planned (Phase 1 only; JDM-001 accepted)
+Status: Done (2026-11-23; scoped Phase 2 approval from Luke)
+
+Implementation: `services/scraper/greenhouse.py`, runnable directly or through
+`GreenhouseClient.fetch`. Standard-library HTTP and HTML parsing avoid new
+dependencies. Reject all redirects; validate the entire response and total before
+returning jobs. No database or availability writes are performed. Defaults are
+10 seconds per request, 5 MiB, three attempts, and a 35-second polling budget.
+Socket timeouts do not bound OS DNS resolution; deployment must also impose a
+hard Lambda timeout. These choices implement the existing JDM-T01 criteria.
+
+Validation: 15 offline unit tests passed on Python 3.12.10. A live unauthenticated
+poll of the public `greenhouse` board returned 26 validated jobs on 2026-11-23.
+Provider reference: https://docs.greenhouse.io/job-board.html. Usage and design
+reasoning are in `services/scraper/README.md`. No infrastructure was deployed.
+
+**User-authorized local batch extension (2026-11-23):** Luke requested a resumable
+checker for the imported company catalog. `services/scraper/check_catalog.py`
+reuses the adapter with three workers, spaced starts, default unverified-only
+selection, durable per-result progress and periodic catalog snapshots. Explicit
+failed/all modes support rechecks. This extends local verification only, not
+JDM-T02 persistence or JDM-T04 scheduled AWS discovery. Ten batch unit tests cover
+resume, interruption, corruption, selection and locking (25 tests total).
 
 ### JDM-T02: Implement posting identity, snapshots and work persistence
 Depends on: JDM-T01, JDM-002, JDM-004, JDM-008, DB-I04
@@ -104,3 +135,46 @@ Acceptance criteria:
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Group agrees revised Greenhouse demo: catalog plus user-added board, repeated poll without duplicate matches, tailored PDF, isolated board failure. Integration validation waits for the approved Phase 3/4 plan.
 Status: Blocked (JDM-003/004 remain Proposed, through JDM-T04; OPS-I01 to I05 Accepted; shared Greenhouse demo wording is agreed)
+
+### JDM-T11: Implement the Jobicy adapter and local discovery harness
+Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).
+Status: Implemented; local validation passed; CI integration pending (not Done under OPS-005).
+Acceptance criteria:
+1. Free fixed-host engineering feed; no key, redirects, AWS calls or per-company polling.
+2. Validate whole pages, preserve provider ID/link/attribution, safely convert HTML; bound response size and retries.
+3. Persist each page atomically with its cursor and deduplicated IDs; resume after failures, reject cursor cycles, restart expired cursors without losing IDs.
+4. Initial complete traversal is a quiet baseline; later new IDs enter a durable local pending set. Reads do not acknowledge or discard work.
+5. Hourly new-pass cooldown, bounded pages/run, exclusive writer; no absence-based closure.
+6. README gives commands, real output shape, limitations and downstream integration boundaries.
+Implementation: services/scraper/jobicy.py; services/scraper/test_jobicy.py.
+Validation: 12 Jobicy tests plus 25 existing tests pass locally; a live three-page baseline saved 246 jobs with zero pending alerts on 2026-11-27. No resources deployed or notifications sent.
+
+### JDM-T12: DynamoDB discovery worker and deployable ingestion module
+Status: Implemented and locally validated (Luke authorized 2026-11-29); CI/container build and deployed verification pending, not Done under OPS-005.
+Depends on: JDM-013/T11; JDM-Q07 shared amendments before deployment.
+Scope: additive key helpers, fenced DynamoDB checkpoint/posting persistence,
+SQS Lambda handler, container, hourly Scheduler/SQS/DLQ Terraform module,
+existing-table dev composition, local emulator tests and account-owner runbook.
+Acceptance criteria: quiet baseline; duplicate/retried pages never recreate pending
+work; checkpoint advances only after durable writes; stale workers cannot write;
+expired cursors restart safely; bounded invocations enqueue continuation; malformed
+pages/timeouts leave recoverable state; least-privilege roles and observable failures.
+No matcher, PDF/email, shared-table replacement, live apply, or teammate acceptance
+is implied by this scoped authorization. Production deployment remains gated by
+JDM-Q07 and account access. Shared CI integration is separately owned by operations.
+
+T12 validation (2026-11-29): 53 offline Python tests passed (16 new DynamoDB/handler
+cases); Terraform validate and two mocked plan runs passed. Docker daemon is not
+running, so container build remains unverified locally and is required by the
+new CI workflow. No AWS account calls, Terraform apply, commit or push performed.
+Runbook: infra/README.md. Production shared acceptance remains pending JDM-Q07.
+
+### Branch separation and consumer requests (2026-12-01)
+Luke requested keeping Greenhouse off this branch. JDM-T01 code/catalog/checker
+and its 25 tests now live on feature/JDM-T01-greenhouse-local. Historical task
+records above remain intact. JDM-T11/T12 here use a provider-independent text
+converter; no Greenhouse imports, tools, catalog or data are packaged. The current
+Jobicy suite has 32 tests; prior 53-test results covered the formerly combined tree.
+JDM-Q08/Q09/Q10/Q11/Q12 make the previously generic Q07 review concrete for API,
+database, operations, delivery and shared scope owners. Their approval is pending;
+no new user subscription/matching or delivery implementation is claimed.

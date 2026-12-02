@@ -464,6 +464,19 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
   - Owner: Graham Cohick (proposes), group (accepts)
   - Blocks: the `web-app-and-api` implementation plan's dashboard tasks, and the dashboard's part of OPS-I01
 
+### JDM-T12 scoped deployment review (2026-11-29)
+Proposed for shared adoption under JDM-Q07. Luke authorized implementing a
+container scraper, SQS queue/DLQ, Scheduler hourly at minute 17 UTC, scoped roles,
+14-day log group and error/DLQ alarms in infra/modules/ingestion. It consumes the
+existing shared table, ECR repository and SNS topic. No VPC or new shared store.
+The new discovery workflow checks PRs without AWS and deploys only on manual
+main-branch dispatch through protected environment froop-dev/OIDC. This is a
+scoped rollout, not acceptance of changing OPS-005's future automatic full deploy.
+Account owner must configure environment-bound OIDC trust, main-only environment
+rules, boundary, existing bootstrap resources and regional concurrency quota.
+The initial schedule is disabled. Runtime counts and timeouts are documented in
+infra/README.md; no actual deployment or shared acceptance has occurred.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).
@@ -473,3 +486,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | OPS-T01 criterion 4; Phase 2 working agreement | `implementation-plan.md`; `AGENTS.md` in this area and in `database` | Luke Campbell: review the per-folder `AGENTS.md` requirement and the Phase 2 rules added on 2026-11-23. |
 | OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell: review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
 | OPS-013, OPS-014, delivery intake row | this file | Luke Campbell: accept or reject deploying dev only (OPS-013), making the signing key pair by hand (OPS-014), and the Notifier's added read access in the delivery row of the Requirements Intake. |
+| JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | All owners: review hourly SQS/Lambda module, quotas/permissions/alarms, shared state ownership, environment OIDC/manual rollout versus OPS-005, and bootstrap dependencies; update intake/tasks/diagram after agreement. |

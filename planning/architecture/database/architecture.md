@@ -290,6 +290,34 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   - **Graham Cohick agrees (2026-11-23).** Resolved: all three owners agree.
   - Reasoning: DB-T01 selects expiresAt as the table TTL attribute, while EB-019/DB-I02 reuse that name for the link deadline. [DynamoDB TTL documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-how-to.html) specifies one attribute name for deletion eligibility. Luke agrees to the proposed separation; Ryan and Graham must confirm it before the shared schema is changed.
 
+### DB-I04 amendment B: Jobicy discovery (JDM-Q07 / JDM-T12)
+Status: Proposed for shared adoption. Luke authorized implementation on 2026-11-29;
+Ryan/Graham acceptance is not implied. Existing contracts are not renamed/removed.
+- Access patterns: claim/resume one feed, idempotently persist provider IDs, query
+  pending discoveries for later per-user fan-out. Existing PK/SK/GSI1 conventions
+  are reused; no new table/index is required.
+- Checkpoint: `SOURCE#jobicy.engineering` / `DISCOVERY`, itemType
+  `DiscoveryCheckpoint`. Fields: `leaseOwner` (unique invocation token), epoch
+  `leaseUntil`, `cursor` (string/null), bounded `cursorHashes`, `startedAt`,
+  `running`, `baselineComplete`, `nextPollAt`, `lastSuccessAt`. The Source META
+  record remains untouched. Token + expiry fence every mutation/transaction.
+- Posting: `POSTING#jobicy.{id}` / `META`, itemType Posting, provider jobicy,
+  string jobPostId, postingKey, sourceId, title, company, location, description,
+  applyUrl, attribution, publishedAt, epoch firstSeenAt/lastSeenAt,
+  availability=advertised, discoveryStatus=baseline|pending (future complete).
+  No boardToken, active/expiry inference, or TTL. Consumer migration must explicitly
+  handle this provider's lifecycle instead of Greenhouse closure/expiry rules.
+- Pending index only on new IDs after baseline: GSI1PK
+  `DISCOVERY#jobicy.engineering#PENDING`, GSI1SK `POSTING#{postingKey}`.
+  Future fan-out must query with pagination, confirm base state, persist all
+  per-user work before acknowledging/removing the sparse index. That consumer
+  is not part of T12. Replayed discovery only updates lastSeenAt on existing rows.
+- Entire page validated before writes. Chunks of <=10 postings + checkpoint fence
+  transact below 4 MiB, each serialized posting <=300 KiB. Checkpoint advances
+  after all chunks. Partial writes replay safely; baseline remains quiet until
+  the first complete traversal. No automatic retention/reset migration.
+Implementation: libs/froop_keys, services/scraper/dynamo_discovery.py.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).
@@ -298,3 +326,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 |---|---|---|
 | DB-T03 criterion 1 | `implementation-plan.md` | Luke Campbell: accept testing access patterns with `moto` instead of DynamoDB Local (2026-11-23). |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
+| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | All owners: review checkpoint/key helper, Jobicy posting fields, pending GSI1/acknowledgement, provider-aware availability and retention; reconcile DB-T02/T03 before deployment. |

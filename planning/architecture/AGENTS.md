@@ -228,3 +228,11 @@ An area is done when its owner sets it to `Approved` and it meets the Phase 1 ex
 - the revised RFC includes every Accepted decision and has no *(pending)* markers left
 - every area's diagram matches its `architecture.md`
 - the group confirms the move to Phase 2
+
+### Pending shared discovery scope review (2026-12-01)
+
+JDM-Q12 in [Jobicy change requests](job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01)
+asks all three owners to review remote-only coverage, delay/window/baseline and the
+replacement demo against SYS-Q04 and the instructor's EC2/Playwright alternative
+(MQ-2026-11-19-02). It is Proposed; shared Summary/Goals/Demo must not be treated as
+approved for Jobicy until that review is recorded at the request.

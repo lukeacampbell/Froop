@@ -2,7 +2,7 @@
 
 This file tells agents how to work in the Froop repository. Read it before you read or write any code.
 
-Froop is a CS 1660 group project: it finds Greenhouse job postings and builds a tailored one-page LaTeX resume for each match, using only the student's own words. It runs on AWS (Lambda, DynamoDB, S3, SQS, Bedrock, SES, Cognito, API Gateway, CloudFront), deployed with Terraform and GitHub Actions.
+Froop is a CS 1660 group project: its intended deployed discovery uses Jobicy, with Greenhouse tools retained locally, and it finds job postings and builds a tailored one-page LaTeX resume for each match, using only the student's own words. It runs on AWS (Lambda, DynamoDB, S3, SQS, Bedrock, SES, Cognito, API Gateway, CloudFront), deployed with Terraform and GitHub Actions.
 
 ## The planning docs are the source of truth
 
@@ -26,6 +26,11 @@ The current phase is marked **(current)** in the table in `planning/AGENTS.md`. 
 
 - **In Phase 1 (Architecture Planning),** no application code, test code, project scaffolding, or dependencies are added. The folders in the Code Map don't exist yet. OPS-T01 creates them in Phase 2.
 - **In Phase 2 (Implementation),** code is written only for tasks in an `implementation-plan.md`, and only once the task's status is `Planned` and the group has confirmed the move to Phase 2.
+
+**Scoped implementation exception:** Luke authorized JDM-T01 (2026-11-23),
+JDM-T11 (2026-11-27) and JDM-T12 (2026-11-29). Their implementation folders now
+exist. This does not advance unrelated areas to Phase 2 or accept cross-owner
+Jobicy changes; those remain tracked in JDM-Q07 and DB-I04 amendment B.
 
 ## Code Map
 

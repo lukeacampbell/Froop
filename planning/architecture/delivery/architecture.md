@@ -533,4 +533,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| _None yet._ | | |
+| JDM-Q11 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Ryan: confirm jobicy ID validators, snapshot attribution and Jobicy listing links; retain requestId/generation and existing delivery semantics; update interface/tasks/diagram after agreement. |

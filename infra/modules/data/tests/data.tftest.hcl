@@ -3,6 +3,9 @@ mock_provider "aws" {
   mock_data "aws_caller_identity" {
     defaults = { account_id = "123456789012" }
   }
+  mock_resource "aws_secretsmanager_secret" {
+    defaults = { arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-cloudfront-signing-key-AbCdEf" }
+  }
   mock_resource "aws_s3_bucket" {
     defaults = { arn = "arn:aws:s3:::froop-dev-123456789012-mock" }
   }
@@ -85,4 +88,16 @@ run "cors_origins_are_checked" {
   command = plan
   variables { upload_cors_origins = ["https://*.example.com"] }
   expect_failures = [var.upload_cors_origins]
+}
+
+run "signing_key_secret" {
+  command = apply
+  assert {
+    condition     = aws_secretsmanager_secret.signing_key.name == "froop-dev-cloudfront-signing-key"
+    error_message = "OPS-T07 criterion 2: the secret exists, created empty."
+  }
+  assert {
+    condition     = strcontains(aws_secretsmanager_secret_policy.signing_key.policy, "role/froop-dev-api") && strcontains(aws_secretsmanager_secret_policy.signing_key.policy, "role/froop-dev-notifier") && strcontains(aws_secretsmanager_secret_policy.signing_key.policy, "StringNotEquals")
+    error_message = "OPS-T07 criterion 2: everyone except the api and notifier roles is denied the value."
+  }
 }

@@ -160,7 +160,15 @@ Acceptance criteria:
 7. The API's address and the Cognito settings come from build settings. None is written in the source.
 8. The dashboard is built with Vite, React, and TypeScript, and signs in with `oidc-client-ts` (WEB-014). It has no router library and doesn't use Amplify.
 9. The types for every WEB-I01 request and response are generated with `openapi-typescript` from the API's OpenAPI schema, never written by hand (WEB-014 amendment).
-Status: Planned
+Status: In Progress (2026-12-02). Implemented in `web/` on branch `WEB-T11-dashboard-shell`, with 43 unit tests passing locally, a clean type-check, and a production build. Not Done: no CI workflow runs for `web/` yet (OPS-005, WEB-T16), and sign-in hasn't been tried against a real Cognito user pool, which doesn't exist until WEB-T02.
+Implementation notes (2026-12-02), for Graham Cohick to confirm:
+- **Built on WEB-T01's branch.** Criterion 9 needs the API's OpenAPI schema, and `services/api/` isn't on `main` until WEB-T01's pull request merges.
+- **The generated types cover requests but few responses yet.** WEB-T01's handlers are placeholders with no response shapes, so `GET /me`'s response is untyped until WEB-T05. Regenerating the types is part of each later API task.
+- **A small script was added to the API folder,** `services/api/dump_openapi.py`, which prints the schema for `npm run generate:types`.
+- **Tokens are kept in `sessionStorage`,** so they are gone when the tab closes. The token is not renewed silently: when it expires, the next API call answers 401 and the student signs in again.
+- **Sign-out** clears the stored tokens, then goes to the hosted UI's `/logout` address, which isn't in Cognito's OIDC metadata and is built from the hosted UI's domain.
+- **Versions:** TypeScript 5 and Vite 7, not the newest majors. `openapi-typescript` 7 fails on TypeScript 7, and the test runner that works on Node 23 (Vitest 3) needs Vite 7.
+- **`GET /me` failing** shows an error with "Try again" and no screen. Until WEB-T05 builds `GET /me`, the real API answers 501 there, so a deployed dashboard would show that error.
 
 ### WEB-T12: Resume screen
 Depends on: WEB-T11, WEB-T06, WEB-T10

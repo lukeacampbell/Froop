@@ -70,6 +70,7 @@ module "app" {
   signing_key_secret_arn                  = module.data.signing_key_secret_arn
   signing_public_key_pem                  = local.signing_public_key_pem
   alarm_topic_arn                         = module.ops.alarm_topic_arn
+  permissions_boundary_arn                = var.permissions_boundary_arn
 }
 
 module "ingestion" {

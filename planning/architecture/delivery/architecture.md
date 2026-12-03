@@ -476,7 +476,7 @@ Consequences:
 - DEL-T02 criterion 1 changes. EB-I03 gains `allowed_commands()`.
 
 ### DEL-024: TeX can read any file, so the Renderer checks every document before compiling
-Status: Proposed (found by Ryan Fusco's agent while building DEL-T02, 2026-12-02). Waiting for: Ryan Fusco (delivery owner).
+Status: Accepted (Ryan Fusco, 2026-12-03). Found by Ryan Fusco's agent while building DEL-T02 (2026-12-02).
 Date: 2026-12-02
 Context: DEL-002 relies on `openin_any=p` to stop TeX reading files outside its work directory. The TeX Live 2026 `texmf.cnf` in the Renderer image says that "as of 2026, openin_any no longer has any effect", and a test confirmed that `\input{/etc/passwd}` compiles. Inside Lambda, `/proc/self/environ` holds the function's temporary AWS credentials, so a document that reached `\input` could print them into a student's PDF.
 Decision: four layers, so no single one is trusted alone.
@@ -492,7 +492,7 @@ Consequences:
 - The Renderer's IAM role should still be as narrow as OPS-I03 says, since credentials are the asset at risk.
 
 ### DEL-025: Instant emails record why they failed, and read the posting copy by its scraper field names
-Status: Proposed (found by Ryan Fusco's agent while building DEL-T05, 2026-12-03). Waiting for: Ryan Fusco (delivery owner); Graham Cohick (shows the state, DB-I03); Luke Campbell (writes `postingSnapshot`, DB-I04).
+Status: Proposed (found by Ryan Fusco's agent while building DEL-T05, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner). Waiting for: Graham Cohick (shows the state, DB-I03); Luke Campbell (writes `postingSnapshot`, DB-I04).
 Date: 2026-12-03
 Context: DEL-T05 criterion 4 says a rejected email ends as `failed` "with the SES reason recorded", but DB-I03 has no field for it. And DB-I04 lists what `postingSnapshot` holds (title, company, location, apply URL, description) without fixing the attribute names.
 Decision:

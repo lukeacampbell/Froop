@@ -73,6 +73,10 @@ Shared packages whose folder name isn't fixed above get their name from the task
 
 *Proposed in OPS-016 (`planning/architecture/build-and-operation/architecture.md`). It isn't in force until every owner accepts OPS-016. The full rules and their reasons are there.*
 
+- **Start from the latest, every time.** Before you start any work, including each new agent session, run `git fetch`, then compare your branch with `origin/main` (`git status -sb`, `git log HEAD..origin/main`).
+  - Bring the new commits in first: pull `main`, or merge or rebase `main` into your branch.
+  - If the new commits touch the task, interface, or files you're about to work on, reread them before writing anything.
+  - Never start from a stale copy. A teammate may already have changed, answered, or replaced what you're about to build.
 - **Code goes through a pull request; planning may go straight to `main`.** Code is anything under `services/`, `libs/`, `web/`, `infra/`, or `.github/`, plus any test, Dockerfile, or dependency file. Everything else, such as `planning/` and this file, is planning.
 - **Planning commits to `main`:** pull first, make one logical change per commit, start the message with the item's ID, and push the same day. Edit only your own area's items. Mark anything that concerns another owner `Proposed`.
 - **Code branches:** `<TASK-ID>-<short-slug>` (`EB-T04-jakes-resume-entries`), or `fix/<issue-number>-<short-slug>` for a Phase 4 or 6 issue. Use one task per branch. Bring in `main` often, and push the same day.

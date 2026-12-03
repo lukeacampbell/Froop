@@ -475,6 +475,15 @@ Alternatives:
 Consequences:
 - DEL-T02 criterion 1 changes. EB-I03 gains `allowed_commands()`.
 
+### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
+Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.
+- **TeX:** Amazon Linux 2023 has no TeX packages, so a build stage installs TeX Live 2026 from CTAN: the `basic` scheme plus `preprint` (fullpage), `titlesec`, `marvosym`, and `enumitem`. Everything else the template needs is in the basic scheme. pdfTeX 1.40.29.
+- **Image size:** 996 MB uncompressed. The AWS Lambda Python 3.12 base is 758 MB, and TeX Live adds 169 MB. Lambda's limit for container images is 10 GB, so this fits easily. ECR storage is about $0.10 per GB-month, a few cents with OPS-015's three-image retention.
+- **Compile time:** 0.22 to 0.27 seconds per `pdflatex` pass, with `-no-shell-escape` and `openin_any`/`openout_any` set to paranoid (DEL-002). That holds for the clean EB-T08 sample, and for the resume built from its bank by `build_document`. Both are 1 page. The `long` sample's bank renders to 2 pages, which is what DEL-T03's pruning is for.
+- **Cold start:** the emulator's init took 175 to 480 ms (Python start-up). A real Lambda cold start also fetches the image, so it can only be measured once it's deployed. This is noted for OPS-T04/DEL-T07, not a blocker.
+- **Only `/tmp` writable:** works with `TEXMFVAR`, `TEXMFCACHE`, `TEXMFCONFIG`, and `TEXMFHOME` under `/tmp`, and the work directory under `/tmp`.
+- **Not a problem:** nothing here needs a Proposed decision. Raw EB-T08 parser samples whose preamble is only `\documentclass` don't compile on their own (`\href` is undefined), which is expected. The Renderer compiles only its own template (DEL-001).
+
 ## Interfaces
 
 ### Provides

@@ -85,7 +85,7 @@ Acceptance criteria:
 3. UTC hour/day boundaries and counter expiry are explicit; uncertain calls remain charged and actual usage is logged separately.
 4. Denied work returns the correct latest exhausted-window reset; a call larger than an entire cap or unknown pricing returns blocked configuration.
 5. Parser and Matcher use the same package contract; parser adoption is EB-T06 in `experience-bank/implementation-plan.md` (JDM-Q02).
-Status: Planned (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed)
+Status: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. Adoption by EB-T06 waits for Graham to accept EB-027; Matcher adoption follows JDM-T06.
 
 ### JDM-T06: Implement bank-aware structured ranking
 Depends on: JDM-T02, JDM-T05, JDM-005, EB-I03, JDM-Q02

@@ -1,43 +1,28 @@
-"""DEL-T01 criterion 5: compile the clean EB-T08 sample inside the Lambda runtime and time it.
+"""DEL-T01 criterion 5: compile a sample inside the Lambda runtime and time it.
 
-A measurement harness only, not the Renderer handler (DEL-T04). It compiles with
-the hardened settings DEL-002 requires, in a temporary directory under /tmp,
-and reports the time, the page count, and whether the PDF exists.
+A measurement harness only, not the Renderer handler (DEL-T04). It uses the
+hardened compile from compile.py (DEL-T02).
 """
-import os
-import re
-import subprocess
-import tempfile
 import time
 
+from compile import CompileFailed, compile_pdf
 from experience_bank import sample_files
 
 _STARTED = time.monotonic()  # module import time, for the cold start
 
 
-def compile_tex(tex, timeout=20):
-    """pdflatex with no shell escape and paranoid file access, in a fresh /tmp directory."""
-    env = dict(os.environ, openin_any="p", openout_any="p")
-    with tempfile.TemporaryDirectory(dir="/tmp") as work:
-        path = os.path.join(work, "resume.tex")
-        with open(path, "w", encoding="utf-8") as handle:
-            handle.write(tex)
-        started = time.monotonic()
-        result = subprocess.run(
-            ["pdflatex", "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", "resume.tex"],
-            cwd=work, env=env, capture_output=True, text=True, timeout=timeout)
-        seconds = time.monotonic() - started
-        pdf = os.path.join(work, "resume.pdf")
-        written = re.search(r"Output written on resume\.pdf \((\d+) pages?", result.stdout)
-        pages = int(written.group(1)) if written and os.path.exists(pdf) else None
-        return {"ok": result.returncode == 0 and pages is not None, "seconds": round(seconds, 2), "pages": pages,
-                "log": result.stdout[-1500:] if result.returncode else ""}
+def _timed(tex):
+    started = time.monotonic()
+    try:
+        result = compile_pdf(tex, unchecked_for_measurement=True)
+        return {"ok": True, "seconds": round(time.monotonic() - started, 2), "pages": result.pages, "log": ""}
+    except CompileFailed as err:
+        return {"ok": False, "seconds": round(time.monotonic() - started, 2), "pages": None,
+                "reason": err.reason, "log": err.log[-1500:]}
 
 
 def handler(event, context):
     sample = event.get("sample", "clean")
     tex = event.get("tex") or sample_files.read(sample).decode("utf-8")
-    first = compile_tex(tex)
-    second = compile_tex(tex)
-    return {"sample": sample, "first": first, "second": second,
+    return {"sample": sample, "first": _timed(tex), "second": _timed(tex),
             "sinceImport": round(time.monotonic() - _STARTED, 2)}

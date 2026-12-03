@@ -27,6 +27,11 @@ def to_text(source):
     return " ".join(_Renderer(_strip_comments(source)).render(math=False).split())
 
 
+def strip_comments(source):
+    """Rule 1: an unescaped % and the rest of its line are removed. Also used by delivery (DEL-T02)."""
+    return _strip_comments(source)
+
+
 def _strip_comments(source):
     """Rule 1: an unescaped % and the rest of its line are removed."""
     out, i = [], 0

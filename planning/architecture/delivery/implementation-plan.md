@@ -39,7 +39,7 @@ Acceptance criteria:
 2. Compilation runs `pdflatex` with `-no-shell-escape`, `openin_any` and `openout_any` set to paranoid, inside a temporary directory, under a time limit (default: 20 seconds).
 3. A test file that tries `\write18`, `\input`, or reading `/etc/passwd` produces no side effect, and the render fails cleanly.
 4. The page count is read from the PDF that was produced.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DEL-T02-sanitize-compile`, stacked on `DEL-T01-resume-template`). All four criteria are built in `services/renderer/sanitize.py` and `services/renderer/compile.py`. Tested in `test_sanitize.py` and `test_compile.py`; the 7 TeX tests ran and passed inside the Renderer image. TeX Live 2026 ignores `openin_any`, so criterion 2's read protection comes from DEL-024's document check (Accepted 2026-12-03). It's Done when CI runs the tests (OPS-T06).
 
 ### DEL-T03: Fit the resume to one page
 Depends on: DEL-T01, DEL-T02, DEL-005, DEL-013, DEL-015, DEL-016, JDM-I03

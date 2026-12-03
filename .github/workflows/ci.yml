@@ -28,3 +28,7 @@ jobs:
             elif [ -f "$dir/requirements.txt" ]; then python -m pip install -r "$dir/requirements.txt"; fi
           done
       - run: python scripts/run_tests.py
+      - name: No IAM policy grants data access on every resource (OPS-T07)
+        run: |
+          python -m pytest -q scripts/test_check_iam.py
+          python scripts/check_iam.py

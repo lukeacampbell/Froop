@@ -110,7 +110,7 @@ Acceptance criteria:
 2. The CloudFront signing key is stored in Secrets Manager. Only the `api` and `notifier` roles can read it.
 3. A check in CI fails if any role uses `"Resource": "*"` for data access.
 4. No secret appears in the repository, in CI settings, or in Terraform output.
-Status: Planned
+Status: In Progress (2026-12-03, branch `OPS-T07-iam-and-secret`, stacked on `OPS-T04-data-resources`). Criterion 1: `infra/modules/lambda_role/` (one role and log group per function, the permissions boundary, and the caller's statements; 2 checks in its `tests/`). The existing modules define the same pattern inline, so nothing is moved; new functions such as the Matcher can use the module. Criterion 2: `infra/modules/data/signing_key.tf` creates the secret empty, with a resource policy that denies `GetSecretValue` to every principal except the `{prefix}-api` and `{prefix}-notifier` roles. Criteria 3 and 4: `scripts/check_iam.py` (tests in `scripts/test_check_iam.py`, run by `ci.yml`) fails on any Allow statement that grants table, bucket, queue, secret, or KMS data access on `"Resource": "*"`, and on any `aws_secretsmanager_secret_version`, which would put a secret's value in Terraform state. A permissions boundary may opt out with an `iam-check: allow-wildcard` comment. It's Done when it deploys to dev.
 
 ### OPS-T08: Logging, metrics, dashboard, and alarms
 Depends on: OPS-T03, OPS-I04

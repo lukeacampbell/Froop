@@ -135,6 +135,20 @@ def test_4_page_count_is_read_from_the_pdf():
 
 
 @needs_tex
+def test_1_a_sanitized_link_keeps_its_target_in_the_pdf():
+    """Luke Campbell's PR #22 review: `#` and `%` survive into the PDF's link, inside an argument too."""
+    import re
+    import zlib
+    body = sanitize_source(r"\textbf{\href{https://example.com/#projects}{Portfolio}} "
+                           r"\url{https://example.com/a\%20b\#frag}")
+    pdf = compile_pdf(latex_doc(body)).pdf
+    streams = [pdf] + [zlib.decompress(m.group(1)) for m in re.finditer(rb"stream\r?\n(.*?)endstream", pdf, re.S)
+                       if m.group(1)[:1] == b"x"]
+    uris = set(re.findall(rb"/URI\s*\(([^)]*)\)", b"".join(streams)))
+    assert {b"https://example.com/#projects", b"https://example.com/a%20b#frag"} <= uris
+
+
+@needs_tex
 def test_4_the_template_renders_a_sample_bank():
     from test_template import bank_like
     assert compile_pdf(build_document(sanitize_resume(bank_like()))).pages == 1

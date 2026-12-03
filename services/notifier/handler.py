@@ -1,0 +1,135 @@
+"""DEL-T05: the Notifier Lambda, instant emails sent at most once.
+
+The Renderer invokes it asynchronously with
+`{schemaVersion: 1, mode: "instant", sub, postingKey, generation}` (DEL-021). It:
+1. re-reads the match and stops unless it's `rendered`, at this `generation`, with
+   `notifyStatus` `pending` (so a repeated invoke sends nothing);
+2. reads the address from the Profile item (DB-I05) and the PDF from `pdfKey`;
+3. claims the email: `pending` -> `sending` with a conditional write (DEL-018);
+4. sends one raw MIME email through SES with the PDF attached (DEL-004);
+5. records `sent`, or `failed` with the reason if SES rejected it. A match left in
+   `sending` by a crash stays there and is never resent (DEL-022).
+Logs carry sub, postingKey, and generation only: never addresses or posting text (OPS-I04).
+Digest runs (DEL-T06) are not handled yet.
+"""
+import json
+import os
+from datetime import datetime, timezone
+
+import boto3
+from botocore.exceptions import ClientError
+
+import froop_keys
+from email_content import instant_email
+
+SCHEMA_VERSION = 1
+
+
+class UnsupportedEvent(Exception):
+    """An event this Notifier can't read."""
+
+
+def _now():
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def send_instant(event, *, table, s3, ses, resumes_bucket, sender, clock=_now, log=print):
+    """Send one instant email. Returns the outcome; raises on errors worth retrying."""
+    _validate(event)
+    sub, posting_key, generation = event["sub"], event["postingKey"], int(event["generation"])
+    key = froop_keys.match(sub, posting_key)
+    context = {"sub": sub, "postingKey": posting_key, "generation": generation}
+
+    def done(outcome, **extra):
+        log(json.dumps({"component": "notifier", "mode": "instant", "outcome": outcome, **context, **extra}))
+        return outcome
+
+    match = table.get_item(Key=key, ConsistentRead=True).get("Item")
+    if not _sendable(match, generation):
+        return done("nothing_to_send")
+
+    profile = table.get_item(Key=froop_keys.profile(sub), ConsistentRead=True).get("Item") or {}
+    if not profile.get("email"):
+        _finish(table, key, generation, "pending", "failed", clock(), reason="no_email_address")
+        return done("failed", reason="no_email_address")
+    pdf = s3.get_object(Bucket=resumes_bucket, Key=match["pdfKey"])["Body"].read()  # raises: retried
+    raw = instant_email(match.get("postingSnapshot") or {}, pdf, sender=sender, recipient=profile["email"])
+
+    if not _claim(table, key, generation, clock()):
+        return done("nothing_to_send")  # another attempt owns this email (DEL-018)
+    try:
+        ses.send_raw_email(Source=sender, Destinations=[profile["email"]], RawMessage={"Data": raw})
+    except ClientError as err:  # SES didn't accept it: nothing was sent
+        reason = _ses_reason(err, profile["email"])
+        _finish(table, key, generation, "sending", "failed", clock(), reason=reason)
+        return done("failed", reason=reason)
+    _finish(table, key, generation, "sending", "sent", clock())
+    return done("sent")
+
+
+def lambda_handler(event, context):
+    """Async invoke from the Renderer. Digest schedules arrive with DEL-T06."""
+    if not isinstance(event, dict) or event.get("mode") != "instant":
+        raise UnsupportedEvent(f"Unsupported mode: {event.get('mode') if isinstance(event, dict) else None!r}")
+    return {"outcome": send_instant(event, **_from_env())}
+
+
+def _from_env():
+    return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "s3": boto3.client("s3"),
+            "ses": boto3.client("ses"), "resumes_bucket": os.environ["RESUMES_BUCKET"],
+            "sender": os.environ["SES_SENDER_ADDRESS"]}
+
+
+def _validate(event):
+    if not isinstance(event, dict) or event.get("schemaVersion") != SCHEMA_VERSION:
+        raise UnsupportedEvent("Unsupported schemaVersion")
+    if event.get("mode") != "instant":
+        raise UnsupportedEvent(f"Unsupported mode: {event.get('mode')!r}")
+    for field in ("sub", "postingKey", "generation"):
+        if field not in event:
+            raise UnsupportedEvent(f"Missing field: {field}")
+
+
+def _sendable(match, generation):
+    return bool(match) and match.get("renderStatus") == "rendered" and int(match.get("generation", -1)) == generation \
+        and match.get("notifyStatus") == "pending" and bool(match.get("pdfKey"))
+
+
+_SENDABLE = "generation = :g AND renderStatus = :rendered AND notifyStatus = :from"
+
+
+def _claim(table, key, generation, now):
+    """DEL-018 step 1: pending -> sending. If this write fails, nothing is sent."""
+    try:
+        table.update_item(Key=key, UpdateExpression="SET notifyStatus = :to, sendingSince = :now",
+                          ConditionExpression=_SENDABLE,
+                          ExpressionAttributeValues={":g": generation, ":rendered": "rendered", ":from": "pending",
+                                                     ":to": "sending", ":now": now})
+        return True
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        return False
+
+
+def _finish(table, key, generation, from_status, to_status, now, *, reason=None):
+    sets, values = ["notifyStatus = :to"], {":g": generation, ":rendered": "rendered", ":from": from_status,
+                                            ":to": to_status}
+    if to_status == "sent":
+        sets.append("sentAt = :now")
+        values[":now"] = now
+    if reason:
+        sets.append("notifyReason = :reason")
+        values[":reason"] = reason
+    try:
+        table.update_item(Key=key, UpdateExpression="SET " + ", ".join(sets), ConditionExpression=_SENDABLE,
+                          ExpressionAttributeValues=values)
+    except table.meta.client.exceptions.ConditionalCheckFailedException:
+        pass  # the match moved on (a newer generation); the email outcome stands
+
+
+def _ses_reason(err, recipient):
+    """A short reason, never the address itself (SES messages name the unverified identities)."""
+    code = err.response.get("Error", {}).get("Code", "Unknown")
+    message = err.response.get("Error", {}).get("Message", "").lower()
+    if "not verified" in message:
+        return "recipient_not_verified" if recipient.lower() in message else "sender_not_verified"
+    return f"ses_{code}"

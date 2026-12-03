@@ -76,7 +76,7 @@ Acceptance criteria:
 3. After SES accepts the message, `notifyStatus` moves to `sent`. An instant match left in `sending` by a crash stays there and is never resent (DEL-022).
 4. A recipient that isn't verified in the SES sandbox ends as `failed`, with the SES reason recorded.
 5. The Notifier sends only when the match is `rendered`, its `generation` equals the invoke's, and `notifyStatus` is `pending`. A repeated invoke sends nothing (DEL-021).
-Status: Planned (after DEL-T04)
+Status: In Progress (2026-12-03, branch `DEL-T05-instant-emails`, stacked on `DEL-T04-renderer-lambda`). All six criteria are built in `services/notifier/handler.py` and `services/notifier/email_content.py`, and tested in `services/notifier/test_instant.py` with moto SES. The PDF and the Profile address are read before the email is claimed, so a failure there is retried; after the claim, a crash leaves `sending` (DEL-022). Rejections are recorded in `notifyReason` and the email reads the snapshot's scraper field names, both Proposed in DEL-025. Settings: `TABLE_NAME`, `RESUMES_BUCKET`, `SES_SENDER_ADDRESS`. Digest events are rejected until DEL-T06. It's Done when CI runs the tests (OPS-T06).
 
 ### DEL-T06: Digest schedules and digest emails
 Depends on: DEL-T05, DEL-011, DEL-019, DEL-020, DB-I01, DB-I03

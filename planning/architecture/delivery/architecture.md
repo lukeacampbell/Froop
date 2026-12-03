@@ -491,6 +491,19 @@ Consequences:
 - DEL-T02 criterion 2 is met by these layers rather than by `openin_any`. Criterion 3's `/etc/passwd` test fails at the check, with `unsafe_document`.
 - The Renderer's IAM role should still be as narrow as OPS-I03 says, since credentials are the asset at risk.
 
+### DEL-025: Instant emails record why they failed, and read the posting copy by its scraper field names
+Status: Proposed (found by Ryan Fusco's agent while building DEL-T05, 2026-12-03). Waiting for: Ryan Fusco (delivery owner); Graham Cohick (shows the state, DB-I03); Luke Campbell (writes `postingSnapshot`, DB-I04).
+Date: 2026-12-03
+Context: DEL-T05 criterion 4 says a rejected email ends as `failed` "with the SES reason recorded", but DB-I03 has no field for it. And DB-I04 lists what `postingSnapshot` holds (title, company, location, apply URL, description) without fixing the attribute names.
+Decision:
+- **`notifyReason`** joins the DB-I03 delivery fields, beside `notifyStatus`, as `renderReason` sits beside `renderStatus`. It's set only with `failed`. Values: `recipient_not_verified` (the SES sandbox), `sender_not_verified`, `no_email_address` (no Profile address), or `ses_{ErrorCode}`. It never holds an address: SES error messages name the unverified identities, so the Notifier keeps only the reason.
+- **`postingSnapshot` attribute names** are the ones the Jobicy worker writes on the Posting: `title`, `company`, `location`, `applyUrl`, `description`, and `attribution` (JDM-Q11). The email shows `attribution` as "Listing via Jobicy", which is how JDM-Q11's "keep Jobicy attribution in messages" is met. An `applyUrl` that isn't `https://` is left out of the email.
+Alternatives:
+- Store the SES message as is. Rejected: it can contain the student's address, which OPS-I04 keeps out of logs and which doesn't belong in a status field.
+Consequences:
+- DB-I03 gains one optional attribute. The API may show it next to `notifyStatus`.
+- If the Matcher's snapshot uses other names, the Notifier changes with it (`services/notifier/email_content.py`, `posting_fields`).
+
 ### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
 Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.
 - **TeX:** Amazon Linux 2023 has no TeX packages, so a build stage installs TeX Live 2026 from CTAN: the `basic` scheme plus `preprint` (fullpage), `titlesec`, `marvosym`, and `enumitem`. Everything else the template needs is in the basic scheme. pdfTeX 1.40.29.

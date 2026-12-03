@@ -66,12 +66,21 @@ Implementation notes (2026-12-02), for Graham Cohick to confirm:
 Depends on: WEB-T01, WEB-T02, WEB-005, WEB-010, WEB-011, WEB-013, OPS-004, OPS-007, OPS-I01, OPS-I03, OPS-T05, OPS-T07
 Acceptance criteria:
 1. The `app` module creates an HTTP API with a JWT authorizer that accepts only access tokens issued by the user pool for the dashboard's app client. A request with a missing, expired, or wrongly issued token gets 401 from API Gateway.
-2. `GET /health` is the only route without the authorizer.
+2. `GET /health` is the only route that answers with anything without the authorizer. The browser's `OPTIONS` preflight is also let through without it, and returns no content. *(Amended 2026-12-03 after Luke Campbell's review of PR #30.)*
 3. The API Lambda runs from the `api` image, has no function URL, and has a timeout of 10 seconds and 512 MB of memory, both variables (WEB-011).
 4. CORS allows only the origins in a variable for each environment, and allows the `Idempotency-Key` header. A browser request from another origin is refused. In dev, the origins include the CloudFront domain and `http://localhost:5173`, so the dashboard can run locally against the dev API.
 5. The API Lambda's role grants only what this area's Requirements Intake row lists, on named resources.
 6. Alarms on API 5xx responses, API Lambda errors, and API latency send to the team's alarm topic (OPS-I04).
-Status: Planned (after WEB-T01 and WEB-T02)
+Status: In Progress (2026-12-03). Written in `infra/modules/app/` (`api.tf`) and `services/api/Dockerfile` on branch `WEB-T03-api-gateway`: `terraform validate` is clean and 16 Terraform tests pass against a mocked AWS provider. Not Done: nothing has been applied, the image hasn't been built, and no environment calls the module yet.
+Implementation notes (2026-12-03), for Graham Cohick to confirm:
+- **Only access tokens pass.** An ID token from the same user pool has the right audience, so the signed-in route also requires the `openid` scope, which only an access token carries. API Gateway answers a token without the scope with 403, not the 401 criterion 1 names. A missing, expired, or wrongly issued token still gets 401.
+- **Three routes:** `GET /health` with no authorizer, `OPTIONS /{proxy+}` with no authorizer, and `$default` with the JWT authorizer for everything else. The API code decides which paths exist (WEB-T01).
+- **The preflight route was added after review.** A browser's CORS preflight carries no token, and `$default` would have caught it and refused it, so no browser request would have worked. Luke Campbell found this in his review of PR #30, and AWS's CORS guide for HTTP APIs confirms it. The API also answers any `OPTIONS` with 204 and no body, in case API Gateway passes the preflight on.
+- **Table access is limited by partition key:** read and write under `USER#*`, and read-only on the one catalog source. This can only be confirmed against the real table; if a key family is missing, that request is denied at run time.
+- **The match queue is optional.** `match_queue_arn` is null until Luke Campbell's queue exists. With it set, the role may send to that queue and the Lambda gets `MATCH_QUEUE_URL` (WEB-013). There's no refresh queue, since WEB-015 removed refresh.
+- **Not in this task:** `RESUME_BASE_URL` and `CLOUDFRONT_KEY_PAIR_ID` reach the Lambda with WEB-T04, which creates the distribution and the public key.
+- **The Dockerfile uses the Lambda base image directly,** like `services/scraper`. It moves onto the shared base image when OPS-T05 builds one. Docker wasn't available where this was written, so the image build is untested.
+- **Criterion 3's "no function URL"** is true by inspection: the module declares none. Terraform tests can't assert that a resource is absent.
 
 ### WEB-T04: Provision CloudFront for the dashboard and resumes
 Depends on: WEB-007, WEB-010, DEL-I01, OPS-I02, OPS-I03, OPS-T04, OPS-T07

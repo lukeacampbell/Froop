@@ -89,7 +89,8 @@ Acceptance criteria:
 2. It returns `{docId, url, fields, expiresAt}` for a presigned POST whose policy fixes the key `uploads/{sub}/{docId}.tex`, the content type `application/x-tex`, a size of 1 byte to 1 MB, and a 15-minute expiry.
 3. A test confirms S3 rejects a file over 1 MB, a file with another content type, and a file sent to a different key.
 4. Creating an upload doesn't change the current bank.
-Status: Planned (after EB-T01)
+*Criterion 3, Proposed amendment (Ryan Fusco, 2026-12-02): `moto` doesn't enforce presigned POST policies. A probe showed it stores a 1 MB + 1 byte file, the wrong content type, and a different key, all with status 204. So the unit test decodes the signed policy and checks that it rejects each case: too large, empty, wrong content type, another key or student, another bucket, and after 15 minutes. Sending real files to the real uploads bucket moves to the Phase 3 system test plan, once OPS-T04 creates the bucket.*
+Status: In Progress (2026-12-02, branch `EB-T02-create-upload`, stacked on `EB-T01-experience-bank-package`). Criteria 1, 2, and 4 are built and tested in `libs/experience_bank/test_create_upload.py`. Criterion 3 is tested against the policy, as amended above; the real-bucket check waits for OPS-T04. It's Done when CI runs the tests (OPS-T06).
 
 ## Parser pipeline
 

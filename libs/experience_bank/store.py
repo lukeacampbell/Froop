@@ -64,6 +64,12 @@ def all_doc_keys(table, sub):
                      KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with("DOC#"))
 
 
-def put(table, item):
+def upload_object_key(sub, doc_id):
+    """The S3 key of an uploaded file (EB-I01). The parser takes the student from it."""
+    froop_keys.doc(sub, "UPLOAD", doc_id)  # validates both before they go into a key
+    return f"uploads/{sub}/{doc_id}.tex"
+
+
+def put(table, item, **kwargs):
     """Write one DOC# item after the shared itemType and size check (DB-T02)."""
-    table.put_item(Item=froop_keys.check_item(item))
+    table.put_item(Item=froop_keys.check_item(item), **kwargs)

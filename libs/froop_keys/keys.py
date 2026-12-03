@@ -30,6 +30,23 @@ def _check(value, pattern, what):
     return value
 
 
+def canonical_created_at(created_at):
+    """`createdAt` as it appears in a sort key: exactly millisecond precision, `…:ss.mmmZ`.
+
+    Sort keys compare as strings, and `Z` sorts after `.`, so a whole-second value
+    would sort after a fractional one in the same second. Every sort key that holds
+    `createdAt` (GSI3SK, GSI2SK) uses this form. Extra digits are truncated, not rounded.
+    """
+    _check(created_at, _CREATED, "createdAt (ISO 8601 UTC)")
+    seconds, fraction = created_at[:19], created_at[19:-1]
+    try:
+        datetime.strptime(seconds, "%Y-%m-%dT%H:%M:%S")
+    except ValueError:
+        raise ValueError(f"Invalid createdAt (not a real date and time): {created_at!r}") from None
+    millis = (fraction[1:] + "000")[:3]
+    return f"{seconds}.{millis}Z"
+
+
 # --- Users (DB-I05, DB-I02) ---------------------------------------------------
 
 def user_pk(sub):
@@ -115,8 +132,8 @@ def matches_gsi3pk(sub):
 
 
 def match_feed_gsi3(sub, created_at, posting_key):
-    """A student's matches, newest first when queried descending (DB-AP08)."""
-    _check(created_at, _CREATED, "createdAt (ISO 8601 UTC)")
+    """A student's matches, newest first when queried descending (DB-AP08). `createdAt` is canonical."""
+    created_at = canonical_created_at(created_at)
     return {"GSI3PK": matches_gsi3pk(sub), "GSI3SK": f"{created_at}#{_check(posting_key, _SAFE_KEY, 'posting key')}"}
 
 
@@ -140,7 +157,7 @@ def digest_bucket_gsi2pk(mode, window):
 
 def digest_mark_gsi2(mode, now, sub, created_at, posting_key):
     """The GSI2 keys the Matcher sets on a digest-mode match (DEL-020, DB-I03)."""
-    _check(created_at, _CREATED, "createdAt (ISO 8601 UTC)")
+    created_at = canonical_created_at(created_at)
     return {"GSI2PK": digest_bucket_gsi2pk(mode, next_digest_window(mode, now)),
             "GSI2SK": f"{_check(sub, _SUB, 'sub')}#{created_at}#{_check(posting_key, _SAFE_KEY, 'posting key')}"}
 

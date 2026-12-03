@@ -1,0 +1,30 @@
+# OPS-T06 criterion 1 (unit-test part) and criterion 5: every pull request runs
+# every folder's unit tests, with no AWS account and no Docker. Linting and the
+# Terraform fmt/validate/plan steps come with the rest of OPS-T06.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Install the test tools and each folder's own requirements
+        run: |
+          python -m pip install -r requirements-dev.txt
+          # A folder's requirements-dev.txt includes its requirements.txt, so install one or the other.
+          for dir in services/* libs/*; do
+            if [ -f "$dir/requirements-dev.txt" ]; then python -m pip install -r "$dir/requirements-dev.txt"
+            elif [ -f "$dir/requirements.txt" ]; then python -m pip install -r "$dir/requirements.txt"; fi
+          done
+      - run: python scripts/run_tests.py

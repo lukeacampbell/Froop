@@ -84,7 +84,13 @@ class ExperienceBank:
           its Lambda request ID, which an asynchronous retry keeps, so the retry of a run
           that was killed takes its own claim back at once.
         A late file (EB-T05 criterion 6), an unknown upload, a finished one, and a duplicate
-        event while another run holds a live claim all return False and change nothing.
+        event while another run holds a live claim all return False.
+
+        A parsed upload also returns False, but first finishes its publication: if the run
+        that parsed it died after marking it `parsed` and before switching the pointer, the
+        retried event switches the pointer and cleans up (Luke Campbell's second PR #20
+        review). Both steps are conditional and safe to repeat, so this changes nothing
+        when the publication already finished or a later upload is current.
         """
         now = int(self.clock())
         token = owner or uuid.uuid4().hex
@@ -99,8 +105,17 @@ class ExperienceBank:
                                     "(#s = :pending AND (claimUntil < :now OR claimToken = :token))",
                 ExpressionAttributeNames={"#s": "status"}, ExpressionAttributeValues=values)
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            record = self._record(sub, doc_id)
+            if record and record["status"] in ("parsed", "parsed_with_unclassified"):
+                self._publish(sub, doc_id, record)
             return False
         return token
+
+    def _publish(self, sub, doc_id, record):
+        """Steps 3 and 4 of `store_bank`: the conditional pointer switch, then cleanup."""
+        current = self._switch_pointer(sub, doc_id, record["uploadedAt"])
+        self.clean_up_replaced(sub)
+        return current
 
     def release_claim(self, sub, doc_id, claim):
         """Give up a claim after a failed run, so its retry can parse at once. Safe to repeat."""
@@ -170,9 +185,7 @@ class ExperienceBank:
                     return False
         elif record["status"] not in ("parsed", "parsed_with_unclassified"):
             return False  # expired or failed uploads never become current
-        current = self._switch_pointer(sub, doc_id, record["uploadedAt"])
-        self.clean_up_replaced(sub)
-        return current
+        return self._publish(sub, doc_id, record)
 
     def mark_failed(self, sub, doc_id, reason):
         """Record a failed parse. The current bank and its pointer are untouched (EB-T05 criterion 4)."""

@@ -17,6 +17,7 @@ import os
 from datetime import datetime, timezone
 
 import boto3
+from botocore.config import Config
 from botocore.exceptions import ClientError
 
 import froop_keys
@@ -81,9 +82,20 @@ def lambda_handler(event, context):
     raise UnsupportedEvent(f"Unsupported event: mode {mode!r}")
 
 
+def ses_client(**kwargs):
+    """An SES client that sends each email once: the SDK never retries SendRawEmail.
+
+    The `sending` claim stops a second run, but the SDK's own retries happen inside
+    one run: if SES accepted an email and the response was lost, a retry would send
+    it again (Luke Campbell's PR #25 review). A failed send is recorded as failed
+    instead (DEL-022).
+    """
+    return boto3.client("ses", config=Config(retries={"mode": "standard", "total_max_attempts": 1}), **kwargs)
+
+
 def _from_env():
     return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "s3": boto3.client("s3"),
-            "ses": boto3.client("ses"), "resumes_bucket": os.environ["RESUMES_BUCKET"],
+            "ses": ses_client(), "resumes_bucket": os.environ["RESUMES_BUCKET"],
             "sender": os.environ["SES_SENDER_ADDRESS"]}
 
 
@@ -96,7 +108,7 @@ def _digest_from_env():
     if _signer is None:
         _signer = ResumeLinkSigner(boto3.client("secretsmanager"), os.environ["SIGNING_KEY_SECRET_ARN"],
                                    os.environ["CLOUDFRONT_KEY_PAIR_ID"], os.environ["RESUME_LINK_DOMAIN"], ttl)
-    return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "ses": boto3.client("ses"),
+    return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "ses": ses_client(),
             "sender": os.environ["SES_SENDER_ADDRESS"], "signer": _signer, "link_days": max(1, ttl // 86400),
             "clock": lambda: datetime.now(timezone.utc)}
 

@@ -3,8 +3,9 @@
 Each run serves one send window: the hour (hourly) or the date of the 13:00 UTC
 send (daily) at the schedule's `scheduledTime`. It reads that window's GSI2 bucket
 plus the earlier ones a failed run may have left (24 hourly or 7 daily), then:
-- rendered and pending: claimed `pending` -> `sending`, listed in one email per
-  student with a signed resume link, then marked `sent` and unmarked;
+- rendered and pending: claimed `pending` -> `sending` in one transaction per
+  student (all or none), listed in one email with a signed resume link, then marked
+  `sent` and unmarked. At most 100 matches go in one email; the rest wait for the next;
 - render still pending: moved to the next send's bucket;
 - skipped or failed render, or an email already sent or failed: unmarked, not sent;
 - `sending` for more than 15 minutes (a crash mid-send): `failed`, unmarked, not sent.
@@ -24,6 +25,7 @@ from signing import SigningUnavailable
 
 LOOKBACK = {"hourly": 24, "daily": 7}
 STUCK_AFTER = timedelta(minutes=15)  # DEL-018
+MAX_PER_EMAIL = 100  # one DynamoDB transaction claims a whole email; the rest wait for the next send
 
 
 def send_window(mode, scheduled):
@@ -113,8 +115,11 @@ def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, lo
         log(json.dumps({**context, "outcome": "digest_failed", "reason": reason, "matches": len(claimed)}))
 
     profile = table.get_item(Key=froop_keys.profile(sub), ConsistentRead=True).get("Item") or {}
-    claimed = [m for m in matches if _change(table, m, m["GSI2PK"], "pending", "sending", clock)]
-    counts["lost_claim"] += len(matches) - len(claimed)
+    matches = sorted(matches, key=lambda m: (m.get("createdAt", ""), m["postingKey"]))
+    batch, later = matches[:MAX_PER_EMAIL], matches[MAX_PER_EMAIL:]
+    counts["next_send"] += len(later)  # left pending in their bucket for the next run
+    claimed = batch if _claim_all(table, batch, clock) else []
+    counts["lost_claim"] += len(batch) - len(claimed)
     if not claimed:
         return counts
     if not profile.get("email"):
@@ -141,6 +146,33 @@ def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, lo
     log(json.dumps({**context, "outcome": "digest_sent", "matches": len(claimed),
                     "postingKeys": [m["postingKey"] for m in claimed]}))
     return counts
+
+
+def _claim_all(table, matches, clock):
+    """Claim every match for one student's email in one transaction: all of them, or none.
+
+    Claiming match by match let two overlapping runs of one window each claim some of a
+    student's matches and send two partial digests (Luke Campbell's PR #26 review). Now
+    a run that loses any one claim to another run claims nothing, and sends nothing for
+    that student; the winner sends one email. A match the winner didn't see stays
+    `pending` in its bucket for the next run.
+    """
+    # The table resource's client converts plain values to DynamoDB types itself.
+    now = _iso(clock())
+    try:
+        table.meta.client.transact_write_items(TransactItems=[{"Update": {
+            "TableName": table.name,
+            "Key": {"PK": m["PK"], "SK": m["SK"]},
+            "UpdateExpression": "SET notifyStatus = :to, sendingSince = :now",
+            "ConditionExpression": "GSI2PK = :bucket AND notifyStatus = :from AND renderStatus = :rendered",
+            "ExpressionAttributeValues": {":to": "sending", ":now": now, ":bucket": m["GSI2PK"],
+                                          ":from": "pending", ":rendered": "rendered"},
+        }} for m in matches])
+    except ClientError as err:
+        if err.response.get("Error", {}).get("Code") in ("TransactionCanceledException", "TransactionConflictException"):
+            return False
+        raise
+    return True
 
 
 def _update(table, match, bucket, expression, values, condition="GSI2PK = :bucket"):

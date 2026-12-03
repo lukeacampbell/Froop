@@ -276,19 +276,69 @@ def test_6_a_repeated_run_sends_nothing(env):
 
 def test_6_two_runs_racing_send_each_match_once(env):
     key = add_match(env, 1)
-    table = env["table"]
-    real_update = table.update_item
+    client = env["table"].meta.client
+    real_transact = client.transact_write_items
 
     def other_run_claims_first(**kwargs):  # the other run wins the pending -> sending write
-        if ":from" in kwargs.get("ExpressionAttributeValues", {}) and kwargs["ExpressionAttributeValues"][":to"] == "sending":
-            table.update_item = real_update
-            real_update(Key=froop_keys.match(ALEX, key), UpdateExpression="SET notifyStatus = :s",
-                        ExpressionAttributeValues={":s": "sending"})
-        return real_update(**kwargs)
+        client.transact_write_items = real_transact
+        env["table"].update_item(Key=froop_keys.match(ALEX, key), UpdateExpression="SET notifyStatus = :s",
+                                 ExpressionAttributeValues={":s": "sending"})
+        return real_transact(**kwargs)
 
-    table.update_item = other_run_claims_first
-    counts, ses = env["run"]()
+    client.transact_write_items = other_run_claims_first
+    try:
+        counts, ses = env["run"]()
+    finally:
+        client.transact_write_items = real_transact
     assert ses.sent == [] and counts["lost_claim"] == 1
+
+
+def test_6_overlapping_runs_never_split_a_students_digest(env):
+    """Luke Campbell's PR #26 review: run B started after run A had claimed some of a
+    student's matches, and each run emailed part of the digest."""
+    keys = [add_match(env, n) for n in (1, 2, 3)]
+    table, client = env["table"], env["table"].meta.client
+    real_update, real_transact = table.update_item, client.transact_write_items
+    other = {"ses": Ses(), "ran": False}
+
+    def then_run_b():
+        if not other["ran"]:
+            other["ran"] = True
+            table.update_item, client.transact_write_items = real_update, real_transact
+            env["run"](ses=other["ses"])
+
+    def update(**kwargs):  # a claim written one match at a time
+        result = real_update(**kwargs)
+        if kwargs.get("ExpressionAttributeValues", {}).get(":to") == "sending":
+            then_run_b()
+        return result
+
+    def transact(**kwargs):  # a claim written for the whole email at once
+        result = real_transact(**kwargs)
+        then_run_b()
+        return result
+
+    table.update_item, client.transact_write_items = update, transact
+    try:
+        _, ses = env["run"]()
+    finally:
+        table.update_item, client.transact_write_items = real_update, real_transact
+    emails = ses.sent + other["ses"].sent
+    assert len(emails) == 1  # one digest, never two partial ones
+    body = emails[0]["RawMessage"]["Data"]
+    assert all(f"Engineer {n}".encode() in body for n in (1, 2, 3))
+    assert all(match_of(env, k)["notifyStatus"] == "sent" for k in keys)
+
+
+def test_6_at_most_100_matches_go_in_one_email(env, monkeypatch):
+    import digest
+    monkeypatch.setattr(digest, "MAX_PER_EMAIL", 2)
+    keys = [add_match(env, n, created=DAILY_SEND - timedelta(hours=10 - n)) for n in (1, 2, 3)]
+    counts, ses = env["run"]()
+    assert len(ses.sent) == 1 and counts["sent"] == 2 and counts["next_send"] == 1
+    assert [match_of(env, k)["notifyStatus"] for k in keys] == ["sent", "sent", "pending"]  # oldest first
+    counts, ses = env["run"]()  # a repeated or later run sends the one that waited
+    assert len(ses.sent) == 1 and counts["sent"] == 1
 
 
 # Criterion 7: stuck in `sending` over 15 minutes -> failed, unmarked, not sent ------------------------------------------------

@@ -1,7 +1,7 @@
 """WEB-T01: request bodies. Every model rejects fields it doesn't define (WEB-I01).
 
-Only names and types are fixed here. The limits on settings (WEB-008, DB-I05)
-are WEB-T05's to enforce.
+Names and types are fixed here. The limits on settings (WEB-008, DB-I05) are
+checked in `settings.py`.
 """
 from pydantic import BaseModel, ConfigDict
 
@@ -19,3 +19,21 @@ class SettingsBody(_Body):
 
 class UploadBody(_Body):
     regenerate: bool = False
+
+
+class ProfileOut(BaseModel):
+    email: str
+
+
+class SettingsOut(BaseModel):
+    deliveryMode: str
+    titleIncludes: list[str]
+    titleExcludes: list[str]
+    locationIncludes: list[str]
+
+
+class MeOut(BaseModel):
+    """`GET /me` and `PUT /me` (WEB-I01)."""
+
+    profile: ProfileOut
+    settings: SettingsOut

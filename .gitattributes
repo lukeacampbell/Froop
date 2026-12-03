@@ -1,3 +1,10 @@
 # Shell scripts and git hooks must keep LF endings, or sh fails on Windows checkouts.
 *.sh text eol=lf
 .githooks/* text eol=lf
+
+# EB-T08 sample resumes are compared byte for byte (EB-T04 criterion 6): no line-ending conversion.
+libs/experience_bank/samples/** -text
+
+# Container builds read these on Linux: keep LF so line continuations and profile values work.
+**/Dockerfile text eol=lf
+*.profile text eol=lf

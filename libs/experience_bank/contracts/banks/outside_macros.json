@@ -1,0 +1,73 @@
+{
+ "docId": "sample-outside-macros",
+ "status": "parsed_with_unclassified",
+ "header": {
+  "itemId": "sample-outside-macros.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:alex@example.com}{\\underline{alex@example.com}} $|$\n    \\href{https://example.com/alex}{\\underline{example.com/alex}}\n\\end{center}",
+  "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+ },
+ "sections": {
+  "education": [
+   {
+    "docId": "sample-outside-macros",
+    "itemType": "Section",
+    "itemId": "sample-outside-macros.0002",
+    "category": "education",
+    "position": 1,
+    "heading": {
+     "source": "Education",
+     "text": "Education"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-outside-macros",
+      "itemType": "Entry",
+      "itemId": "sample-outside-macros.0003",
+      "sectionId": "sample-outside-macros.0002",
+      "entryType": "education",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Example State University",
+        "text": "Example State University"
+       },
+       "topRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       },
+       "bottomLeft": {
+        "source": "Bachelor of Science in Computer Science",
+        "text": "Bachelor of Science in Computer Science"
+       },
+       "bottomRight": {
+        "source": "Aug. 2023 -- May 2027",
+        "text": "Aug. 2023 – May 2027"
+       }
+      },
+      "bullets": [],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": [
+  {
+   "docId": "sample-outside-macros",
+   "itemType": "UnclassifiedSection",
+   "itemId": "sample-outside-macros.0004",
+   "position": 2,
+   "heading": {
+    "source": "Experience",
+    "text": "Experience"
+   },
+   "reason": "unparsed_content",
+   "source": "Sample Labs, Software Intern, Summer 2025. Built internal dashboards for the support team.",
+   "text": "Sample Labs, Software Intern, Summer 2025. Built internal dashboards for the support team.",
+   "unclassified": true
+  }
+ ]
+}

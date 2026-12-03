@@ -1,0 +1,165 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+  },
+  "sections": [
+    {
+      "heading": "Education",
+      "category": "education",
+      "entries": [
+        {
+          "entryType": "education",
+          "fields": {
+            "topLeft": "Example State University",
+            "topRight": "Springfield, ST",
+            "bottomLeft": "Bachelor of Science in Computer Science",
+            "bottomRight": "Aug. 2023 – May 2027"
+          },
+          "bullets": [],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    },
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineering Intern",
+            "topRight": "May 2025 – Aug. 2025",
+            "bottomLeft": "Sample Labs",
+            "bottomRight": "Remote"
+          },
+          "bullets": [
+            "Cut report generation time by 40% by caching SQL queries",
+            "Wrote unit tests for the R&D data pipeline in Python"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Teaching Assistant",
+            "topRight": "Jan. 2024 – Present",
+            "bottomLeft": "Example State University",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Held weekly office hours for 120 students in data structures"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    },
+    {
+      "heading": "Projects",
+      "category": "projects",
+      "entries": [
+        {
+          "entryType": "project",
+          "fields": {
+            "left": "Gradebook | Flask, PostgreSQL",
+            "right": "Jan. 2024 – Present"
+          },
+          "bullets": [
+            "Built a grade tracker used by 30 students each semester"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    },
+    {
+      "heading": "Technical Skills",
+      "category": "technical_skills",
+      "entries": [],
+      "bullets": [],
+      "skillCategories": [
+        {
+          "name": "Languages",
+          "skills": [
+            "Python",
+            "Java",
+            "C/C++",
+            "SQL"
+          ]
+        },
+        {
+          "name": "Frameworks",
+          "skills": [
+            "Flask",
+            "Node.js",
+            "React"
+          ]
+        },
+        {
+          "name": "Developer Tools",
+          "skills": [
+            "Git",
+            "Docker",
+            "VS Code"
+          ]
+        }
+      ]
+    },
+    {
+      "heading": "Awards",
+      "category": "awards",
+      "entries": [],
+      "bullets": [
+        "Dean's List, Example State University (2024)"
+      ],
+      "skillCategories": []
+    },
+    {
+      "heading": "Certifications",
+      "category": "certifications",
+      "entries": [],
+      "bullets": [
+        "Example Cloud Fundamentals Certificate (2025)"
+      ],
+      "skillCategories": []
+    },
+    {
+      "heading": "Publications",
+      "category": "publications",
+      "entries": [],
+      "bullets": [
+        "A. Example and B. Sample, \"Grading at Scale,\" Example Workshop, 2025."
+      ],
+      "skillCategories": []
+    },
+    {
+      "heading": "Leadership",
+      "category": "leadership",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "President",
+            "topRight": "Aug. 2024 – Present",
+            "bottomLeft": "Example Coding Club",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Organized monthly workshops for 50 members"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "Every supported section category, with Jake's full preamble."
+}

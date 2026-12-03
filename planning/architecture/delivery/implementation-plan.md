@@ -30,7 +30,7 @@ Acceptance criteria:
 3. The template uses only packages included in the Renderer image (T07). Jake's Resume needs `latexsym`, `fullpage`, `titlesec`, `marvosym`, `color`, `verbatim`, `enumitem`, `hyperref`, `fancyhdr`, `babel` (English), `tabularx`, and `glyphtounicode.tex`.
 4. A sample bank renders to a PDF with no LaTeX errors.
 5. **Done first:** the Renderer's container image (TeX with only the packages the template needs) compiles the clean EB-T08 sample inside the Lambda runtime, with only `/tmp` writable (`TEXMFVAR`, `TEXMFCACHE`, and the output directory under `/tmp`). The image size, the compile time, and the cold-start time are written in `architecture.md`. If any of them is a problem, a `Proposed` decision is recorded before more delivery work is built. If the group accepts SYS-Q06, a throwaway version of this test runs before Phase 2 and its results are recorded early.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DEL-T01-resume-template`, stacked on `EB-T05-replace-bank`). All five criteria are built. Criteria 1 to 3 are tested in `services/renderer/test_template.py`. Criteria 4 and 5 were checked by hand in Docker: `services/renderer/Dockerfile` and the harness `services/renderer/measure.py`. The measurements are in `architecture.md` (DEL-T01 measurements). Those two checks need Docker, so CI doesn't run them; DEL-T07's image build is where they become automatic. It's Done when CI runs the unit tests (OPS-T06).
 
 ### DEL-T02: Sanitize source and compile safely
 Depends on: DEL-002, DEL-023, EB-009, EB-012, EB-023, EB-T01
@@ -39,7 +39,7 @@ Acceptance criteria:
 2. Compilation runs `pdflatex` with `-no-shell-escape`, `openin_any` and `openout_any` set to paranoid, inside a temporary directory, under a time limit (default: 20 seconds).
 3. A test file that tries `\write18`, `\input`, or reading `/etc/passwd` produces no side effect, and the render fails cleanly.
 4. The page count is read from the PDF that was produced.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DEL-T02-sanitize-compile`, stacked on `DEL-T01-resume-template`). All four criteria are built in `services/renderer/sanitize.py` and `services/renderer/compile.py`. Tested in `test_sanitize.py` and `test_compile.py`; the 7 TeX tests ran and passed inside the Renderer image. TeX Live 2026 ignores `openin_any`, so criterion 2's read protection comes from DEL-024's document check (Accepted 2026-12-03). It's Done when CI runs the tests (OPS-T06).
 
 ### DEL-T03: Fit the resume to one page
 Depends on: DEL-T01, DEL-T02, DEL-005, DEL-013, DEL-015, DEL-016, JDM-I03
@@ -51,7 +51,7 @@ Acceptance criteria:
 5. **Render and prune:** after rendering, if the PDF runs over one page, the lowest-scoring item that isn't required is removed and it renders again, up to 5 attempts. A role or project left with no bullets is removed too.
 6. **Calibration:** the constants are tuned against the sample banks, and a test checks that every sample produces exactly one page.
 7. A metric records the render attempts for each resume.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DEL-T03-fit-one-page`, stacked on `DEL-T02-sanitize-compile`). All seven criteria are built in `services/renderer/fit.py` and tested in `services/renderer/test_fit.py`. Calibration (criterion 6) ran in the Renderer image. The long sample's first render overflows at 58 lines and fits at 56, so `FIT_LINE_BUDGET` defaults to 56 (characters per line: 95). Every sample bank then fits one page on the first render. `calibrate.py` reruns the sweep. The calibration and compile tests need TeX, so CI skips them. Settings: `FIT_DECAY`, `FIT_LINE_BUDGET`, `FIT_CHARS_PER_LINE`, `FIT_MAX_ATTEMPTS`. Bullets with no role or project can't be ranked yet (DEL-Q17). It's Done when CI runs the unit tests (OPS-T06).
 
 ## Renderer and Notifier
 

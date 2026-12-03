@@ -1,0 +1,5 @@
+{
+  "outcome": "failed",
+  "reason": "too_large",
+  "note": "Generated at test time by experience_bank.samples.oversized_upload(), because files over 1 MB stay out of git (OPS-016)."
+}

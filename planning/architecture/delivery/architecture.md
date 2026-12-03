@@ -505,7 +505,7 @@ Consequences:
 - If the Matcher's snapshot uses other names, the Notifier changes with it (`services/notifier/email_content.py`, `posting_fields`).
 
 ### DEL-026: How a digest run is triggered, and what it needs to sign links
-Status: Proposed (found by Ryan Fusco's agent while building DEL-T06, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner). Waiting for: Graham Cohick (the CloudFront `resume/` behavior, WEB-007).
+Status: Accepted (found by Ryan Fusco's agent while building DEL-T06, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner), Graham Cohick (2026-12-03, the CloudFront `resume/` behavior, WEB-007).
 Date: 2026-12-03
 Context: DEL-019 and DEL-020 fix the send times, but not what a schedule passes to the Notifier, and DEL-004 and OPS-014 don't name the settings for signing a digest link.
 Decision:

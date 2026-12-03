@@ -44,4 +44,4 @@
 /services/matcher/                          @lukeacampbell
 /infra/modules/ingestion/                   @lukeacampbell
 /planning/architecture/job-discovery-and-matching/ @lukeacampbell
-# The budget reservation package in libs/ (JDM-T05) is Luke's; add its folder when JDM-T05 names it.
+/libs/froop_budget/ @lukeacampbell

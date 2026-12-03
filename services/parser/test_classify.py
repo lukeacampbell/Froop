@@ -235,7 +235,9 @@ def test_7_converse_forces_one_tool_at_temperature_0(run):
 
 
 def test_7_the_request_matches_the_real_converse_api(run):
-    client = boto3.client("bedrock-runtime", region_name="us-east-1")
+    # Dummy keys on the client itself; conftest.py keeps the developer's AWS setup out too.
+    client = boto3.session.Session(aws_access_key_id="testing", aws_secret_access_key="testing",
+                                   region_name="us-east-1").client("bedrock-runtime")
     with Stubber(client) as stub:
         stub.add_response("converse", tool_reply(AWARD), {
             "modelId": MODEL, "system": ANY, "messages": ANY, "inferenceConfig": ANY, "toolConfig": ANY})

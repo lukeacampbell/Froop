@@ -73,7 +73,7 @@ Acceptance criteria:
 4. **Static-site bucket:** private, served only through CloudFront.
 5. Public access is blocked on all three buckets.
 6. The table has deletion protection on (OPS-015, once Accepted).
-Status: Planned
+Status: In Progress (2026-12-03, branch `OPS-T04-data-resources`). All six criteria are built in `infra/modules/data/` (`table.tf` reads `table.json` with `jsondecode`; `buckets.tf`; `outputs.tf`), with 5 checks in `tests/data.tftest.hcl` (`terraform test`, mocked provider, no AWS). Bucket names carry the account ID, since S3 names are global. As the note below says, the static-site and resumes bucket policies stay in WEB-T04's module, and the uploads bucket's event notification is EB-T07's (`infra/modules/resumes/parser.tf`); this module sets only a TLS-only policy on the uploads bucket. Point-in-time recovery is a setting, off by default (OPS-009). Built before OPS-T03 because the dev environment needs these outputs; OPS-T03 then composes it. It's Done when it deploys to dev.
 Note (2026-12-03, Proposed for all three owners): WEB-T04 (PR #31, merged) gives the static-site and resumes buckets their bucket policies in `infra/modules/app/cloudfront.tf`, because each policy names the CloudFront distribution that may read the bucket. A bucket has only one policy, so the `data` module must not set a bucket policy on those two buckets. If OPS-T04 needs a statement there (for example, denying requests without TLS), add it to WEB-T04's policies with Graham Cohick rather than writing a second policy. The uploads bucket isn't affected. Criteria 3 to 5 still belong to OPS-T04: the private buckets, the OAC-only access that WEB-T04's policies complete, and Block Public Access.
 
 ### OPS-T05: Images and the deployment contract

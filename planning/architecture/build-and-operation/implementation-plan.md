@@ -39,7 +39,7 @@ Acceptance criteria:
 3. Everything is in `us-east-1`.
 4. Running bootstrap a second time changes nothing.
 5. Two people applying at the same time can't corrupt the state. A test confirms the second apply waits or fails on the lock.
-Status: Planned
+Status: In Progress (2026-12-03, branch `OPS-T02-bootstrap`). Written in `infra/bootstrap/` and checked with 6 runs in `tests/bootstrap.tftest.hcl` (mocked provider, no AWS): the state bucket `froop-tfstate-<account>` (versioned, AES256, private, TLS only, `prevent_destroy`), the existing OIDC provider read with a data source, `froop-github-deploy` (trusts `main` and the `froop-dev` environment), `froop-github-plan` (trusts pull requests; `ReadOnlyAccess` minus student data and the key), the `froop-boundary` policy (OPS-T11 criterion 6), and seven ECR repositories, each keeping its last 10 images (`ecr_keep_images` allows OPS-015's renderer override). `README.md` is the run-once runbook: local apply, then `-migrate-state` into the bucket (`backend.tf.example`). Criteria 4 and 5 need the real account: a second `plan` showing no changes, and `check_lock.sh`. **Not applied yet:** the apply waits for the account owner's go-ahead. It's Done when it has been applied and both checks pass.
 
 ### OPS-T03: Terraform modules and environments
 Depends on: OPS-T02, SYS-Q03, OPS-011, OPS-002, OPS-006, OPS-009, OPS-010
@@ -168,7 +168,7 @@ Acceptance criteria:
 7. **Quotas checked early:** Lambda concurrent executions (new accounts often start at 10, which breaks reserved concurrency and SQS scaling; request an increase if so) and Bedrock tokens per minute for the configured models.
 8. **Manual service setup:** Bedrock model access in `us-east-1` (Anthropic models may need a one-time use-case form) for the parser's small Claude Haiku model (EB-024) and the Matcher's model, with each one's model ID and price per token written in the runbook, and the SES sender and demo recipients verified (OPS-008, OPS-015).
 9. **Data responsibility:** the account holder receives data-deletion requests and follows the runbook's manual deletion steps (WEB-012).
-Status: In Progress (2026-12-02; account setup only, which is not application code, so it starts before Phase 2).
+Status: In Progress (2026-12-02; account setup only, which is not application code, so it starts before Phase 2). Progress 2026-12-03: criteria 5 and 6 are written as code in `infra/bootstrap/` (OPS-T02), and its `README.md` lists the remaining manual steps (criteria 2, 7, 8, and the `froop-dev` GitHub environment). None of them has been done in the account yet.
 - **Done (2026-12-02):**
   - the `froop-developers` group and its two policies
   - an account password policy: at least 14 characters, all four character types, and no reuse of the last 5

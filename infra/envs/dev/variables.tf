@@ -95,8 +95,9 @@ variable "cost_cap_platform_per_day" {
 
 # --- Bedrock models (OPS-006). Chosen when model access is turned on (OPS-T11 criterion 8). ---
 variable "bedrock_model_parser_leftovers" {
-  type    = string
-  default = null
+  description = "Amazon Nova Micro, the cheapest model with Converse tool forcing (OPS-T11, 2026-12-03): $0.035 / $0.14 per million tokens."
+  type        = string
+  default     = "us.amazon.nova-micro-v1:0"
 }
 variable "bedrock_model_matcher" {
   type    = string

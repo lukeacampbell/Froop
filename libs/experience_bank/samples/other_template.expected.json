@@ -1,0 +1,30 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example alex@example.com"
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [],
+      "bullets": [
+        "Automated weekly reports with Python scripts at Placeholder Corp",
+        "Reviewed pull requests for a team of four"
+      ],
+      "skillCategories": []
+    },
+    {
+      "heading": "Projects",
+      "category": "projects",
+      "entries": [],
+      "bullets": [
+        "Built a command-line budget tracker in Go"
+      ],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "Another template: only \\section* and itemize, no Jake macros (EB-015)."
+}

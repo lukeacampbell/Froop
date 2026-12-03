@@ -1,0 +1,182 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 1",
+            "topRight": "Jan. 2011 – Dec. 2011",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 1 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 1 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 1 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 1 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 1 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 1 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 2",
+            "topRight": "Jan. 2012 – Dec. 2012",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 2 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 2 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 2 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 2 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 2 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 2 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 3",
+            "topRight": "Jan. 2013 – Dec. 2013",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 3 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 3 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 3 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 3 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 3 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 3 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 4",
+            "topRight": "Jan. 2014 – Dec. 2014",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 4 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 4 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 4 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 4 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 4 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 4 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 5",
+            "topRight": "Jan. 2015 – Dec. 2015",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 5 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 5 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 5 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 5 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 5 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 5 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 6",
+            "topRight": "Jan. 2016 – Dec. 2016",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 6 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 6 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 6 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 6 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 6 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 6 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 7",
+            "topRight": "Jan. 2017 – Dec. 2017",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 7 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 7 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 7 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 7 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 7 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 7 ahead of schedule"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineer 8",
+            "topRight": "Jan. 2018 – Dec. 2018",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Delivered milestone 1 of the platform rewrite for team 8 ahead of schedule",
+            "Delivered milestone 2 of the platform rewrite for team 8 ahead of schedule",
+            "Delivered milestone 3 of the platform rewrite for team 8 ahead of schedule",
+            "Delivered milestone 4 of the platform rewrite for team 8 ahead of schedule",
+            "Delivered milestone 5 of the platform rewrite for team 8 ahead of schedule",
+            "Delivered milestone 6 of the platform rewrite for team 8 ahead of schedule"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    },
+    {
+      "heading": "Education",
+      "category": "education",
+      "entries": [
+        {
+          "entryType": "education",
+          "fields": {
+            "topLeft": "Example State University",
+            "topRight": "Springfield, ST",
+            "bottomLeft": "Bachelor of Science in Computer Science",
+            "bottomRight": "Aug. 2023 – May 2027"
+          },
+          "bullets": [],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "Too long for one page without pruning (DEL-T03)."
+}

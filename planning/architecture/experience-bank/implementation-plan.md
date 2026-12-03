@@ -37,7 +37,7 @@ Acceptance criteria:
    - one long enough that it can't fit one page without pruning (DEL-T03)
    - one with every case in the EB-023 rules (links, escapes, `$|$`, comments, an unknown macro)
 3. Each file has a matching expected-output file listing the items, their categories, and their `text`, so the parser's tests compare against it.
-Status: Planned
+Status: In Progress (2026-12-02, branch `EB-T08-sample-resumes`, stacked on `EB-T02-create-upload`). All three criteria are built and tested in `libs/experience_bank/test_samples.py`. Two deviations: the file over 1 MB is generated at test time, because OPS-016 keeps files over 1 MB out of git; and `\{`, `\}`, and `\textbackslash` wait on EB-Q15. It's Done when CI runs the tests (OPS-T06).
 
 ### EB-T03: Read the upload safely
 Depends on: EB-001, EB-009, EB-026

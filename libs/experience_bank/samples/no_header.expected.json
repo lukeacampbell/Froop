@@ -1,0 +1,44 @@
+{
+  "outcome": "parsed",
+  "headerMissing": true,
+  "header": null,
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineering Intern",
+            "topRight": "May 2025 – Aug. 2025",
+            "bottomLeft": "Sample Labs",
+            "bottomRight": "Remote"
+          },
+          "bullets": [
+            "Cut report generation time by 40% by caching SQL queries",
+            "Wrote unit tests for the R&D data pipeline in Python"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Teaching Assistant",
+            "topRight": "Jan. 2024 – Present",
+            "bottomLeft": "Example State University",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Held weekly office hours for 120 students in data structures"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "No header block: still parsed, and the status notes the missing header (EB-014)."
+}

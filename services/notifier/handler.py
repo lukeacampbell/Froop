@@ -10,7 +10,7 @@ The Renderer invokes it asynchronously with
 5. records `sent`, or `failed` with the reason if SES rejected it. A match left in
    `sending` by a crash stays there and is never resent (DEL-022).
 Logs carry sub, postingKey, and generation only: never addresses or posting text (OPS-I04).
-Digest runs (DEL-T06) are not handled yet.
+Digest runs (hourly, daily) are in digest.py (DEL-T06).
 """
 import json
 import os
@@ -20,7 +20,9 @@ import boto3
 from botocore.exceptions import ClientError
 
 import froop_keys
+from digest import parse_time, run_digest
 from email_content import instant_email
+from signing import ResumeLinkSigner
 
 SCHEMA_VERSION = 1
 
@@ -68,16 +70,35 @@ def send_instant(event, *, table, s3, ses, resumes_bucket, sender, clock=_now, l
 
 
 def lambda_handler(event, context):
-    """Async invoke from the Renderer. Digest schedules arrive with DEL-T06."""
-    if not isinstance(event, dict) or event.get("mode") != "instant":
-        raise UnsupportedEvent(f"Unsupported mode: {event.get('mode') if isinstance(event, dict) else None!r}")
-    return {"outcome": send_instant(event, **_from_env())}
+    """The Renderer's async invoke (instant), or a digest schedule (hourly, daily)."""
+    mode = event.get("mode") if isinstance(event, dict) else None
+    if mode == "instant":
+        return {"outcome": send_instant(event, **_from_env())}
+    if mode in ("hourly", "daily") and event.get("schemaVersion") == SCHEMA_VERSION:
+        if not isinstance(event.get("scheduledTime"), str):
+            raise UnsupportedEvent("A digest event needs scheduledTime")
+        return run_digest(mode, parse_time(event["scheduledTime"]), **_digest_from_env())
+    raise UnsupportedEvent(f"Unsupported event: mode {mode!r}")
 
 
 def _from_env():
     return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "s3": boto3.client("s3"),
             "ses": boto3.client("ses"), "resumes_bucket": os.environ["RESUMES_BUCKET"],
             "sender": os.environ["SES_SENDER_ADDRESS"]}
+
+
+_signer = None  # kept for the life of the instance, so the key is read once (OPS-014)
+
+
+def _digest_from_env():
+    global _signer
+    ttl = int(os.environ["DIGEST_LINK_TTL_SECONDS"])
+    if _signer is None:
+        _signer = ResumeLinkSigner(boto3.client("secretsmanager"), os.environ["SIGNING_KEY_SECRET_ARN"],
+                                   os.environ["CLOUDFRONT_KEY_PAIR_ID"], os.environ["RESUME_LINK_DOMAIN"], ttl)
+    return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "ses": boto3.client("ses"),
+            "sender": os.environ["SES_SENDER_ADDRESS"], "signer": _signer, "link_days": max(1, ttl // 86400),
+            "clock": lambda: datetime.now(timezone.utc)}
 
 
 def _validate(event):

@@ -88,7 +88,7 @@ Acceptance criteria:
 5. **Skipped and failed matches** lose the mark, and no email is sent.
 6. A run repeated for the same send sends nothing twice.
 7. A marked match found in `sending` for more than 15 minutes is marked `failed`, loses its mark, and isn't sent (DEL-018, DEL-022).
-Status: Planned (after DEL-T05)
+Status: In Progress (2026-12-03, branch `DEL-T06-digest-emails`, stacked on `DEL-T05-instant-emails`). All seven criteria are built in `services/notifier/digest.py`, `signing.py`, and `email_content.py`, and tested in `services/notifier/test_digest.py` (signed links are verified against the test key). Criterion 1's two schedules are defined in `infra/modules/resumes/digest_schedules.json`; DEL-T07 provisions them. Each run serves the window of the schedule's `scheduledTime`. Settings and the link format are Proposed in DEL-026. It's Done when CI runs the tests (OPS-T06).
 
 ## Infrastructure
 

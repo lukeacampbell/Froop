@@ -504,6 +504,19 @@ Consequences:
 - DB-I03 gains one optional attribute. The API may show it next to `notifyStatus`.
 - If the Matcher's snapshot uses other names, the Notifier changes with it (`services/notifier/email_content.py`, `posting_fields`).
 
+### DEL-026: How a digest run is triggered, and what it needs to sign links
+Status: Proposed (found by Ryan Fusco's agent while building DEL-T06, 2026-12-03). Waiting for: Ryan Fusco (delivery owner); Graham Cohick (the CloudFront `resume/` behavior, WEB-007).
+Date: 2026-12-03
+Context: DEL-019 and DEL-020 fix the send times, but not what a schedule passes to the Notifier, and DEL-004 and OPS-014 don't name the settings for signing a digest link.
+Decision:
+- **Schedule input:** each EventBridge Scheduler schedule sends `{schemaVersion: 1, mode: "hourly" | "daily", scheduledTime: <aws.scheduler.scheduled-time>}`. The run serves the window of `scheduledTime`, not of the clock, so a late or retried run reads the same buckets. Both schedules are defined once in `infra/modules/resumes/digest_schedules.json`, which DEL-T07's Terraform reads with `jsondecode(file(...))` and the unit tests check.
+- **Signed links:** `https://{RESUME_LINK_DOMAIN}/{pdfKey}`, a canned-policy CloudFront URL. This assumes the distribution serves the resumes bucket's `resume/` prefix at the same path behind signed URLs (WEB-007, Graham Cohick's CloudFront module).
+- **Settings:** `SIGNING_KEY_SECRET_ARN`, `CLOUDFRONT_KEY_PAIR_ID` (OPS-014), `RESUME_LINK_DOMAIN`, and `DIGEST_LINK_TTL_SECONDS` (604800, the 7 days in DEL-T06), plus T05's `TABLE_NAME`, `RESUMES_BUCKET`, and `SES_SENDER_ADDRESS`.
+- **More `notifyReason` values** (DEL-025): `signing_key_unavailable` (OPS-014: a missing key fails those matches visibly) and `stuck_sending` (DEL-018's 15-minute sweep).
+- **The Notifier image needs `cryptography`** to sign with RSA. That's for DEL-T07.
+Consequences:
+- If the CloudFront path for resumes differs, only `RESUME_LINK_DOMAIN` or the path in `services/notifier/signing.py` changes.
+
 ### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
 Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.
 - **TeX:** Amazon Linux 2023 has no TeX packages, so a build stage installs TeX Live 2026 from CTAN: the `basic` scheme plus `preprint` (fullpage), `titlesec`, `marvosym`, and `enumitem`. Everything else the template needs is in the basic scheme. pdfTeX 1.40.29.

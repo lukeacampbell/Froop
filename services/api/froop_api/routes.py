@@ -1,8 +1,9 @@
 """WEB-T01: every signed-in route in WEB-001, with its handler still to be built.
 
-Each handler gets the caller's `sub` from `require_sub` and nothing else. Until
-its own task lands, a route answers 501 `not_implemented`, which is not part of
-WEB-I01 and goes away task by task.
+Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
+are thin: they call a store and return its result. Until its own task lands, a
+route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
+task by task. Built so far: `/me` (WEB-T05).
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
@@ -12,8 +13,11 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
+from .deps import get_profile_store
 from .errors import ApiError
-from .models import SettingsBody, UploadBody
+from .models import MeOut, SettingsBody, UploadBody
+from .profile import ProfileStore
+from .settings import validate_settings
 
 
 
@@ -42,14 +46,14 @@ def not_built(sub: str, task: str):
     raise ApiError(501, "not_implemented", f"This endpoint is not built yet ({task}).")
 
 
-@router.get("/me")
-def get_me(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T05")
+@router.get("/me", response_model=MeOut)
+def get_me(sub: str = Depends(require_sub), store: ProfileStore = Depends(get_profile_store)):
+    return store.get_or_create(sub)
 
 
-@router.put("/me")
-def put_me(body: SettingsBody, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T05")
+@router.put("/me", response_model=MeOut)
+def put_me(body: SettingsBody, sub: str = Depends(require_sub), store: ProfileStore = Depends(get_profile_store)):
+    return store.replace_settings(sub, validate_settings(body.model_dump()))
 
 
 @router.post("/uploads")

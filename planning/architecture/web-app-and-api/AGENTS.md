@@ -12,7 +12,7 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 Web App and API is how a student gets into Froop and uses it: signing in, uploading a resume, choosing which job boards to follow, setting how they want to hear about matches, and looking back at each match and the resume made for it.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
 Last reviewed: 2026-12-02
 

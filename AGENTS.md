@@ -24,14 +24,11 @@ Order of authority: Accepted decisions > approved plans > Architecture Review > 
 
 The current phase is marked **(current)** in the table in `planning/AGENTS.md`. Only a human changes it.
 
-- **In Phase 1 (Architecture Planning),** no application code, test code, project scaffolding, or dependencies are added. The folders in the Code Map don't exist yet. OPS-T01 creates them in Phase 2.
+- **The project is in Phase 2 (Implementation)** as of 2026-12-02, agreed by all three owners. Build any task whose status is `Planned`. A `Blocked` task waits until the item blocking it is `Accepted` (the per-task gate in `planning/AGENTS.md`).
 - **Early starts:** a task listed under "Early Starts" in `planning/AGENTS.md` may be implemented before Phase 2, under the Phase 2 rules, for that task alone. A task counts only once all three owners have recorded their agreement in its row.
-- **In Phase 2 (Implementation),** code is written only for tasks in an `implementation-plan.md`, and only once the task's status is `Planned` and the group has confirmed the move to Phase 2.
+- **In Phase 2 (Implementation),** code is written only for tasks in an `implementation-plan.md`, and only once the task's status is `Planned`.
 
-**Scoped implementation exception:** Luke authorized JDM-T01 (2026-11-23),
-JDM-T11 (2026-11-27) and JDM-T12 (2026-11-29). Their implementation folders now
-exist. This does not advance unrelated areas to Phase 2 or accept cross-owner
-Jobicy changes; those remain tracked in JDM-Q07 and DB-I04 amendment B.
+Luke Campbell's earlier scoped approvals (JDM-T01, JDM-T11, JDM-T12) are now covered by Phase 2. Their cross-owner Jobicy contracts are still tracked in JDM-Q07 and DB-I04 amendment B.
 
 ## Code Map
 
@@ -68,6 +65,22 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Write a unit test for each acceptance criterion.** A task is Done only when they pass in CI (OPS-005).
 - **Update the task's status** in `implementation-plan.md` when you start (`In Progress`) and finish (`Done`).
 - **When the code teaches you something** (an approach fails, an assumption is wrong), record a `Proposed` decision or an Open Question in the area's `architecture.md`. Don't work around it silently.
+
+## Rules for unit-testable, independent work
+
+*Added 2026-12-02 so all three owners can build at the same time. Agreed by: Ryan Fusco, Graham Cohick, and Luke Campbell (2026-12-02).*
+
+- **Thin handlers.** A Lambda handler only parses the event, calls plain functions, and returns their result. Business logic lives in functions that take their AWS clients (or a small repository object) as arguments, and never create clients at import time.
+- **Unit tests use no real AWS, network, or Docker** (OPS-T06 criterion 5):
+  - DynamoDB, S3, and SQS run against `moto`.
+  - Bedrock calls go through botocore's `Stubber` or a fake client. `moto` doesn't fake model calls.
+  - HTTP to Jobicy is faked.
+- **One shared table schema.** Every test that touches DynamoDB builds its table with the shared fixture in `libs/froop_keys` (`froop_keys.testing`), which reads `infra/modules/data/table.json` (DB-T01). Nobody hand-writes a test table.
+- **Use another area only through its contract:**
+  - a shared package (`libs/froop_keys`, `libs/experience_bank`, the reservation package, the logging helper), or
+  - an interface fixture: a sample payload plus a validator for each message in an `Accepted` interface, kept in the providing folder's `contracts/` directory. Publishing it is part of the providing task. Consumers test against the fixture, never against the other area's running code.
+- **If the package you need isn't built yet,** code against its interface in `architecture.md` with a fake in your own tests, and switch to the real package when it lands. Don't wait, and don't build it yourself.
+- **Each folder tests on its own.** `python scripts/run_tests.py <folder>` runs one folder's tests; with no argument it runs every folder, each in its own process (see the root `README.md`).
 
 ## Git workflow
 

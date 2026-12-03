@@ -12,7 +12,7 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 Discover Jobicy engineering jobs and select the student’s existing experience for a tailored resume.
 
 ## Status
-Project phase: 2. Implementation for JDM-T01 and JDM-T11/T12 (Luke authorized 2026-11-23, 2026-11-27 and 2026-11-29); remaining tasks retain their existing gates.
+Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
 Last reviewed: 2026-11-29
 

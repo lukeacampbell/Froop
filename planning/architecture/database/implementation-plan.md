@@ -15,26 +15,31 @@ This plan builds the design in `architecture.md`: the table conventions (DB-I01)
 
 DB-I05 is Accepted.
 
+**Amended 2026-12-02 for Jobicy (JDM-013) and one shared table definition. Agreed by: Ryan Fusco, Graham Cohick, and Luke Campbell (2026-12-02).** The Greenhouse keys (`gh.{boardToken}`, private sources, `BOARD#…#POSTINGS`, `SYSTEM#JDM`) are gone from this version. The Jobicy keys follow DB-I04 amendment B revision 2. The rest of that revision (eligibility, retention) is still waiting for Graham Cohick there.
+
 ### DB-T01: Define the table
 Depends on: DB-I01, DB-I04, DB-Q02, DB-001
 Acceptance criteria:
 1. One table per environment, with string key attributes `PK` and `SK`, and on-demand capacity.
-2. **GSI1** (`GSI1PK`, `GSI1SK`) serves catalog sources, a student's private sources, a source's subscribers, and a board's postings.
+2. **GSI1** (`GSI1PK`, `GSI1SK`) serves catalog sources (`CATALOG`), a source's subscribers (`SOURCE#{sourceId}#SUBSCRIBERS`), and a source's recent postings (`SOURCE#{sourceId}#POSTINGS`, sorted by `{publishedAt}#{postingKey}`).
 3. **GSI2** (`GSI2PK`, `GSI2SK`) serves the digest buckets: `DIGEST#hourly#{UTC-hour}` and `DIGEST#daily#{UTC-date}`, sorted by `{sub}#{createdAt}#{postingKey}`.
 4. **GSI3** (`GSI3PK`, `GSI3SK`) serves a student's matches by creation date. There is no local secondary index.
-5. Each index's projection holds only the fields its readers need. Detail reads go to the base item.
+5. Each index projects only what its readers need; detail reads go to the base item:
+   - GSI1: `title`, `location`, `expiresAt`, and `availability`, so the Matcher can filter recent postings without reading each one
+   - GSI2: keys only
+   - GSI3: `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey`
 6. The TTL attribute is `expiresAt` (epoch seconds), used by postings, cost counters, reservations, and replaced bank items.
-7. The definition is a single Terraform input that `build-and-operation` consumes in OPS-T04.
+7. The definition is one JSON file, `infra/modules/data/table.json`, in the shape of DynamoDB's `CreateTable` request. Terraform reads it to create the table (OPS-T04), and the shared test fixture in `libs/froop_keys` builds the same table in `moto` from it. Every area's unit tests then run against the real schema, and the two can't drift.
 Status: Planned
 
 ### DB-T02: Shared key builders and the item-type registry
-Depends on: DB-T01, DB-I01 to DB-I05, JDM-008, JDM-009, DEL-020
+Depends on: DB-T01, DB-I01 to DB-I05, JDM-013, DEL-020
 Acceptance criteria:
-1. A small package in `libs/` (for example `libs/froop_keys`) builds every `PK`, `SK`, and index key in this design:
-   - `USER#`, `SOURCE#`, `POSTING#gh.{boardToken}.{jobPostId}`, `COST#HOUR#`, `COST#DAY#`, and `SYSTEM#JDM`
-   - the `DOC#`, `SUB#`, `MATCH#`, `WORK#`, and `COSTRES#` sort keys
-   - the GSI keys, including the digest bucket for the next send
-2. Source IDs follow JDM-009: `gh.{boardToken}` and `private.{base64url(sub)}.gh.{boardToken}`.
+1. `libs/froop_keys` builds every `PK`, `SK`, and index key in this design:
+   - partition keys: `USER#{sub}`, `SOURCE#{sourceId}`, `POSTING#{postingKey}`, `COST#HOUR#{UTC-hour}`, and `COST#DAY#{UTC-date}`
+   - sort keys: `PROFILE`, `SETTINGS`, `DOC#…`, `SUB#{sourceId}`, `MATCH#{postingKey}`, `WORK#{workId}`, `COSTRES#{attemptId}`, `COST#HOUR#{UTC-hour}`, `META`, `DISCOVERY`, and `PENDING#{postingKey}`
+   - index keys: `CATALOG`, `SOURCE#{sourceId}#SUBSCRIBERS`, `SOURCE#{sourceId}#POSTINGS`, `USER#{sub}#MATCHES`, and the digest bucket for the next send (DEL-020)
+2. The one source ID is `jobicy.engineering`, and posting keys are `jobicy.{id}` (JDM-013). A posting key matches `[A-Za-z0-9._-]{1,200}`, so it's safe in S3 keys and URLs (DEL-Q15).
 3. Every item carries `itemType`. A test fails if code writes an `itemType` that isn't in the Item Types table.
 4. A helper checks an item's serialized size against the 300 KiB ceiling before it's written.
 5. Every area's code imports these builders rather than formatting keys itself. Experience items are still written only through the experience-bank package (EB-010), which uses these builders internally.
@@ -43,8 +48,8 @@ Status: Planned (the regeneration keys wait on DB-I04 amendment A)
 ### DB-T03: Test every access pattern
 Depends on: DB-T01, DB-T02
 Acceptance criteria:
-1. For each access pattern DB-AP01 to DB-AP20 (except DB-AP12, which is superseded), a test against `moto`'s fake DynamoDB (in the test process, with no Docker and no AWS account; changed from DynamoDB Local on 2026-11-23, accepted by Ryan Fusco and Graham Cohick, waiting for Luke Campbell) writes sample items and answers the pattern with the stated key or index, using a query, not a scan.
-2. The two scans that are allowed, DB-AP15 and DB-AP16, are paginated, and their tests resume from a saved position.
+1. For each current access pattern (DB-AP01 to DB-AP11, DB-AP13, DB-AP14, DB-AP16, DB-AP17, and DB-AP23 to DB-AP25), a test against `moto`'s fake DynamoDB (in the test process, with no Docker and no AWS account) writes sample items and answers the pattern. The table comes from the shared fixture (DB-T01 criterion 7). Superseded patterns (DB-AP12, DB-AP15, DB-AP18 to DB-AP20) have no test.
+2. The one allowed scan, DB-AP16, is paginated, and its test resumes from a saved position.
 3. Conditional writes block a second posting with the same key and a second match for the same student and posting.
 4. A query for one student never returns another student's items.
 5. When a new access pattern is added to `architecture.md`, it gets a test here before any code relies on it.

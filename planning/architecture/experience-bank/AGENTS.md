@@ -12,7 +12,7 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 The experience bank holds everything a student has done, in the student's own words, so that every resume Froop produces is built only from text the student wrote.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
 Last reviewed: 2026-11-24
 

@@ -14,7 +14,7 @@ The database area designs the one shared data store that every other area reads 
 Every area depends on this design, so it's coordinated in one place rather than split across areas.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
 Last reviewed: 2026-11-23
 

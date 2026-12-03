@@ -12,7 +12,7 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 Build and Operation makes sure every part of Froop can be built, deployed, watched, and paid for safely and the same way every time. It serves the other areas, so its work starts from what they say they need.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
 Last reviewed: 2026-11-30
 

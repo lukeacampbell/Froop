@@ -23,14 +23,20 @@ Agents must know which phase the project is in, because the allowed actions diff
 
 | Phase | Goal | Agents may | Agents may not |
 |---|---|---|---|
-| **1. Architecture Planning** (current) | Review the predefined architecture and produce an implementation plan for the specified area | Read, critique, propose changes, record decisions and open questions, edit architecture and implementation docs | Write application or test code, scaffold projects, add dependencies, or write test or load plans |
-| **2. Implementation** | Build the system according to the approved architecture and implementation plans | Write application code and unit tests that trace back to a planned task; update task status; propose plan changes | Build features the plan doesn't cover; silently change architecture |
+| **1. Architecture Planning** (done) | Review the predefined architecture and produce an implementation plan for the specified area | Read, critique, propose changes, record decisions and open questions, edit architecture and implementation docs | Write application or test code, scaffold projects, add dependencies, or write test or load plans |
+| **2. Implementation** (current) | Build the system according to the approved architecture and implementation plans | Write application code and unit tests that trace back to a planned task; update task status; propose plan changes | Build features the plan doesn't cover; silently change architecture |
 | **3. Test Planning** | Produce test plans for each area and for cross-area flows, based on the approved plans and the built system | Read code and planning docs; write and edit test plans; record coverage gaps as open questions | Write or run test code; change application code or architecture |
 | **4. Testing** | Test the system according to the approved test plans | Read code and planning docs; write and run test code in test directories; record results; submit GitHub issues; propose changes | Change application code or architecture; implement new features |
 | **5. Load Planning** | Define load targets, traffic scenarios, test environments, and a load test plan | Read code, infrastructure config, and planning docs; write and edit the load plan; propose infrastructure decisions | Run load tests; change application code or infrastructure |
 | **6. Load Balancing** | Verify and tune the system against the approved load plan | Write and run load tests in the environments the load plan names; record results; propose scaling and infrastructure changes as decisions; submit GitHub issues | Run load against production or shared third-party services without human approval; apply infrastructure changes without an Accepted decision; change application features |
 
 When the current phase changes, mark the new phase **(current)** in the table and the previous phase **(done)**. Only a human may change the project phase.
+
+**Phase 2 began on 2026-12-02.** Agreed by: Ryan Fusco, Graham Cohick, and Luke Campbell (2026-12-02). Phase 1 didn't meet every exit criterion: some decisions and interfaces are still `Proposed`. So Phase 2 uses a per-task gate:
+- A task marked `Planned` may be built now, under the Phase 2 rules.
+- A `Blocked` task starts as soon as the item blocking it is `Accepted`, and its status changes to `Planned`.
+- Open Phase 1 items keep being answered under the normal update rules (`Proposed`, then `Accepted`).
+- The early starts below, and Luke Campbell's earlier scoped approvals (JDM-T01, JDM-T11, JDM-T12), are now covered by Phase 2.
 
 ### Early Starts
 

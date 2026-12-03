@@ -543,6 +543,14 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 - `allowed_commands()`: the formatting and layout commands, escapes, and math symbols of EB-023 rules 3 to 7, used by the parser to build `text` and by the Renderer as its allowed list (DEL-023). *(Added 2026-11-24, Ryan Fusco, as provider and as delivery's owner. Only delivery uses it, and no existing function's return value changes, so the other consumers are unaffected.)*
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
+
+**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes.**
+- **The package is a class:** `ExperienceBank(table, s3, uploads_bucket)`, or `ExperienceBank.from_env()` in a Lambda, which reads `TABLE_NAME`, `UPLOADS_BUCKET`, and the optional `UPLOAD_PENDING_TIMEOUT_SECONDS` (default 600, EB-021). Its methods are the functions above.
+- **`get_bank`** returns `{docId, status, header, sections: {category: [section]}, unclassified: [...]}`. The exact shape is in `libs/experience_bank/contracts/get_bank.example.json`, and a test keeps that file equal to the real output.
+- **`get_items`** returns `{items: {id: item}, missing: [ids]}`.
+- **Item IDs** are `{docId}.{n}`, so an ID names its upload.
+- **Tests in other areas** seed a real bank in `moto` with `experience_bank.testing.seed_bank`, instead of running the parser.
+- **Storage, internal to this area:** under `USER#{sub}`, the pointer is `DOC#CURRENT`, each upload record is `DOC#UPLOAD#{docId}`, and each item is `DOC#ITEM#{itemId}`.
 Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Luke Campbell (2026-11-18, consumer: job-discovery-and-matching; JDM-008). Ryan Fusco (2026-11-19, provider). The base contract is Accepted. **Extension (EB-019):** `create_upload`, `upload_status(sub, docId)`, and the fixed status list. Accepted by Graham Cohick (2026-11-19, consumer: web-app-and-api), Luke Campbell (2026-11-21, consumer: job-discovery-and-matching), and Ryan Fusco (2026-11-23, provider, and consumer for delivery).
 
 ### Consumes

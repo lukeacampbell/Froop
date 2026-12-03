@@ -1,0 +1,260 @@
+{
+  "docId": "doc1",
+  "status": "parsed",
+  "header": {
+    "itemId": "doc1.0001",
+    "source": "\\textbf{\\Huge \\scshape Alex Example} \\ alex@example.edu",
+    "text": "Alex Example alex@example.edu"
+  },
+  "sections": {
+    "education": [
+      {
+        "docId": "doc1",
+        "itemType": "Section",
+        "itemId": "doc1.0002",
+        "category": "education",
+        "position": 1,
+        "heading": {
+          "source": "Education",
+          "text": "Education"
+        },
+        "unclassified": false,
+        "entries": [
+          {
+            "docId": "doc1",
+            "itemType": "Entry",
+            "itemId": "doc1.0003",
+            "sectionId": "doc1.0002",
+            "entryType": "education",
+            "position": 0,
+            "fields": {
+              "title": {
+                "source": "Example State University",
+                "text": "Example State University"
+              },
+              "dates": {
+                "source": "Aug. 2023 -- May 2027",
+                "text": "Aug. 2023 – May 2027"
+              }
+            },
+            "bullets": [],
+            "subEntries": []
+          }
+        ],
+        "bullets": [],
+        "skillCategories": []
+      }
+    ],
+    "experience": [
+      {
+        "docId": "doc1",
+        "itemType": "Section",
+        "itemId": "doc1.0004",
+        "category": "experience",
+        "position": 2,
+        "heading": {
+          "source": "Experience",
+          "text": "Experience"
+        },
+        "unclassified": false,
+        "entries": [
+          {
+            "docId": "doc1",
+            "itemType": "Entry",
+            "itemId": "doc1.0005",
+            "sectionId": "doc1.0004",
+            "entryType": "role",
+            "position": 0,
+            "fields": {
+              "title": {
+                "source": "Software Intern",
+                "text": "Software Intern"
+              },
+              "organization": {
+                "source": "Sample Labs",
+                "text": "Sample Labs"
+              },
+              "dates": {
+                "source": "May 2025 -- Aug. 2025",
+                "text": "May 2025 – Aug. 2025"
+              }
+            },
+            "bullets": [
+              {
+                "docId": "doc1",
+                "itemType": "Bullet",
+                "itemId": "doc1.0006",
+                "sectionId": "doc1.0004",
+                "entryId": "doc1.0005",
+                "position": 0,
+                "source": "Cut report time by 40\\% with \\textbf{Python}",
+                "text": "Cut report time by 40% with Python"
+              },
+              {
+                "docId": "doc1",
+                "itemType": "Bullet",
+                "itemId": "doc1.0007",
+                "sectionId": "doc1.0004",
+                "entryId": "doc1.0005",
+                "position": 1,
+                "source": "Wrote tests for R\\&D tools",
+                "text": "Wrote tests for R&D tools"
+              }
+            ],
+            "subEntries": [
+              {
+                "docId": "doc1",
+                "itemType": "Entry",
+                "itemId": "doc1.0008",
+                "sectionId": "doc1.0004",
+                "entryType": "subrole",
+                "parentEntryId": "doc1.0005",
+                "position": 1,
+                "fields": {
+                  "title": {
+                    "source": "Lead Intern",
+                    "text": "Lead Intern"
+                  },
+                  "dates": {
+                    "source": "Aug. 2025",
+                    "text": "Aug. 2025"
+                  }
+                },
+                "bullets": [
+                  {
+                    "docId": "doc1",
+                    "itemType": "Bullet",
+                    "itemId": "doc1.0009",
+                    "sectionId": "doc1.0004",
+                    "entryId": "doc1.0008",
+                    "position": 0,
+                    "source": "Mentored two new interns",
+                    "text": "Mentored two new interns"
+                  }
+                ],
+                "subEntries": []
+              }
+            ]
+          }
+        ],
+        "bullets": [],
+        "skillCategories": []
+      }
+    ],
+    "projects": [
+      {
+        "docId": "doc1",
+        "itemType": "Section",
+        "itemId": "doc1.0010",
+        "category": "projects",
+        "position": 3,
+        "heading": {
+          "source": "Projects",
+          "text": "Projects"
+        },
+        "unclassified": false,
+        "entries": [
+          {
+            "docId": "doc1",
+            "itemType": "Entry",
+            "itemId": "doc1.0011",
+            "sectionId": "doc1.0010",
+            "entryType": "project",
+            "position": 0,
+            "fields": {
+              "title": {
+                "source": "\\textbf{Gradebook} $|$ \\emph{Flask}",
+                "text": "Gradebook | Flask"
+              },
+              "dates": {
+                "source": "2024",
+                "text": "2024"
+              }
+            },
+            "bullets": [
+              {
+                "docId": "doc1",
+                "itemType": "Bullet",
+                "itemId": "doc1.0012",
+                "sectionId": "doc1.0010",
+                "entryId": "doc1.0011",
+                "position": 0,
+                "source": "Built a grade tracker used by 30 students",
+                "text": "Built a grade tracker used by 30 students"
+              }
+            ],
+            "subEntries": []
+          }
+        ],
+        "bullets": [],
+        "skillCategories": []
+      }
+    ],
+    "technical_skills": [
+      {
+        "docId": "doc1",
+        "itemType": "Section",
+        "itemId": "doc1.0013",
+        "category": "technical_skills",
+        "position": 4,
+        "heading": {
+          "source": "Technical Skills",
+          "text": "Technical Skills"
+        },
+        "unclassified": false,
+        "entries": [],
+        "bullets": [],
+        "skillCategories": [
+          {
+            "docId": "doc1",
+            "itemType": "SkillCategory",
+            "itemId": "doc1.0014",
+            "sectionId": "doc1.0013",
+            "position": 0,
+            "name": {
+              "source": "Languages",
+              "text": "Languages"
+            },
+            "skills": [
+              {
+                "docId": "doc1",
+                "itemType": "Skill",
+                "itemId": "doc1.0015",
+                "sectionId": "doc1.0013",
+                "skillCategoryId": "doc1.0014",
+                "position": 0,
+                "source": "Python",
+                "text": "Python"
+              },
+              {
+                "docId": "doc1",
+                "itemType": "Skill",
+                "itemId": "doc1.0016",
+                "sectionId": "doc1.0013",
+                "skillCategoryId": "doc1.0014",
+                "position": 1,
+                "source": "C/C++",
+                "text": "C/C++"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "unclassified": [
+    {
+      "docId": "doc1",
+      "itemType": "UnclassifiedSection",
+      "itemId": "doc1.0017",
+      "position": 5,
+      "heading": {
+        "source": "Hackathons",
+        "text": "Hackathons"
+      },
+      "source": "Placed 2nd at Example Hacks",
+      "text": "Placed 2nd at Example Hacks",
+      "unclassified": true
+    }
+  ]
+}

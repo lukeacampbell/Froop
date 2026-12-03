@@ -1,0 +1,133 @@
+{
+ "docId": "sample-unrecognized-heading",
+ "status": "parsed_with_unclassified",
+ "header": {
+  "itemId": "sample-unrecognized-heading.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:alex@example.com}{\\underline{alex@example.com}} $|$\n    \\href{https://example.com/alex}{\\underline{example.com/alex}}\n\\end{center}",
+  "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+ },
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-unrecognized-heading",
+    "itemType": "Section",
+    "itemId": "sample-unrecognized-heading.0002",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-unrecognized-heading",
+      "itemType": "Entry",
+      "itemId": "sample-unrecognized-heading.0003",
+      "sectionId": "sample-unrecognized-heading.0002",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern",
+        "text": "Software Engineering Intern"
+       },
+       "topRight": {
+        "source": "May 2025 -- Aug. 2025",
+        "text": "May 2025 – Aug. 2025"
+       },
+       "bottomLeft": {
+        "source": "Sample Labs",
+        "text": "Sample Labs"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-unrecognized-heading",
+        "itemType": "Bullet",
+        "itemId": "sample-unrecognized-heading.0004",
+        "sectionId": "sample-unrecognized-heading.0002",
+        "entryId": "sample-unrecognized-heading.0003",
+        "position": 0,
+        "source": "Cut report generation time by 40\\% by caching \\textbf{SQL} queries",
+        "text": "Cut report generation time by 40% by caching SQL queries"
+       },
+       {
+        "docId": "sample-unrecognized-heading",
+        "itemType": "Bullet",
+        "itemId": "sample-unrecognized-heading.0005",
+        "sectionId": "sample-unrecognized-heading.0002",
+        "entryId": "sample-unrecognized-heading.0003",
+        "position": 1,
+        "source": "Wrote unit tests for the R\\&D data pipeline in \\emph{Python}",
+        "text": "Wrote unit tests for the R&D data pipeline in Python"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-unrecognized-heading",
+      "itemType": "Entry",
+      "itemId": "sample-unrecognized-heading.0006",
+      "sectionId": "sample-unrecognized-heading.0002",
+      "entryType": "role",
+      "position": 1,
+      "fields": {
+       "topLeft": {
+        "source": "Teaching Assistant",
+        "text": "Teaching Assistant"
+       },
+       "topRight": {
+        "source": "Jan. 2024 -- Present",
+        "text": "Jan. 2024 – Present"
+       },
+       "bottomLeft": {
+        "source": "Example State University",
+        "text": "Example State University"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-unrecognized-heading",
+        "itemType": "Bullet",
+        "itemId": "sample-unrecognized-heading.0007",
+        "sectionId": "sample-unrecognized-heading.0002",
+        "entryId": "sample-unrecognized-heading.0006",
+        "position": 0,
+        "source": "Held weekly office hours for 120 students in data structures",
+        "text": "Held weekly office hours for 120 students in data structures"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": [
+  {
+   "docId": "sample-unrecognized-heading",
+   "itemType": "UnclassifiedSection",
+   "itemId": "sample-unrecognized-heading.0008",
+   "position": 2,
+   "heading": {
+    "source": "Hackathons",
+    "text": "Hackathons"
+   },
+   "reason": "unknown_heading",
+   "source": "\\resumeSubHeadingListStart\n    \\resumeItem{Placed 2nd of 40 teams at Example Hacks with a study-group matcher}\n  \\resumeSubHeadingListEnd",
+   "text": "Placed 2nd of 40 teams at Example Hacks with a study-group matcher",
+   "unclassified": true
+  }
+ ]
+}

@@ -51,7 +51,7 @@ Acceptance criteria:
 5. **Render and prune:** after rendering, if the PDF runs over one page, the lowest-scoring item that isn't required is removed and it renders again, up to 5 attempts. A role or project left with no bullets is removed too.
 6. **Calibration:** the constants are tuned against the sample banks, and a test checks that every sample produces exactly one page.
 7. A metric records the render attempts for each resume.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DEL-T03-fit-one-page`, stacked on `DEL-T02-sanitize-compile`). All seven criteria are built in `services/renderer/fit.py` and tested in `services/renderer/test_fit.py`. Calibration (criterion 6) ran in the Renderer image. The long sample's first render overflows at 58 lines and fits at 56, so `FIT_LINE_BUDGET` defaults to 56 (characters per line: 95). Every sample bank then fits one page on the first render. `calibrate.py` reruns the sweep. The calibration and compile tests need TeX, so CI skips them. Settings: `FIT_DECAY`, `FIT_LINE_BUDGET`, `FIT_CHARS_PER_LINE`, `FIT_MAX_ATTEMPTS`. Bullets with no role or project can't be ranked yet (DEL-Q17). It's Done when CI runs the unit tests (OPS-T06).
 
 ## Renderer and Notifier
 

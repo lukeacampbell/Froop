@@ -1,0 +1,159 @@
+{
+ "docId": "sample-eb023-rules",
+ "status": "parsed",
+ "header": {
+  "itemId": "sample-eb023-rules.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:alex@example.com}{\\underline{alex@example.com}} $|$\n    \\href{https://example.com/alex}{\\underline{example.com/alex}}\n\\end{center}",
+  "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+ },
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-eb023-rules",
+    "itemType": "Section",
+    "itemId": "sample-eb023-rules.0002",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-eb023-rules",
+      "itemType": "Entry",
+      "itemId": "sample-eb023-rules.0003",
+      "sectionId": "sample-eb023-rules.0002",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern",
+        "text": "Software Engineering Intern"
+       },
+       "topRight": {
+        "source": "May 2025 -- Aug. 2025",
+        "text": "May 2025 – Aug. 2025"
+       },
+       "bottomLeft": {
+        "source": "Sample Labs",
+        "text": "Sample Labs"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0004",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 0,
+        "source": "Shipped the beta release % internal note: not for the resume\n          two weeks early",
+        "text": "Shipped the beta release two weeks early"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0005",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 1,
+        "source": "Wrote the \\href{https://example.com/guide}{onboarding guide} and posted it at \\url{https://example.com/docs}",
+        "text": "Wrote the onboarding guide and posted it at https://example.com/docs"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0006",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 2,
+        "source": "Tuned \\textbf{SQL} queries and \\textit{indexes} with \\texttt{EXPLAIN} in \\textsc{Postgres}",
+        "text": "Tuned SQL queries and indexes with EXPLAIN in Postgres"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0007",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 3,
+        "source": "Cut costs\\hspace{2pt} by 20\\%\\vspace{-2pt}",
+        "text": "Cut costs by 20%"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0008",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 4,
+        "source": "Handled \\$5K budgets for R\\&D, tagged \\#infra and file\\_names",
+        "text": "Handled $5K budgets for R&D, tagged #infra and file_names"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0009",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 5,
+        "source": "Ran 2023--2024 trials~with a 3---5 person team called ``Kite'' on Alex's plan",
+        "text": "Ran 2023–2024 trials with a 3—5 person team called \"Kite\" on Alex's plan"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0010",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 6,
+        "source": "Kept latency $\\sim$50 ms $|$ uptime 99.9\\% $\\cdot$ zero pages $\\bullet$ on call",
+        "text": "Kept latency ~50 ms | uptime 99.9% · zero pages • on call"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0011",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 7,
+        "source": "Ran $\\alpha$ builds nightly",
+        "text": "Ran builds nightly"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0012",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 8,
+        "source": "Built tools in \\cpp{} and \\lang{Rust}{2021}",
+        "text": "Built tools in and Rust 2021"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0013",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 9,
+        "source": "Grouped {nested} text    with   extra spaces",
+        "text": "Grouped nested text with extra spaces"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": []
+}

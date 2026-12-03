@@ -1,0 +1,75 @@
+{
+ "docId": "sample-other-template",
+ "status": "parsed",
+ "header": {
+  "itemId": "sample-other-template.0001",
+  "source": "\\begin{center}Alex Example \\\\ alex@example.com\\end{center}",
+  "text": "Alex Example alex@example.com"
+ },
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-other-template",
+    "itemType": "Section",
+    "itemId": "sample-other-template.0002",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [],
+    "bullets": [
+     {
+      "docId": "sample-other-template",
+      "itemType": "Bullet",
+      "itemId": "sample-other-template.0003",
+      "sectionId": "sample-other-template.0002",
+      "position": 0,
+      "source": "Automated weekly reports with Python scripts at Placeholder Corp",
+      "text": "Automated weekly reports with Python scripts at Placeholder Corp"
+     },
+     {
+      "docId": "sample-other-template",
+      "itemType": "Bullet",
+      "itemId": "sample-other-template.0004",
+      "sectionId": "sample-other-template.0002",
+      "position": 1,
+      "source": "Reviewed pull requests for a team of four",
+      "text": "Reviewed pull requests for a team of four"
+     }
+    ],
+    "skillCategories": []
+   }
+  ],
+  "projects": [
+   {
+    "docId": "sample-other-template",
+    "itemType": "Section",
+    "itemId": "sample-other-template.0005",
+    "category": "projects",
+    "position": 2,
+    "heading": {
+     "source": "Projects",
+     "text": "Projects"
+    },
+    "unclassified": false,
+    "entries": [],
+    "bullets": [
+     {
+      "docId": "sample-other-template",
+      "itemType": "Bullet",
+      "itemId": "sample-other-template.0006",
+      "sectionId": "sample-other-template.0005",
+      "position": 0,
+      "source": "Built a command-line budget tracker in \\texttt{Go}",
+      "text": "Built a command-line budget tracker in Go"
+     }
+    ],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": []
+}

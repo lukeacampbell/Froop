@@ -46,7 +46,7 @@ Acceptance criteria:
 2. The file is split at `\begin{document}`, and the preamble before it is ignored: never checked, parsed, or stored (EB-026). A body containing `\write18`, `\input`, `\include`, `\openin`, `\openout`, `\read`, `\catcode`, or a `\csname` construction is rejected as `failed`, with a reason naming the command. A file with no `\begin{document}` is checked as a whole. An unmodified Jake's Resume (with `\input{glyphtounicode}` in its preamble) is accepted.
 3. A file over 1 MB, or one that isn't valid UTF-8, is rejected as `failed` with a reason.
 4. Reading and deterministic parsing (this task and T04) stop after a configured time limit (default: 10 seconds) and report `failed` with the reason `timeout`. Bedrock calls for leftover sections have their own limit (EB-024).
-Status: Planned
+Status: In Progress (2026-12-02, branch `EB-T03-read-upload`, stacked on `EB-T08-sample-resumes`). All four criteria are built in `services/parser/reader.py` and tested in `services/parser/test_reader.py` against every EB-T08 sample. The time limit is the setting `PARSER_TIME_LIMIT_SECONDS` (default 10). `Deadline.check()` is the hook EB-T04's parsing calls as it goes. The dangerous-command check is strict: a command in a comment still counts, but an escaped `\` line break followed by a word doesn't. It's Done when CI runs the tests (OPS-T06).
 
 ### EB-T04: Parse header, sections, entries, bullets, and skills without an LLM
 Depends on: EB-T03, EB-003, EB-005, EB-006, EB-012, EB-014, EB-015, EB-016, EB-022, EB-023, EB-026

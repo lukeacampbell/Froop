@@ -34,7 +34,7 @@ Acceptance criteria:
 5. A JSON body with a field the endpoint doesn't define is rejected with 400.
 6. Logs are JSON and include the route, the status, and `sub`. A test that sends a token, an email address, and resume text through each route finds none of them in the log output.
 7. Test claims for local development can be supplied only when a development setting is on. With that setting off, as in every deployed environment, a request without authorizer claims gets 401.
-Status: In Progress. Built and merged to `main` in PR #7 (2026-12-03, approved by Ryan Fusco): `services/api/`, with 31 unit tests passing locally. Not Done: its tests haven't run in CI yet. `ci.yml` (OPS-T06, PR #11) will run them.
+Status: Done (2026-12-03). Built and merged to `main` in PR #7, with fixes in PR #30. Its unit tests pass in CI: `ci.yml` (OPS-T06, PR #11) ran them on `main` at commit 4cc75fd.
 Implementation notes (2026-12-02), for Graham Cohick to confirm:
 - **Three routes are left out:** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. Criterion 2 says every route in WEB-001, but WEB-015 and JDM-I01 amendment A remove these three for the fixed Jobicy feed. A test checks that they answer 404. Graham Cohick marked WEB-015 Accepted and in effect on 2026-12-02, and criterion 2 and WEB-001 now say so.
 - **Routes whose handlers aren't built answer 501 `not_implemented`.** That status isn't in WEB-I01. It disappears as WEB-T05 to WEB-T10 build each handler.
@@ -112,7 +112,16 @@ Acceptance criteria:
 4. `PUT /me` with valid settings replaces the whole Settings item and returns the new values.
 5. `PUT /me` is rejected with 400, and changes nothing, when the delivery mode isn't `instant`, `hourly`, or `daily`; when a list has more than 20 terms; when a term is empty or longer than 60 characters after trimming; or when a list repeats a term ignoring case.
 6. One student's request never reads or writes another student's Profile or Settings.
-Status: Planned (after DB-T02)
+Status: In Progress (2026-12-03). Built in `services/api/` on branch `WEB-T05-profile-settings`, with 26 new unit tests (59 in the folder) passing locally through `scripts/run_tests.py`. Not Done until they pass in CI on the pull request.
+Implementation notes (2026-12-03), for Graham Cohick to confirm:
+- **The email address comes from Cognito's `AdminGetUser`,** looked up by the caller's `sub`, so the API still never reads a token (WEB-005). The API Lambda's role gains that one action on this module's user pool, and the Lambda gets `USER_POOL_ID`. Both are added in `infra/modules/app/api.tf` in the same change. This area's Requirements Intake row in `build-and-operation/architecture.md` should gain "look up a user in the user pool".
+- **An unverified email address answers 409 `email_not_verified`** and creates nothing. No criterion covers this case. The user pool requires a verified address to sign in, so it shouldn't happen.
+- **`PUT /me` from a student with no Profile yet creates the Profile first,** then stores the settings. DB-I05 says a student has a Profile before anything else, and the Notifier needs the email address.
+- **Terms are stored trimmed, in the case the student typed.** Repeats are compared ignoring case.
+- **Two first requests at once:** both items are written in one transaction, each only if it doesn't exist. The request that loses reads back what the winner stored.
+- **Cognito is faked in the tests,** not run through `moto`, so the root `requirements-dev.txt` needs nothing new.
+- **`boto3` is now a dependency of the API,** and the image copies `libs/froop_keys`.
+- **The dashboard's generated types** now include the `GET /me` response shape.
 
 ### WEB-T06: Upload link and experience bank (`POST /uploads`, `GET /experience`, `DELETE /experience`)
 Depends on: WEB-T01, EB-I01, EB-I03 (with the EB-019 extension), EB-T01, EB-T02, OPS-T04

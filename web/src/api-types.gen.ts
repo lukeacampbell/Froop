@@ -187,8 +187,32 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * MeOut
+         * @description `GET /me` and `PUT /me` (WEB-I01).
+         */
+        MeOut: {
+            profile: components["schemas"]["ProfileOut"];
+            settings: components["schemas"]["SettingsOut"];
+        };
+        /** ProfileOut */
+        ProfileOut: {
+            /** Email */
+            email: string;
+        };
         /** SettingsBody */
         SettingsBody: {
+            /** Deliverymode */
+            deliveryMode: string;
+            /** Locationincludes */
+            locationIncludes: string[];
+            /** Titleexcludes */
+            titleExcludes: string[];
+            /** Titleincludes */
+            titleIncludes: string[];
+        };
+        /** SettingsOut */
+        SettingsOut: {
             /** Deliverymode */
             deliveryMode: string;
             /** Locationincludes */
@@ -447,7 +471,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
         };
@@ -471,7 +495,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MeOut"];
                 };
             };
             /** @description Validation Error */

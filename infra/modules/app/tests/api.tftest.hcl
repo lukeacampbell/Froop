@@ -24,6 +24,12 @@ mock_provider "aws" {
       api_endpoint  = "https://abc123.execute-api.us-east-1.amazonaws.com"
     }
   }
+  mock_resource "aws_cognito_user_pool" {
+    defaults = {
+      id  = "us-east-1_TestPool"
+      arn = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_TestPool"
+    }
+  }
   mock_resource "aws_cloudfront_distribution" {
     defaults = {
       id          = "E2EXAMPLE"
@@ -134,6 +140,7 @@ run "criterion_3_lambda_defaults" {
   assert {
     condition = aws_lambda_function.api.environment[0].variables == tomap({
       TABLE_NAME             = "froop-dev"
+      USER_POOL_ID           = "us-east-1_TestPool"
       UPLOADS_BUCKET         = "froop-dev-uploads"
       RESUMES_BUCKET         = "froop-dev-resumes"
       SIGNING_KEY_SECRET_ARN = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-key-AbCdEf"
@@ -259,7 +266,7 @@ run "criterion_5_least_privilege" {
   assert {
     condition = toset([for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s.Sid]) == toset([
       "WriteItsOwnLogs", "StudentItems", "ReadTheCatalogSource", "UploadedResumes",
-      "ListUploadedResumes", "ListResumes", "ReadTheSigningKey",
+      "ListUploadedResumes", "ListResumes", "ReadAStudentsEmail", "ReadTheSigningKey",
     ])
     error_message = "The policy must hold exactly the statements the intake row calls for."
   }
@@ -286,6 +293,10 @@ run "criterion_5_least_privilege" {
   assert {
     condition     = one([for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s.Resource if s.Sid == "ReadTheSigningKey"]) == var.signing_key_secret_arn
     error_message = "The API may read only the signing-key secret."
+  }
+  assert {
+    condition     = one([for s in jsondecode(aws_iam_role_policy.api.policy).Statement : s if s.Sid == "ReadAStudentsEmail"]) == { Sid = "ReadAStudentsEmail", Effect = "Allow", Action = "cognito-idp:AdminGetUser", Resource = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_TestPool" }
+    error_message = "The API may look up a user in this module's user pool only, and do nothing else there."
   }
   assert {
     condition     = jsondecode(aws_iam_role.api.assume_role_policy).Statement[0].Principal.Service == "lambda.amazonaws.com"

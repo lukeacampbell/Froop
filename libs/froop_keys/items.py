@@ -12,6 +12,8 @@ ITEM_TYPES = frozenset({
     # job-discovery-and-matching, with delivery state on Match (DB-I03, DB-I04)
     "Match", "Source", "Posting", "DiscoveryCheckpoint", "PendingDiscovery",
     "Work", "CostCounter", "CostReservation",
+    # delivery (DEL-027, Proposed)
+    "DigestSend",
     # experience-bank (DB-I02); written only through libs/experience_bank
     "Upload", "Section", "Entry", "Bullet", "SkillCategory", "Skill",
     "UnclassifiedSection", "HeaderBlock", "CurrentUpload",

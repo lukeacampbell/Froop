@@ -59,6 +59,13 @@ locals {
         Condition = { StringLike = { "s3:prefix" = "resume/*" } }
       },
       {
+        # WEB-003: the verified email address for a new student's Profile.
+        Sid      = "ReadAStudentsEmail"
+        Effect   = "Allow"
+        Action   = "cognito-idp:AdminGetUser"
+        Resource = aws_cognito_user_pool.students.arn
+      },
+      {
         Sid      = "ReadTheSigningKey"
         Effect   = "Allow"
         Action   = "secretsmanager:GetSecretValue"
@@ -116,6 +123,7 @@ resource "aws_lambda_function" "api" {
     variables = merge(
       {
         TABLE_NAME             = var.table_name
+        USER_POOL_ID           = aws_cognito_user_pool.students.id
         UPLOADS_BUCKET         = var.uploads_bucket_name
         RESUMES_BUCKET         = var.resumes_bucket_name
         SIGNING_KEY_SECRET_ARN = var.signing_key_secret_arn

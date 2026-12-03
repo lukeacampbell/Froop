@@ -4,8 +4,11 @@ Each run serves one send window: the hour (hourly) or the date of the 13:00 UTC
 send (daily) at the schedule's `scheduledTime`. It reads that window's GSI2 bucket
 plus the earlier ones a failed run may have left (24 hourly or 7 daily), then:
 - rendered and pending: claimed `pending` -> `sending` in one transaction per
-  student (all or none), listed in one email with a signed resume link, then marked
-  `sent` and unmarked. At most 100 matches go in one email; the rest wait for the next;
+  student, together with that student's `DigestSend` item for this mode and window
+  (all or none, DEL-027), listed in one email with a signed resume link, then marked
+  `sent` and unmarked. One email per student per window: a second run of the window
+  sends that student nothing. At most 99 matches go in one email; the rest wait for
+  the next send;
 - render still pending: moved to the next send's bucket;
 - skipped or failed render, or an email already sent or failed: unmarked, not sent;
 - `sending` for more than 15 minutes (a crash mid-send): `failed`, unmarked, not sent.
@@ -25,7 +28,8 @@ from signing import SigningUnavailable
 
 LOOKBACK = {"hourly": 24, "daily": 7}
 STUCK_AFTER = timedelta(minutes=15)  # DEL-018
-MAX_PER_EMAIL = 100  # one DynamoDB transaction claims a whole email; the rest wait for the next send
+MAX_PER_EMAIL = 99  # one DynamoDB transaction (100 items) claims the window and a whole email
+CLAIM_KEPT_FOR = timedelta(days=8)  # longer than any retry of a window (LOOKBACK), then TTL removes it
 
 
 def send_window(mode, scheduled):
@@ -35,6 +39,12 @@ def send_window(mode, scheduled):
         return scheduled.replace(minute=0, second=0, microsecond=0)
     send = scheduled.replace(hour=froop_keys.DAILY_SEND_HOUR_UTC, minute=0, second=0, microsecond=0)
     return send if scheduled >= send else send - timedelta(days=1)
+
+
+def window_label(mode, scheduled):
+    """The send window as froop_keys writes it: a UTC hour (hourly) or date (daily)."""
+    window = send_window(mode, scheduled)
+    return froop_keys.utc_hour(window) if mode == "hourly" else froop_keys.utc_date(window)
 
 
 def buckets(mode, scheduled):
@@ -68,8 +78,10 @@ def run_digest(mode, scheduled, *, table, ses, sender, signer, link_days, clock,
             if outcome == "to_send":
                 to_send[match["PK"].removeprefix("USER#")].append(match)
 
+    window = (mode, window_label(mode, scheduled), send_window(mode, scheduled))
     for sub, matches in to_send.items():
-        for outcome, n in _send_student(table, ses, sender, signer, link_days, clock, sub, matches, log).items():
+        for outcome, n in _send_student(table, ses, sender, signer, link_days, clock, sub, matches, window,
+                                        log).items():
             counts[outcome] += n
     counts.pop("to_send", None)
     log(json.dumps({"component": "notifier", "mode": mode, "window": next(iter(buckets(mode, scheduled))),
@@ -104,7 +116,7 @@ def _sort(table, match, bucket, next_bucket, clock):
     return "unmarked"
 
 
-def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, log):
+def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, window, log):
     counts = defaultdict(int)
     context = {"component": "notifier", "sub": sub}
 
@@ -118,7 +130,7 @@ def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, lo
     matches = sorted(matches, key=lambda m: (m.get("createdAt", ""), m["postingKey"]))
     batch, later = matches[:MAX_PER_EMAIL], matches[MAX_PER_EMAIL:]
     counts["next_send"] += len(later)  # left pending in their bucket for the next run
-    claimed = batch if _claim_all(table, batch, clock) else []
+    claimed = batch if _claim_all(table, batch, clock, sub, window) else []
     counts["lost_claim"] += len(batch) - len(claimed)
     if not claimed:
         return counts
@@ -148,19 +160,26 @@ def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, lo
     return counts
 
 
-def _claim_all(table, matches, clock):
-    """Claim every match for one student's email in one transaction: all of them, or none.
+def _claim_all(table, matches, clock, sub, window):
+    """Claim one student's email for this window, and every match in it, in one transaction.
 
-    Claiming match by match let two overlapping runs of one window each claim some of a
-    student's matches and send two partial digests (Luke Campbell's PR #26 review). Now
-    a run that loses any one claim to another run claims nothing, and sends nothing for
-    that student; the winner sends one email. A match the winner didn't see stays
-    `pending` in its bucket for the next run.
+    All of it or none. The `DigestSend` item (DEL-027) is created only if it doesn't
+    exist, so only one run per student, mode, and window sends an email, even when two
+    runs select different matches: the index lags, a retry finds overflow or newly
+    rendered matches, or another run took some already (Luke Campbell's PR #26 reviews).
+    A run that loses sends nothing for that student. Its matches stay `pending` in their
+    buckets, and the next window's run, which looks back over earlier buckets, sends them.
     """
     # The table resource's client converts plain values to DynamoDB types itself.
     now = _iso(clock())
+    mode, label, start = window
+    claim = froop_keys.check_item({
+        **froop_keys.digest_send(sub, mode, label), "itemType": "DigestSend", "mode": mode, "window": label,
+        "claimedAt": now, "matches": len(matches), "expiresAt": int((start + CLAIM_KEPT_FOR).timestamp())})
     try:
-        table.meta.client.transact_write_items(TransactItems=[{"Update": {
+        table.meta.client.transact_write_items(TransactItems=[{"Put": {
+            "TableName": table.name, "Item": claim, "ConditionExpression": "attribute_not_exists(PK)",
+        }}] + [{"Update": {
             "TableName": table.name,
             "Key": {"PK": m["PK"], "SK": m["SK"]},
             "UpdateExpression": "SET notifyStatus = :to, sendingSince = :now",

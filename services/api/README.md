@@ -6,28 +6,30 @@ Owner: Graham Cohick. Contract: WEB-I01 in
 
 ## What's built
 
-WEB-T01, request handling only:
+- **Request handling (WEB-T01).** `GET /health` is the one route without sign-in.
+  The user is the `sub` claim from API Gateway's JWT authorizer (WEB-005), checked
+  before the body is read. One error shape, `{"error": {"code", "message"}}`, 400
+  for unknown fields, and one JSON log line per request.
+- **Profile and settings (WEB-T05).** `GET /me` creates a student's Profile and
+  Settings the first time, and `PUT /me` replaces the settings after checking them.
+- Every other signed-in route in WEB-001 answers 501 `not_implemented` until its
+  own task (WEB-T06 to WEB-T10) builds it.
 
-- `GET /health`, the one route without sign-in.
-- Every signed-in route in WEB-001, except the three WEB-015 removes. Each
-  answers 501 `not_implemented` until its own task (WEB-T05 to WEB-T10) builds it.
-- The user is the `sub` claim from API Gateway's JWT authorizer (WEB-005). It is
-  checked before the body is read, and never taken from the path, query, or body.
-- One error shape, `{"error": {"code", "message"}}`, and 400 for unknown fields.
-- One JSON log line per request: method, route template, status, and `sub`.
-
-Nothing here talks to AWS yet. There is no Dockerfile or Terraform: the image and
-the API Gateway setup are WEB-T03.
+Handlers are thin: each calls a store that takes its AWS clients as arguments
+(`froop_api/profile.py`), and `froop_api/deps.py` builds the store from
+environment variables on first use: `TABLE_NAME` and `USER_POOL_ID`.
 
 ## Run the tests
 
-From the repository root, with Python 3.12 or later:
+From the repository root, with Python 3.12:
 
 ```sh
-python -m venv services/api/.venv
-services/api/.venv/bin/pip install -r services/api/requirements-dev.txt
-cd services/api && .venv/bin/python -m unittest discover -s . -t .
+python -m pip install -r requirements-dev.txt -r services/api/requirements.txt
+python scripts/run_tests.py services/api
 ```
+
+The tests use no real AWS: DynamoDB is `moto`'s, built from the shared table
+definition (`froop_keys.testing`), and Cognito is a small fake.
 
 ## Local sign-in for development
 

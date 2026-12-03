@@ -4,8 +4,12 @@ Usage, from services/api/: python dump_openapi.py > openapi.json
 """
 import json
 import sys
+from pathlib import Path
 
-from handler import app
+# The API imports the shared packages in libs/, as pytest and the image do.
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "libs"))
+
+from handler import app  # noqa: E402
 
 json.dump(app.openapi(), sys.stdout, indent=2, sort_keys=True)
 sys.stdout.write("\n")

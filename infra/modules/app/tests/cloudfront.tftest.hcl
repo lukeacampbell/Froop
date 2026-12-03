@@ -24,6 +24,12 @@ mock_provider "aws" {
       api_endpoint  = "https://abc123.execute-api.us-east-1.amazonaws.com"
     }
   }
+  mock_resource "aws_cognito_user_pool" {
+    defaults = {
+      id  = "us-east-1_TestPool"
+      arn = "arn:aws:cognito-idp:us-east-1:123456789012:userpool/us-east-1_TestPool"
+    }
+  }
   mock_resource "aws_cloudfront_distribution" {
     defaults = {
       id          = "E2EXAMPLE"

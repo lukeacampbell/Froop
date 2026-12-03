@@ -91,11 +91,12 @@ def parse_resume(upload, deadline=None):
     """Parse an Upload from reader.read_upload into a ParsedResume."""
     deadline = deadline or Deadline()
     text, base = upload.body, upload.body_offset
-    end = _END_DOCUMENT.search(text)
-    stop = end.start() if end else len(text)
     content_start = len("\\begin{document}") if upload.has_document_environment else 0
     if upload.has_document_environment:
         content_start = text.index("}", text.index("\\begin")) + 1
+    # The first real \end{document}: one in a comment, or escaped, doesn't end the body.
+    end = next((m for m in _END_DOCUMENT.finditer(text, content_start) if _is_command(text, m.start())), None)
+    stop = end.start() if end else len(text)
 
     heads = [m for m in _SECTION.finditer(text, content_start, stop) if _is_command(text, m.start())]
     resume = ParsedResume()

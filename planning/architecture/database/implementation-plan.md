@@ -44,6 +44,7 @@ Acceptance criteria:
 4. A helper checks an item's serialized size against the 300 KiB ceiling before it's written.
 5. Every area's code imports these builders rather than formatting keys itself. Experience items are still written only through the experience-bank package (EB-010), which uses these builders internally.
 Status: In Progress (2026-12-02, branch `DB-T02-key-builders`). Criteria 1 to 5 are built and tested in `libs/froop_keys/test_keys.py`. The regeneration keys still wait on DB-I04 amendment A. It's Done when CI runs the tests (OPS-T06).
+Implementation note (2026-12-03, from Luke Campbell's PR #13 review): every sort key that holds `createdAt` (GSI3SK, GSI2SK) uses it at exactly millisecond precision, `YYYY-MM-DDTHH:mm:ss.mmmZ`, built by `canonical_created_at`. Extra digits are truncated, and an impossible date is rejected. Without this, a whole-second value sorts after a fractional one in the same second, because `Z` sorts after `.`. The item's own `createdAt` attribute is stored as given. Proposed for all three owners as a clarification of the `{createdAt}` part of DB-I04's GSI3 and DEL-020's GSI2 formats.
 
 ### DB-T03: Test every access pattern
 Depends on: DB-T01, DB-T02

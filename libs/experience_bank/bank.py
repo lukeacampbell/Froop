@@ -18,6 +18,8 @@ DEFAULT_PENDING_TIMEOUT_SECONDS = 600  # EB-021: a setting, default 10 minutes
 UPLOAD_LINK_SECONDS = 15 * 60  # EB-018
 UPLOAD_CONTENT_TYPE = "application/x-tex"  # EB-001, EB-018
 MAX_UPLOAD_BYTES = 1024 * 1024  # EB-018: 1 byte to 1 MB
+MAX_READ_ATTEMPTS = 5
+REPLACED_ITEM_TTL_SECONDS = 24 * 60 * 60  # EB-008: the safety net on a replaced bank's items
 
 
 class ExperienceBank:
@@ -61,6 +63,106 @@ class ExperienceBank:
         return {"docId": doc_id, "url": post["url"], "fields": post["fields"],
                 "expiresAt": _iso(int(now) + UPLOAD_LINK_SECONDS)}
 
+    # --- Replacing the bank (EB-T05) -------------------------------------------------------------
+
+    def mark_file_arrived(self, sub, doc_id):
+        """Move an upload from `awaiting_file` to `pending` when its file arrives.
+
+        Returns True if the parser should go on. A file whose link already expired,
+        an unknown upload, and a retried event for an upload already past
+        `awaiting_file` all return False and change nothing (EB-T05 criterion 6).
+        """
+        now = int(self.clock())
+        try:
+            self.table.update_item(
+                Key=store.upload_key(sub, doc_id),
+                UpdateExpression="SET #s = :pending, pendingSince = :now",
+                ConditionExpression="#s = :awaiting AND uploadExpiresAt >= :now",
+                ExpressionAttributeNames={"#s": "status"},
+                ExpressionAttributeValues={":pending": "pending", ":awaiting": "awaiting_file", ":now": now})
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
+    def store_bank(self, sub, doc_id, items, *, status="parsed", header_missing=False):
+        """Bank a parsed upload: items, then the pointer switch, then cleanup (EB-008, EB-T05).
+
+        1. Every item is written under this upload's docId. Nothing reads them yet.
+        2. The record becomes `parsed` or `parsed_with_unclassified`.
+        3. One conditional write moves the pointer here, but only if there's no
+           current bank or the current one was issued earlier (EB-021).
+        4. The items of every other upload are given a TTL, then deleted.
+        Safe to repeat: a retry after a crash picks up where it stopped.
+        Returns True if this upload is now the current bank.
+        """
+        if status not in ("parsed", "parsed_with_unclassified"):
+            raise ValueError(f"Invalid parsed status: {status!r}")
+        record = self._record(sub, doc_id)
+        if record is None:
+            raise ValueError(f"Unknown upload: {doc_id}")
+        if record["status"] == "pending":
+            with self.table.batch_writer() as batch:
+                for item in items:
+                    batch.put_item(Item=store.froop_keys.check_item(
+                        {**store.item_key(sub, item["itemId"]), "docId": doc_id, **item}))
+            values = {":done": status, ":pending": "pending", ":at": int(self.clock())}
+            expression = "SET #s = :done, parsedAt = :at"
+            if header_missing:
+                expression += ", headerMissing = :true"
+                values[":true"] = True
+            self.table.update_item(
+                Key=store.upload_key(sub, doc_id), UpdateExpression=expression,
+                ConditionExpression="#s = :pending", ExpressionAttributeNames={"#s": "status"},
+                ExpressionAttributeValues=values)
+        elif record["status"] not in ("parsed", "parsed_with_unclassified"):
+            return False  # expired or failed uploads never become current
+        current = self._switch_pointer(sub, doc_id, record["uploadedAt"])
+        self.clean_up_replaced(sub)
+        return current
+
+    def mark_failed(self, sub, doc_id, reason):
+        """Record a failed parse. The current bank and its pointer are untouched (EB-T05 criterion 4)."""
+        try:
+            self.table.update_item(
+                Key=store.upload_key(sub, doc_id), UpdateExpression="SET #s = :failed, reason = :reason",
+                ConditionExpression="#s IN (:awaiting, :pending)", ExpressionAttributeNames={"#s": "status"},
+                ExpressionAttributeValues={":failed": "failed", ":reason": reason,
+                                           ":awaiting": "awaiting_file", ":pending": "pending"})
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
+    def clean_up_replaced(self, sub):
+        """Remove the items of every upload that isn't the current bank. Safe to repeat.
+
+        Each one first gets a TTL, so if this stops partway, DynamoDB removes the rest (EB-008).
+        """
+        current = self.current_doc_id(sub)
+        stale = [item for item in store.all_item_keys(self.table, sub) if item.get("docId") != current]
+        expires = int(self.clock()) + REPLACED_ITEM_TTL_SECONDS
+        for item in stale:
+            self.table.update_item(Key={"PK": item["PK"], "SK": item["SK"]}, UpdateExpression="SET expiresAt = :e",
+                                   ExpressionAttributeValues={":e": expires})
+        with self.table.batch_writer() as batch:
+            for item in stale:
+                batch.delete_item(Key={"PK": item["PK"], "SK": item["SK"]})
+        return len(stale)
+
+    def _record(self, sub, doc_id):
+        record = self.table.get_item(Key=store.upload_key(sub, doc_id), ConsistentRead=True).get("Item")
+        return _plain(record) if record else None
+
+    def _switch_pointer(self, sub, doc_id, uploaded_at):
+        try:
+            self.table.put_item(
+                Item={**store.current_key(sub), "itemType": "CurrentUpload", "docId": doc_id,
+                      "uploadedAt": uploaded_at},
+                ConditionExpression="attribute_not_exists(PK) OR uploadedAt < :mine OR docId = :doc",
+                ExpressionAttributeValues={":mine": uploaded_at, ":doc": doc_id})
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return True
+
     # --- Reading ------------------------------------------------------------------------
 
     def current_doc_id(self, sub):
@@ -70,14 +172,22 @@ class ExperienceBank:
     def get_bank(self, sub):
         """The current bank: header, sections grouped by category, and unclassified sections (EB-I03).
 
-        Only items of the upload the pointer names are returned (EB-008). Without a
-        current bank, `docId` is None and the rest is empty.
+        Only items of the upload the pointer names are returned (EB-008). The pointer
+        is read again after the items: if a replacement switched it meanwhile, the read
+        starts over, so a reader sees the whole old bank or the whole new one, never a
+        mix (EB-T05 criterion 3). Without a current bank, `docId` is None.
         """
-        doc_id = self.current_doc_id(sub)
+        for _ in range(MAX_READ_ATTEMPTS):
+            doc_id = self.current_doc_id(sub)
+            items = [_plain(i) for i in store.doc_items(self.table, sub, doc_id)] if doc_id else []
+            if self.current_doc_id(sub) == doc_id:
+                break
+        else:
+            raise RuntimeError("The bank kept changing while it was read")
         bank = {"docId": doc_id, "status": self.upload_status(sub, doc_id)["status"] if doc_id else "none",
                 "header": None, "sections": {}, "unclassified": []}
         if doc_id:
-            _assemble(bank, [_plain(i) for i in store.doc_items(self.table, sub, doc_id)])
+            _assemble(bank, items)
         return bank
 
     def get_items(self, sub, ids):

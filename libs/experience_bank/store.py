@@ -59,6 +59,13 @@ def upload_records(table, sub):
     return query_all(table, KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with(prefix))
 
 
+def all_item_keys(table, sub):
+    """Every bank item of every upload, with its docId (for cleaning up replaced banks)."""
+    prefix = froop_keys.doc(sub, "ITEM", "x")["SK"][:-1]
+    return query_all(table, ProjectionExpression="PK, SK, docId",
+                     KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with(prefix))
+
+
 def all_doc_keys(table, sub):
     return query_all(table, ProjectionExpression="PK, SK",
                      KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with("DOC#"))

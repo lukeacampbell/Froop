@@ -103,7 +103,7 @@ Acceptance criteria:
 4. A failed parse leaves the current bank and its pointer untouched, and records `failed` with a reason.
 5. If two uploads finish out of order, only the one whose link was issued later becomes current. The pointer switch is conditional on the pointer being absent or naming an earlier-issued upload (EB-021).
 6. A file that arrives after its link expired is ignored and stays `expired`.
-Status: Planned (after EB-T01 and EB-T04)
+Status: In Progress (2026-12-02, branch `EB-T05-replace-bank`, stacked on `EB-T04-parse-structure`). All six criteria are built and tested in `libs/experience_bank/test_replace_bank.py`. `ExperienceBank` gains `mark_file_arrived`, `store_bank`, `mark_failed`, and `clean_up_replaced`, and the pointer now records when its upload was issued. `get_bank` re-reads the pointer after reading the items, and starts over if a replacement switched it meanwhile (criterion 3). A mutation check confirmed the interleaving test fails without that re-check. `services/parser/bank_items.py` turns a parse into items, and every EB-T08 sample reads back as its expected output. Calling these from the Lambda is EB-T07. It's Done when CI runs the tests (OPS-T06).
 
 ### EB-T06: Classify leftover sections with Bedrock, under the budget
 Depends on: EB-T04, EB-T05, EB-003, EB-013, EB-017, EB-020, EB-024, JDM-I04, JDM-T05, OPS-006

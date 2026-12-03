@@ -21,20 +21,20 @@ mock_provider "aws" {
 }
 
 variables {
-  table_name                    = "froop-dev"
-  table_arn                     = "arn:aws:dynamodb:us-east-1:123456789012:table/froop-dev"
-  resumes_bucket_name           = "froop-dev-resumes"
-  resumes_bucket_arn            = "arn:aws:s3:::froop-dev-resumes"
-  renderer_image_uri            = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  notifier_image_uri            = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-  render_queue_arn              = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
-  render_dead_letter_queue_name = "froop-dev-render-dlq"
+  table_name                              = "froop-dev"
+  table_arn                               = "arn:aws:dynamodb:us-east-1:123456789012:table/froop-dev"
+  resumes_bucket_name                     = "froop-dev-resumes"
+  resumes_bucket_arn                      = "arn:aws:s3:::froop-dev-resumes"
+  renderer_image_uri                      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  notifier_image_uri                      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  render_queue_arn                        = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
+  render_dead_letter_queue_name           = "froop-dev-render-dlq"
   render_queue_visibility_timeout_seconds = 960
-  ses_sender_address            = "froop@example.com"
-  signing_key_secret_arn        = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-AbCdEf"
-  cloudfront_key_pair_id        = "K2JCJMDEHXQW5F"
-  resume_link_domain            = "d111111abcdef8.cloudfront.net"
-  alarm_topic_arn               = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
+  ses_sender_address                      = "froop@example.com"
+  signing_key_secret_arn                  = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-AbCdEf"
+  cloudfront_key_pair_id                  = "K2JCJMDEHXQW5F"
+  resume_link_domain                      = "d111111abcdef8.cloudfront.net"
+  alarm_topic_arn                         = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
 }
 
 run "functions_and_images" {

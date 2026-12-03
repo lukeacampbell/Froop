@@ -63,7 +63,6 @@ jobs:
       TF_VAR_aws_region: ${{ vars.AWS_REGION }}
       TF_VAR_aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
       TF_VAR_table_name: ${{ vars.FROOP_TABLE_NAME }}
-      TF_VAR_alarm_topic_arn: ${{ vars.FROOP_ALARM_TOPIC_ARN }}
       TF_VAR_permissions_boundary_arn: ${{ vars.FROOP_PERMISSIONS_BOUNDARY_ARN }}
       TF_VAR_schedule_enabled: ${{ inputs.enable_schedule }}
       STATE_BUCKET: ${{ vars.TF_STATE_BUCKET }}
@@ -74,7 +73,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in AWS_REGION EXPECTED_ACCOUNT_ID ECR_REPOSITORY_URL STATE_BUCKET TF_VAR_table_name TF_VAR_alarm_topic_arn TF_VAR_permissions_boundary_arn; do
+          for name in AWS_REGION EXPECTED_ACCOUNT_ID ECR_REPOSITORY_URL STATE_BUCKET TF_VAR_permissions_boundary_arn; do
             test -n "${!name}" || { echo "Missing environment variable: $name"; exit 1; }
           done
       - uses: aws-actions/configure-aws-credentials@v4
@@ -94,7 +93,7 @@ jobs:
           docker build --platform linux/amd64 -f services/scraper/Dockerfile -t "$ECR_REPOSITORY_URL:$tag" .
           docker push "$ECR_REPOSITORY_URL:$tag"
           digest="$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)"
-          echo "TF_VAR_image_uri=$ECR_REPOSITORY_URL@$digest" >> "$GITHUB_ENV"
+          echo "TF_VAR_scraper_image_uri=$ECR_REPOSITORY_URL@$digest" >> "$GITHUB_ENV"
       - uses: hashicorp/setup-terraform@v3
         with:
           terraform_version: '1.14.0'
@@ -102,6 +101,6 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          terraform -chdir=infra/envs/dev init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="key=froop/dev/discovery.tfstate" -backend-config="region=$AWS_REGION" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=infra/envs/dev init -input=false -backend-config="bucket=$STATE_BUCKET" -backend-config="key=froop/dev/terraform.tfstate" -backend-config="region=$AWS_REGION" -backend-config="encrypt=true" -backend-config="use_lockfile=true"
           terraform -chdir=infra/envs/dev plan -input=false -out=discovery.tfplan
           terraform -chdir=infra/envs/dev apply -input=false discovery.tfplan

@@ -1,0 +1,18 @@
+# OPS-T03 criterion 4: the names services and CI need (OPS-I01).
+output "table_name" { value = module.data.table_name }
+output "uploads_bucket_name" { value = module.data.uploads_bucket_name }
+output "resumes_bucket_name" { value = module.data.resumes_bucket_name }
+output "static_site_bucket_name" { value = module.data.static_site_bucket_name }
+output "signing_key_secret_arn" { value = module.data.signing_key_secret_arn }
+output "alarm_topic_arn" { value = module.ops.alarm_topic_arn }
+
+output "api_url" { value = one(module.app[*].api_url) }
+output "dashboard_url" { value = one(module.app[*].dashboard_url) }
+output "user_pool_client_id" { value = one(module.app[*].user_pool_client_id) }
+output "hosted_ui_domain" { value = one(module.app[*].hosted_ui_domain) }
+output "cloudfront_key_pair_id" { value = one(module.app[*].cloudfront_key_pair_id) }
+output "distribution_id" { value = one(module.app[*].distribution_id) }
+
+output "discovery_queue_url" { value = one(module.ingestion[*].queue_url) }
+output "discovery_function_name" { value = one(module.ingestion[*].function_name) }
+output "discovery_dead_letter_queue_url" { value = one(module.ingestion[*].dead_letter_queue_url) }

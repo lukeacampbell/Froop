@@ -1,7 +1,18 @@
+# Copy to terraform.tfvars (gitignored) for a local plan; CI sets the same values as TF_VAR_*.
 aws_account_id           = "123456789012"
 aws_region               = "us-east-1"
-table_name               = "froop-dev"
-image_uri                = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-scraper@sha256:REPLACE_WITH_DIGEST"
-alarm_topic_arn          = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
 permissions_boundary_arn = "arn:aws:iam::123456789012:policy/froop-boundary"
-schedule_enabled        = false
+
+# Images by digest, from CI (OPS-T05). Leave a module's image unset until it's ready.
+# api_image_uri     = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:..."
+# scraper_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-scraper@sha256:..."
+
+# After the first apply with the app module, set these to the dashboard's https address.
+# callback_urls     = ["https://dxxxxxxxxxxxx.cloudfront.net/", "http://localhost:5173/"]
+# sign_out_urls     = ["https://dxxxxxxxxxxxx.cloudfront.net/", "http://localhost:5173/"]
+# dashboard_origins = ["https://dxxxxxxxxxxxx.cloudfront.net", "http://localhost:5173"]
+
+# ses_sender_address             = "the-one-verified-sender@example.com"
+# bedrock_model_parser_leftovers = "us.anthropic.claude-haiku-..."
+# alarm_email_addresses          = ["someone@example.com"]
+schedule_enabled = false

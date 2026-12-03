@@ -35,6 +35,24 @@ def test_1_missing_header_is_noted_and_still_parsed():
     assert resume.header_missing and resume.sections
 
 
+EXPERIENCE = "\\section{Experience}\n\\resumeSubHeadingListStart\n\\resumeItem{Did a thing}\n\\resumeSubHeadingListEnd"
+
+
+@pytest.mark.parametrize("example", ["% example \\end{document}", "Type \\\\end{document} literally"])
+def test_1_a_commented_or_escaped_end_document_is_not_the_end(example):
+    """Luke Campbell's PR #19 review: a commented \\end{document} silently dropped every section."""
+    resume = parse_text(example + "\n" + EXPERIENCE)
+    assert [s.category for s in resume.sections] == ["experience"]
+    assert not resume.leftovers
+
+
+def test_1_text_after_the_real_end_document_is_ignored():
+    text = "\\begin{document}\nName\n" + EXPERIENCE + "\n\\end{document}\n\\section{Hobbies}\nNot in the resume\n"
+    resume = parse_resume(read_upload(text.encode("utf-8")))
+    assert [s.category for s in resume.sections] == ["experience"]
+    assert not resume.leftovers
+
+
 # Criterion 2: sections and the heading dictionary ------------------------------------------------
 
 @pytest.mark.parametrize("heading", ["Work Experience", "Professional Experience", "Employment", "EXPERIENCE"])

@@ -200,4 +200,4 @@ Acceptance criteria:
 5. Repository settings allow only squash merging, use the PR title as the default commit message, and delete head branches automatically.
 6. The root `AGENTS.md` has a "Git workflow" section that matches OPS-016.
 7. Checks: a test PR that touches another owner's folder requests that owner's review; a direct push that changes `planning/` raises no failure; and a direct push that changes `services/` fails the workflow in criterion 4. For shared folders, GitHub requests all three owners, and the person merging checks that all three approved.
-Status: Blocked (Proposed; OPS-016 needs every owner)
+Status: Planned (OPS-016 Accepted 2026-12-02). Criteria 1 and 2 already exist on `main`; criteria 3 and 5 are GitHub settings for Luke Campbell, as the repository owner.

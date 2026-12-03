@@ -23,8 +23,8 @@ Last reviewed: 2026-12-02
 | `AGENTS.md` | This guide | Current. Purpose and ground rules approved by the owner on 2026-11-18. |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Draft. Scope (confirmed), Initial Architecture, Architecture Review (17 findings), Decisions WEB-001 to WEB-014 (Accepted) and WEB-015 (Accepted: one fixed Jobicy feed), Interfaces (WEB-I01 Accepted; WEB-I02 Proposed, waiting for Luke Campbell), and Open Questions have content (WEB-Q01 to WEB-Q08 answered). Requests From Other Areas is empty. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Slightly out of date since 2026-12-02: the job-discovery box and its arrow still say "refresh", which WEB-015 removed. No box or arrow is added or removed. Update the two labels and re-export before the area goes to `In Review`. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | 16 tasks (WEB-T01 to WEB-T16). WEB-T01 and WEB-T11 are In Progress (built, waiting on CI). WEB-T07 and WEB-T13 are Blocked on the first-subscription backlog question. WEB-T10, WEB-T12, and WEB-T14 are Blocked on DB-I04 amendment A. The rest are Planned. |
-| Code (Phase 2) | `services/api/`, `web/`, and `infra/modules/app/`. | `services/api/` (WEB-T01) and `web/` (WEB-T11) exist on their task branches. `infra/modules/app/` isn't created yet. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | 16 tasks (WEB-T01 to WEB-T16). WEB-T01, WEB-T02, and WEB-T11 are In Progress (built, waiting on CI). WEB-T07 and WEB-T13 are Blocked on the first-subscription backlog question. WEB-T10, WEB-T12, and WEB-T14 are Blocked on DB-I04 amendment A. The rest are Planned. |
+| Code (Phase 2) | `services/api/`, `web/`, and `infra/modules/app/`. | All three exist: `services/api/` (WEB-T01), `web/` (WEB-T11), and `infra/modules/app/` (WEB-T02, not yet called by any environment). |
 
 Where to look:
 

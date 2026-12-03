@@ -260,3 +260,43 @@ def test_logs_have_ids_and_no_address_or_posting_text(env):
     assert [(e["sub"], e["postingKey"], e["generation"], e["outcome"]) for e in entries] == [(ALEX, KEY, 1, "sent")]
     text = " ".join(env["logs"])
     assert ADDRESS not in text and SNAPSHOT["title"] not in text and SNAPSHOT["company"] not in text
+
+
+# Luke Campbell's PR #25 review: the SDK never retries an email send ---------------------------------
+
+def _count_send_attempts(client):
+    from botocore.awsrequest import AWSResponse
+
+    class Raw:
+        def stream(self, **_):
+            yield (b"<ErrorResponse><Error><Type>Receiver</Type><Code>ServiceUnavailable</Code>"
+                   b"<Message>try later</Message></Error></ErrorResponse>")
+
+    attempts = []
+
+    def unavailable(request, **_):
+        attempts.append(request.url)
+        return AWSResponse(request.url, 503, {}, Raw())
+
+    client.meta.events.register("before-send.ses.SendRawEmail", unavailable)
+    with pytest.raises(Exception):
+        client.send_raw_email(RawMessage={"Data": b"x"})
+    return len(attempts)
+
+
+def test_ses_client_sends_each_email_once(monkeypatch):
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    from handler import ses_client
+    assert _count_send_attempts(ses_client(region_name="us-east-1")) == 1
+    assert _count_send_attempts(boto3.client("ses", region_name="us-east-1")) > 1  # the default would resend
+
+
+def test_the_lambda_uses_the_single_attempt_client(monkeypatch):
+    import handler
+    monkeypatch.setenv("AWS_ACCESS_KEY_ID", "testing")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "testing")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    for name, value in (("TABLE_NAME", "t"), ("RESUMES_BUCKET", "b"), ("SES_SENDER_ADDRESS", "froop@example.com")):
+        monkeypatch.setenv(name, value)
+    assert handler._from_env()["ses"].meta.config.retries["total_max_attempts"] == 1

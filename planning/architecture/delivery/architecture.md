@@ -476,7 +476,7 @@ Consequences:
 - DEL-T02 criterion 1 changes. EB-I03 gains `allowed_commands()`.
 
 ### DEL-024: TeX can read any file, so the Renderer checks every document before compiling
-Status: Proposed (found by Ryan Fusco's agent while building DEL-T02, 2026-12-02). Waiting for: Ryan Fusco (delivery owner).
+Status: Accepted (Ryan Fusco, 2026-12-03). Found by Ryan Fusco's agent while building DEL-T02 (2026-12-02).
 Date: 2026-12-02
 Context: DEL-002 relies on `openin_any=p` to stop TeX reading files outside its work directory. The TeX Live 2026 `texmf.cnf` in the Renderer image says that "as of 2026, openin_any no longer has any effect", and a test confirmed that `\input{/etc/passwd}` compiles. Inside Lambda, `/proc/self/environ` holds the function's temporary AWS credentials, so a document that reached `\input` could print them into a student's PDF.
 Decision: four layers, so no single one is trusted alone.

@@ -65,7 +65,7 @@ Acceptance criteria:
 7. **Duplicates:** repeated bullets are kept as separate items with their own IDs.
 8. **Supported templates:** the macro list comes from one shared definition, the one `supported_templates()` returns (EB-015).
 9. **Plain text:** `text` follows the EB-023 rules exactly, with one test per rule, and every EB-T08 file's `text` matches its expected-output file.
-Status: Planned
+Status: In Progress (2026-12-02, branch `EB-T04-parse-structure`, stacked on `EB-T03-read-upload`). All nine criteria are built and tested. The structure parser is `services/parser/structure.py`. The EB-023 rules are `libs/experience_bank/latex_text.py`, with one test per rule. Every EB-T08 sample matches its expected output. Escaped braces follow the proposed answer to EB-Q15, which is still waiting for Ryan Fusco to decide. Producing bank items and writing them is EB-T05. It's Done when CI runs the tests (OPS-T06).
 
 ## Package and upload contract
 

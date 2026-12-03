@@ -434,6 +434,8 @@ Consequences:
 - EB-T04 gains a criterion with one test per rule.
 - The rules live in `libs/experience_bank` with the parser, so the parser and any future reader agree.
 
+**Amendment A (Proposed, 2026-12-03, for Ryan Fusco to accept): a `%` in a link address isn't a comment.** Rule 1 runs before rule 2, so `\url{https://example.com/a%20b}` becomes `https://example.com/a`, and `\href{https://example.com/a%20b}{My doc}` loses its whole label, because the comment rule removes the rest of the line. In LaTeX, hyperref reads a top-level `\href` or `\url` address with `%` as an ordinary character, so neither is a comment. The amendment: in rule 1, a `%` inside the first `{...}` argument of `\href` or `\url` doesn't start a comment. A `%` anywhere else still does, including in an `\href` label, after a link on the same line, and before a link (which comments the link out). This only stops `text` from dropping words the student wrote, so the promise above still holds. Found while fixing Luke Campbell's PR #22 review, where the Renderer's sanitizer (`services/renderer/sanitize.py`, DEL-T02) had the same bug and now follows this rule. EB-T09 builds it.
+
 ### EB-024: How the leftover-section Bedrock call works
 Status: Accepted (Ryan Fusco, 2026-11-24)
 Date: 2026-11-23

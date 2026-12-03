@@ -475,6 +475,31 @@ Alternatives:
 Consequences:
 - DEL-T02 criterion 1 changes. EB-I03 gains `allowed_commands()`.
 
+### DEL-024: TeX can read any file, so the Renderer checks every document before compiling
+Status: Accepted (Ryan Fusco, 2026-12-03). Found by Ryan Fusco's agent while building DEL-T02 (2026-12-02).
+Date: 2026-12-02
+Context: DEL-002 relies on `openin_any=p` to stop TeX reading files outside its work directory. The TeX Live 2026 `texmf.cnf` in the Renderer image says that "as of 2026, openin_any no longer has any effect", and a test confirmed that `\input{/etc/passwd}` compiles. Inside Lambda, `/proc/self/environ` holds the function's temporary AWS credentials, so a document that reached `\input` could print them into a student's PDF.
+Decision: four layers, so no single one is trusted alone.
+- **Sanitize every source** (DEL-T02 criterion 1): only allowed commands survive, and others keep only their text arguments. A `^^` pair is split, because TeX reads `^^5c` as a backslash.
+- **Check the whole document before compiling** (`compile.check_document`): the preamble must be exactly the Froop template's, and every command and environment in the body must be allowed. Anything else fails with `unsafe_document`, and nothing is compiled. Only the DEL-T01 measurement harness can skip this, explicitly.
+- **Strip pdflatex's environment** to `PATH`, `HOME=/tmp`, and TeX's own settings, so no AWS credentials are in it.
+- **Keep TeX's own protections:** `-no-shell-escape`, `openout_any=p` (tested: writing outside the work directory is refused), and `openin_any=p`, which is harmless if a later TeX honors it again.
+Alternatives:
+- Rely on `openin_any`. Rejected: TeX Live 2026 ignores it.
+- Run TeX in a separate sandbox (seccomp or a container in the Lambda). Rejected for this version: much more work, and the allowed-commands check already blocks every file-reading primitive.
+Consequences:
+- DEL-T02 criterion 2 is met by these layers rather than by `openin_any`. Criterion 3's `/etc/passwd` test fails at the check, with `unsafe_document`.
+- The Renderer's IAM role should still be as narrow as OPS-I03 says, since credentials are the asset at risk.
+
+### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
+Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.
+- **TeX:** Amazon Linux 2023 has no TeX packages, so a build stage installs TeX Live 2026 from CTAN: the `basic` scheme plus `preprint` (fullpage), `titlesec`, `marvosym`, and `enumitem`. Everything else the template needs is in the basic scheme. pdfTeX 1.40.29.
+- **Image size:** 996 MB uncompressed. The AWS Lambda Python 3.12 base is 758 MB, and TeX Live adds 169 MB. Lambda's limit for container images is 10 GB, so this fits easily. ECR storage is about $0.10 per GB-month, a few cents with OPS-015's three-image retention.
+- **Compile time:** 0.22 to 0.27 seconds per `pdflatex` pass, with `-no-shell-escape` and `openin_any`/`openout_any` set to paranoid (DEL-002). That holds for the clean EB-T08 sample, and for the resume built from its bank by `build_document`. Both are 1 page. The `long` sample's bank renders to 2 pages, which is what DEL-T03's pruning is for.
+- **Cold start:** the emulator's init took 175 to 480 ms (Python start-up). A real Lambda cold start also fetches the image, so it can only be measured once it's deployed. This is noted for OPS-T04/DEL-T07, not a blocker.
+- **Only `/tmp` writable:** works with `TEXMFVAR`, `TEXMFCACHE`, `TEXMFCONFIG`, and `TEXMFHOME` under `/tmp`, and the work directory under `/tmp`.
+- **Not a problem:** nothing here needs a Proposed decision. Raw EB-T08 parser samples whose preamble is only `\documentclass` don't compile on their own (`\href` is undefined), which is expected. The Renderer compiles only its own template (DEL-001).
+
 ## Interfaces
 
 ### Provides
@@ -500,6 +525,10 @@ Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Ryan Fusco (
 
 ## Open Questions
 
+- **DEL-Q17: How are bullets with no role or project ranked?** JDM-I03 ranks bullets only inside `rankedExperiences` and `rankedProjects`. A resume from another template can put bullets straight under a section, with no role heading (EB-T08 `other_template`). The Matcher has nowhere to rank them, so DEL-T03 never puts them on the page. Found while building DEL-T03 (2026-12-02).
+  - *Proposed answer (Ryan Fusco, 2026-12-02): add an optional `rankedSectionBullets: [{bulletId, score}]` to JDM-I03. Delivery treats them as candidates with no entry heading. Until it's agreed, such resumes render their header, Education, and Skills only.*
+  - Owner: Luke Campbell (JDM-I03 provider), Ryan Fusco (delivery)
+  - Blocks: nothing in DEL-T03; it limits resumes from templates other than Jake's
 Answered: DEL-Q01 (DEL-004), DEL-Q02 (DEL-005), DEL-Q03 (DEL-006), DEL-Q04 (DEL-010), DEL-Q05 (DEL-007), DEL-Q06 (DEL-011), DEL-Q07 (EB-015), DEL-Q08 (DEL-008), DEL-Q09 (DEL-015, which supersedes DEL-012), DEL-Q10 and DEL-Q11 (DEL-014), DEL-Q14 (DEL-016).
 
 Review of Luke Campbell's contribution (2026-11-18): C1 → DEL-017, C2 and Q1 → DEL-009 revised, C4 → DEL-019, Q3 → DEL-018, C3 → DEL-Q15, Q2 and DEL-Q16 → DEL-020.

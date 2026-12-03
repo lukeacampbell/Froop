@@ -434,6 +434,8 @@ Consequences:
 - EB-T04 gains a criterion with one test per rule.
 - The rules live in `libs/experience_bank` with the parser, so the parser and any future reader agree.
 
+**Amendment A (Accepted, 2026-12-03): a `%` in a link address isn't a comment.** Accepted by: Ryan Fusco (2026-12-03). Rule 1 runs before rule 2, so `\url{https://example.com/a%20b}` becomes `https://example.com/a`, and `\href{https://example.com/a%20b}{My doc}` loses its whole label, because the comment rule removes the rest of the line. In LaTeX, hyperref reads a top-level `\href` or `\url` address with `%` as an ordinary character, so neither is a comment. The amendment: in rule 1, a `%` inside the first `{...}` argument of `\href` or `\url` doesn't start a comment. A `%` anywhere else still does, including in an `\href` label, after a link on the same line, and before a link (which comments the link out). This only stops `text` from dropping words the student wrote, so the promise above still holds. Found while fixing Luke Campbell's PR #22 review, where the Renderer's sanitizer (`services/renderer/sanitize.py`, DEL-T02) had the same bug and now follows this rule. EB-T09 builds it.
+
 ### EB-024: How the leftover-section Bedrock call works
 Status: Accepted (Ryan Fusco, 2026-11-24)
 Date: 2026-11-23
@@ -465,7 +467,9 @@ Decision:
 
   A section over a limit is stored as `unclassified` without a call.
 - **The reservation** is a worst-case cost: the estimated input tokens (characters ÷ 3, rounded up, covering the prompt and the section) and `PARSER_MAX_OUTPUT_TOKENS`, each multiplied by the model's price and passed to JDM-I04 as `upperBoundMicroUsd` (EB-017, OPS-006). The prices come from one price table per model ID in the reservation package, so the parser and the Matcher can't disagree (pending EB-Q14). A Bedrock error or timeout leaves the section `unclassified`, and the reservation isn't refunded (EB-017).
-- **The model** is `BEDROCK_MODEL_PARSER_LEFTOVERS` (OPS-006): a small Claude Haiku model on Bedrock, because the task is classification and copying. The exact model ID and its price per token are chosen during the account setup, when Bedrock model access is turned on (OPS-T11 criterion 8).
+- **The model** is `BEDROCK_MODEL_PARSER_LEFTOVERS` (OPS-006): the cheapest suitable model on Bedrock, because the task is classification and copying. *(Amended 2026-12-03 by Ryan Fusco: the cheapest option, and it doesn't need to be an Anthropic model.)* It's **Amazon Nova Micro**, through its US inference profile `us.amazon.nova-micro-v1:0`: $0.035 per million input tokens and $0.14 per million output tokens in us-east-1 (AWS Price List, 2026-12-03). It's an Amazon model, so model access needs no Marketplace subscription or use-case form, and it supports Converse with a forced tool. Gemma 3 4B is slightly cheaper on output, but its forced-tool support on Converse wasn't confirmed.
+  - **Changing the model is configuration only:** set `bedrock_model_parser_leftovers` in the dev environment's `tfvars` to another model or inference-profile ID, and add its prices to the reservation package's price table (EB-Q14; until then the reservation fails closed as `blocked_configuration`). Terraform passes the ID to the parser as `BEDROCK_MODEL_PARSER_LEFTOVERS`, and the parser's IAM permission follows it (`infra/modules/resumes/parser.tf` grants that model and, for a profile, its foundation model). No code changes.
+  - **What a replacement must support:** the Converse API with tool use and a forced `toolChoice`, and temperature 0. Converse is the same call for every model that supports it, so nothing else in the parser depends on the provider.
 - **Why injected text can't change words:** the answer can only name a category and point at text already in the section. The worst a hostile section can do is get itself misclassified, and its words are still the student's own.
 Alternatives:
 - Free-form JSON in the reply, without a forced tool. Rejected: more malformed replies.
@@ -573,6 +577,7 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - Blocks: nothing
 - **EB-Q15: Do escaped braces survive EB-023 rule 9?** Rule 5 turns `\{` and `\}` into `{` and `}`, then rule 9 removes "braces left over". So `\{x\}` could end as `{x}` or `x`. `\textbackslash{}` has the same problem with its empty group. Found while writing the EB-T08 samples (2026-12-02).
   - *Proposed answer (Ryan Fusco, 2026-12-02): rule 9 removes only grouping braces that were in the source. Braces produced by rule 5 stay, so `\{x\}` becomes `{x}`, and `\textbackslash{}` becomes `\`. This keeps EB-023's promise that no character the student wrote is removed.*
+  - *Resolved (Ryan Fusco, 2026-12-02): the proposed answer is accepted. It's the simplest, and the parser already works this way (EB-T04, `libs/experience_bank/latex_text.py`). Rule 9 removes only grouping braces written in the source.*
   - Owner: Ryan Fusco
   - Blocks: EB-T04 criterion 9 for these three escapes, and an EB-T08 sample for them
 - **EB-Q14: Where do Bedrock model prices live?** EB-024 turns the parser's worst-case tokens into micro-USD for `reserve(...)` (JDM-I04), so it needs a price per input and output token. The Matcher's configuration mentions a "pricing version", but no price settings exist.

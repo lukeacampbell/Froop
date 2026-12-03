@@ -101,7 +101,7 @@ Shared packages whose folder name isn't fixed above get their name from the task
   - one approval from someone other than the author
   - plus every owner `CODEOWNERS` names for the files touched
   - shared code folders need all three owners (GitHub enforces only one, so the person merging checks for all three)
-  - *Proposed change (OPS-016 amendment B, accepted by Ryan Fusco 2026-12-03, waiting for Graham Cohick and Luke Campbell): one approval from someone other than the author, unless the PR, its task or decision, or the owner of a folder it touches asks for more. Until both accept, the three rules above apply.*
+  - *Proposed change (OPS-016 amendment B, accepted by Ryan Fusco and Graham Cohick 2026-12-03, waiting for Luke Campbell): one approval from someone other than the author, unless the PR, its task or decision, or the owner of a folder it touches asks for more. Until he accepts, the three rules above apply.*
 - **Acceptance** is written on the item as `Accepted by: <name> (<date>)`, by that owner or at their instruction. Add `PR #<n>` when the acceptance is a PR approval. Never record anyone else's acceptance.
 - **Contract changes are agreed first,** in planning, before the code that depends on them merges.
 - **Phase changes and early starts** are an edit to the phase table in `planning/AGENTS.md`, made only after all three owners record their agreement there.

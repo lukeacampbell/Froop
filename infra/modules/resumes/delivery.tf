@@ -112,6 +112,9 @@ resource "aws_iam_role_policy" "notifier" {
     { Effect = "Allow", Action = ["logs:CreateLogStream", "logs:PutLogEvents"], Resource = "${aws_cloudwatch_log_group.notifier.arn}:*" },
     { Effect = "Allow", Action = ["dynamodb:GetItem", "dynamodb:UpdateItem"], Resource = var.table_arn,
     Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["USER#*"] } } },
+    # DEL-027: a digest run creates the student's DigestSend item in its claim transaction.
+    { Sid = "ClaimADigestWindow", Effect = "Allow", Action = ["dynamodb:PutItem"], Resource = var.table_arn,
+    Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["USER#*"] } } },
     { Effect = "Allow", Action = ["dynamodb:Query"], Resource = "${var.table_arn}/index/GSI2",
     Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["DIGEST#*"] } } },
     { Effect = "Allow", Action = ["s3:GetObject"], Resource = local.resume_items },

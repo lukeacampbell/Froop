@@ -116,6 +116,13 @@ run "least_privilege" {
     condition     = strcontains(aws_iam_role_policy.notifier.policy, var.signing_key_secret_arn) && strcontains(aws_iam_role_policy.notifier.policy, "index/GSI2") && strcontains(aws_iam_role_policy.notifier.policy, "ses:FromAddress")
     error_message = "Criterion 4: the Notifier reads the key, queries GSI2, and sends only as the one sender."
   }
+  assert {
+    condition = one([for st in jsondecode(aws_iam_role_policy.notifier.policy).Statement : st if try(st.Sid, "") == "ClaimADigestWindow"]) == {
+      Sid       = "ClaimADigestWindow", Effect = "Allow", Action = ["dynamodb:PutItem"], Resource = var.table_arn
+      Condition = { "ForAllValues:StringLike" = { "dynamodb:LeadingKeys" = ["USER#*"] } }
+    }
+    error_message = "DEL-027: the Notifier creates DigestSend items, on students' keys only."
+  }
 }
 
 run "alarms" {

@@ -141,6 +141,15 @@ def test_3_registered_types_pass_and_unknown_types_fail():
             k.check_item(bad)
 
 
+def test_digest_send_is_one_item_per_student_mode_and_window():
+    assert k.digest_send(SUB, "daily", "2027-01-15") == {"PK": f"USER#{SUB}", "SK": "DIGESTSEND#daily#2027-01-15"}
+    assert k.digest_send(SUB, "hourly", "2027-01-15T15")["SK"] == "DIGESTSEND#hourly#2027-01-15T15"
+    for mode, window in (("daily", "2027-01-15T15"), ("hourly", "2027-01-15"), ("instant", "2027-01-15")):
+        with pytest.raises(ValueError):
+            k.digest_send(SUB, mode, window)
+    assert "DigestSend" in k.ITEM_TYPES  # DEL-027, Proposed
+
+
 def test_3_registry_covers_every_contract_item_type():
     expected = {"Profile", "Settings", "Subscription", "Match", "Source", "Posting", "DiscoveryCheckpoint",
                 "PendingDiscovery", "Work", "CostCounter", "CostReservation"}

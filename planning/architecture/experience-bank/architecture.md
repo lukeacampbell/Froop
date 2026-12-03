@@ -434,6 +434,8 @@ Consequences:
 - EB-T04 gains a criterion with one test per rule.
 - The rules live in `libs/experience_bank` with the parser, so the parser and any future reader agree.
 
+**Amendment A (Accepted, 2026-12-03): a `%` in a link address isn't a comment.** Accepted by: Ryan Fusco (2026-12-03). Rule 1 runs before rule 2, so `\url{https://example.com/a%20b}` becomes `https://example.com/a`, and `\href{https://example.com/a%20b}{My doc}` loses its whole label, because the comment rule removes the rest of the line. In LaTeX, hyperref reads a top-level `\href` or `\url` address with `%` as an ordinary character, so neither is a comment. The amendment: in rule 1, a `%` inside the first `{...}` argument of `\href` or `\url` doesn't start a comment. A `%` anywhere else still does, including in an `\href` label, after a link on the same line, and before a link (which comments the link out). This only stops `text` from dropping words the student wrote, so the promise above still holds. Found while fixing Luke Campbell's PR #22 review, where the Renderer's sanitizer (`services/renderer/sanitize.py`, DEL-T02) had the same bug and now follows this rule. EB-T09 builds it.
+
 ### EB-024: How the leftover-section Bedrock call works
 Status: Accepted (Ryan Fusco, 2026-11-24)
 Date: 2026-11-23
@@ -508,7 +510,7 @@ Consequences:
 - EB-T03 criterion 2 and EB-T04 criterion 1 change. EB-T08 gains a sample with dangerous commands only in its preamble, which must parse.
 
 ### EB-027: How classified leftovers are stored, how the status says why some weren't, and the budget calls the parser makes
-Status: Proposed (found by Ryan Fusco's agent while building EB-T06, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, experience-bank owner). Still waiting for: Luke Campbell (the reservation package, JDM-T05; the Matcher reads classified sections); Graham Cohick (shows the upload status, EB-I01).
+Status: Proposed. Accepted by: Ryan Fusco (2026-12-03, experience-bank owner, recorded in [PR #28](https://github.com/lukeacampbell/Froop/pull/28)), Luke Campbell (2026-12-03, JDM-T05 provider and Matcher owner). Waiting for: Graham Cohick (upload status, EB-I01).
 Date: 2026-12-03
 Context: EB-024 fixes what Bedrock returns, but not how its answer becomes bank items, what the upload status shows when the budget says no (EB-T06 criterion 4: "the status says so"), or the names of the price and reservation calls in the unbuilt JDM-T05 package.
 Decision:
@@ -524,6 +526,8 @@ Alternatives:
 Consequences:
 - If JDM-T05's names differ, only `services/parser/classify.py` changes.
 - The Matcher sees classified sections like any other; `left`-only entries in Experience have no dates.
+
+**JDM-T05 integration note (Luke Campbell, 2026-12-03):** The shared reservation package exports `PriceUnknown` for the estimator. The parser imports that same exception when it switches from the fake to the shared package and maps unknown pricing to `blocked_configuration`. The real package remains a dependency for completing EB-T06.
 
 ## Interfaces
 

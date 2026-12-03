@@ -1,0 +1,788 @@
+{
+ "docId": "sample-long",
+ "status": "parsed",
+ "header": {
+  "itemId": "sample-long.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:alex@example.com}{\\underline{alex@example.com}} $|$\n    \\href{https://example.com/alex}{\\underline{example.com/alex}}\n\\end{center}",
+  "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+ },
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-long",
+    "itemType": "Section",
+    "itemId": "sample-long.0002",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0003",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 1",
+        "text": "Software Engineer 1"
+       },
+       "topRight": {
+        "source": "Jan. 2011 -- Dec. 2011",
+        "text": "Jan. 2011 – Dec. 2011"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0004",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0003",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 1 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 1 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0005",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0003",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 1 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 1 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0006",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0003",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 1 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 1 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0007",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0003",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 1 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 1 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0008",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0003",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 1 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 1 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0009",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0003",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 1 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 1 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0010",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 1,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 2",
+        "text": "Software Engineer 2"
+       },
+       "topRight": {
+        "source": "Jan. 2012 -- Dec. 2012",
+        "text": "Jan. 2012 – Dec. 2012"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0011",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0010",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 2 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 2 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0012",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0010",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 2 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 2 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0013",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0010",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 2 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 2 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0014",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0010",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 2 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 2 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0015",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0010",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 2 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 2 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0016",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0010",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 2 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 2 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0017",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 2,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 3",
+        "text": "Software Engineer 3"
+       },
+       "topRight": {
+        "source": "Jan. 2013 -- Dec. 2013",
+        "text": "Jan. 2013 – Dec. 2013"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0018",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0017",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 3 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 3 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0019",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0017",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 3 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 3 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0020",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0017",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 3 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 3 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0021",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0017",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 3 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 3 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0022",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0017",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 3 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 3 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0023",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0017",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 3 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 3 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0024",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 3,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 4",
+        "text": "Software Engineer 4"
+       },
+       "topRight": {
+        "source": "Jan. 2014 -- Dec. 2014",
+        "text": "Jan. 2014 – Dec. 2014"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0025",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0024",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 4 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 4 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0026",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0024",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 4 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 4 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0027",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0024",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 4 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 4 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0028",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0024",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 4 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 4 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0029",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0024",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 4 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 4 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0030",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0024",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 4 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 4 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0031",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 4,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 5",
+        "text": "Software Engineer 5"
+       },
+       "topRight": {
+        "source": "Jan. 2015 -- Dec. 2015",
+        "text": "Jan. 2015 – Dec. 2015"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0032",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0031",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 5 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 5 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0033",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0031",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 5 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 5 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0034",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0031",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 5 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 5 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0035",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0031",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 5 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 5 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0036",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0031",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 5 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 5 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0037",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0031",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 5 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 5 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0038",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 5,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 6",
+        "text": "Software Engineer 6"
+       },
+       "topRight": {
+        "source": "Jan. 2016 -- Dec. 2016",
+        "text": "Jan. 2016 – Dec. 2016"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0039",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0038",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 6 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 6 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0040",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0038",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 6 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 6 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0041",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0038",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 6 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 6 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0042",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0038",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 6 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 6 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0043",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0038",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 6 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 6 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0044",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0038",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 6 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 6 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0045",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 6,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 7",
+        "text": "Software Engineer 7"
+       },
+       "topRight": {
+        "source": "Jan. 2017 -- Dec. 2017",
+        "text": "Jan. 2017 – Dec. 2017"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0046",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0045",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 7 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 7 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0047",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0045",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 7 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 7 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0048",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0045",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 7 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 7 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0049",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0045",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 7 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 7 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0050",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0045",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 7 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 7 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0051",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0045",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 7 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 7 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0052",
+      "sectionId": "sample-long.0002",
+      "entryType": "role",
+      "position": 7,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineer 8",
+        "text": "Software Engineer 8"
+       },
+       "topRight": {
+        "source": "Jan. 2018 -- Dec. 2018",
+        "text": "Jan. 2018 – Dec. 2018"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0053",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0052",
+        "position": 0,
+        "source": "Delivered milestone 1 of the platform rewrite for team 8 ahead of schedule",
+        "text": "Delivered milestone 1 of the platform rewrite for team 8 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0054",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0052",
+        "position": 1,
+        "source": "Delivered milestone 2 of the platform rewrite for team 8 ahead of schedule",
+        "text": "Delivered milestone 2 of the platform rewrite for team 8 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0055",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0052",
+        "position": 2,
+        "source": "Delivered milestone 3 of the platform rewrite for team 8 ahead of schedule",
+        "text": "Delivered milestone 3 of the platform rewrite for team 8 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0056",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0052",
+        "position": 3,
+        "source": "Delivered milestone 4 of the platform rewrite for team 8 ahead of schedule",
+        "text": "Delivered milestone 4 of the platform rewrite for team 8 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0057",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0052",
+        "position": 4,
+        "source": "Delivered milestone 5 of the platform rewrite for team 8 ahead of schedule",
+        "text": "Delivered milestone 5 of the platform rewrite for team 8 ahead of schedule"
+       },
+       {
+        "docId": "sample-long",
+        "itemType": "Bullet",
+        "itemId": "sample-long.0058",
+        "sectionId": "sample-long.0002",
+        "entryId": "sample-long.0052",
+        "position": 5,
+        "source": "Delivered milestone 6 of the platform rewrite for team 8 ahead of schedule",
+        "text": "Delivered milestone 6 of the platform rewrite for team 8 ahead of schedule"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ],
+  "education": [
+   {
+    "docId": "sample-long",
+    "itemType": "Section",
+    "itemId": "sample-long.0059",
+    "category": "education",
+    "position": 2,
+    "heading": {
+     "source": "Education",
+     "text": "Education"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-long",
+      "itemType": "Entry",
+      "itemId": "sample-long.0060",
+      "sectionId": "sample-long.0059",
+      "entryType": "education",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Example State University",
+        "text": "Example State University"
+       },
+       "topRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       },
+       "bottomLeft": {
+        "source": "Bachelor of Science in Computer Science",
+        "text": "Bachelor of Science in Computer Science"
+       },
+       "bottomRight": {
+        "source": "Aug. 2023 -- May 2027",
+        "text": "Aug. 2023 – May 2027"
+       }
+      },
+      "bullets": [],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": []
+}

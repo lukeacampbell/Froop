@@ -71,8 +71,8 @@ run "criterion_3_only_us_east_1" {
 run "trust_is_limited_to_this_repository" {
   command = apply
   assert {
-    condition     = strcontains(aws_iam_role.deploy.assume_role_policy, "repo:lukeacampbell/Froop:environment:froop-dev") && strcontains(aws_iam_role.deploy.assume_role_policy, "repo:lukeacampbell/Froop:ref:refs/heads/main") && !strcontains(aws_iam_role.deploy.assume_role_policy, "pull_request")
-    error_message = "OPS-T11 criterion 5: only main, through the froop-dev environment, can deploy."
+    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:lukeacampbell/Froop:environment:froop-dev"
+    error_message = "OPS-T11 criterion 5: only the froop-dev environment (limited to main) can deploy; no branch or pull request subject."
   }
   assert {
     condition     = strcontains(aws_iam_role.plan.assume_role_policy, "repo:lukeacampbell/Froop:pull_request")
@@ -85,5 +85,16 @@ run "the_boundary_never_grants_iam" {
   assert {
     condition     = strcontains(aws_iam_policy.boundary.policy, "\"iam:*\"") && strcontains(aws_iam_policy.boundary.policy, "Deny") && strcontains(aws_iam_policy.boundary.policy, "bedrock:InvokeModel")
     error_message = "OPS-T11 criterion 6: froop-boundary allows the runtime services and denies IAM."
+  }
+}
+
+run "the_boundary_lets_the_api_read_a_students_email" {
+  command = apply
+  assert {
+    condition = one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "ReadAStudentsEmail"]) == {
+      Sid      = "ReadAStudentsEmail", Effect = "Allow", Action = ["cognito-idp:AdminGetUser"]
+      Resource = "arn:aws:cognito-idp:us-east-1:${var.aws_account_id}:userpool/*"
+    }
+    error_message = "WEB-T05's API role needs cognito-idp:AdminGetUser inside froop-boundary, limited to this account's user pools."
   }
 }

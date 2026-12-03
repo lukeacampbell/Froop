@@ -89,6 +89,9 @@ resource "aws_iam_policy" "boundary" {
       "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream",
       "secretsmanager:GetSecretValue", "cloudwatch:PutMetricData",
     ] },
+    # WEB-T05: the API reads a student's email from Cognito on first sign-in. Pool IDs are random, so any pool in this account.
+    { Sid = "ReadAStudentsEmail", Effect = "Allow", Action = ["cognito-idp:AdminGetUser"],
+    Resource = "arn:aws:cognito-idp:${var.aws_region}:${local.account}:userpool/*" },
     { Sid = "NeverIam", Effect = "Deny", Resource = "*", Action = ["iam:*", "organizations:*", "account:*"] },
   ] })
 }
@@ -103,7 +106,8 @@ resource "aws_iam_role" "deploy" {
     Condition = {
       StringEquals = {
         "${local.oidc_url}:aud" = "sts.amazonaws.com"
-        "${local.oidc_url}:sub" = ["repo:${local.repo}:environment:${var.deploy_environment}", "repo:${local.repo}:ref:refs/heads/main"]
+        # Only the environment's subject: GitHub limits froop-dev to main, so a job outside it can't deploy.
+        "${local.oidc_url}:sub" = "repo:${local.repo}:environment:${var.deploy_environment}"
       }
     }
   }] })

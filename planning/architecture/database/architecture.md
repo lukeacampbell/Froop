@@ -83,20 +83,23 @@ Every way the data is read or written. They come from the RFC (pp.4–5) and the
 | DB-AP06 | List catalog sources | job-discovery-and-matching | GSI1 `CATALOG` (DB-I04) | RFC p.5 |
 | DB-AP07 | Create a match once per user and posting, with a copy of the posting details | job-discovery-and-matching | `USER#{sub}` / `MATCH#{postingKey}`, conditional put | RFC p.5, DB-Q05 |
 | DB-AP08 | List a user's matches, newest first | web-app-and-api | GSI3 `USER#{sub}#MATCHES`, sorted by `createdAt` (DB-Q02, DB-I04) | RFC p.5 |
-| DB-AP09 | Manage a user's private sources and subscriptions | web-app-and-api writes; job-discovery-and-matching reads (DB-I04) | `SOURCE#{id}` / `META`; `USER#{sub}` / `SUB#{sourceId}` | RFC p.5 |
+| DB-AP09 | Manage a user's subscriptions *(private sources removed for Jobicy, WEB-015)* | web-app-and-api writes; job-discovery-and-matching reads (DB-I04) | `USER#{sub}` / `SUB#{sourceId}` | RFC p.5, WEB-015 |
 | DB-AP10 | Find matches waiting for a digest | delivery (the Notifier) | GSI2 `DIGEST#{mode}#{window}`. The Matcher sets the mark (DEL-011, DEL-020). | RFC p.5, DEL-011, DEL-020 |
 | DB-AP11 | Update a match's delivery state, conditionally | delivery | `USER#{sub}` / `MATCH#{postingKey}` | DB-I03 |
 | DB-AP12 | *Superseded by DB-AP17.* Check, and add to, the cost caps: per-user hourly, platform hourly, and platform daily | experience-bank, job-discovery-and-matching | `COST#{hour}`, `COST#{day}`, `USER#{sub}` / `COST#{hour}` (DB-Q07) | RFC p.5, OPS-002, OPS-010 |
 | DB-AP13 | Find a user's matches in the regeneration window: posting still active, not marked applied | job-discovery-and-matching | `USER#{sub}` / `MATCH#…`, filtered on `appliedAt`, then a check that the posting exists | DEL-014 |
 | DB-AP14 | Mark a match as applied, or unmark it | web-app-and-api | `USER#{sub}` / `MATCH#{postingKey}` (DB-Q06) | DEL-014 |
-| DB-AP15 | Enumerate due/enabled sources | dispatcher | Paginated filtered scan, DB-I04 | JDM-003 |
+| DB-AP15 | *Superseded for Jobicy (2026-12-02): no dispatcher; one fixed feed (JDM-014).* Enumerate due/enabled sources | dispatcher | Paginated filtered scan, DB-I04 | JDM-003 |
 | DB-AP16 | Recover due work and expired leases | dispatcher/Matcher | Paginated filtered scan, DB-I04 | JDM-004 |
 | DB-AP17 | Reserve budget once across three counters | parser/Matcher | Transaction + reservation ID, DB-I04 | JDM-006 |
-| DB-AP18 | Persist dispatcher continuation/lease | dispatcher | SYSTEM#JDM / DISPATCH#{passType} | JDM-003 |
-| DB-AP19 | List a user's private sources | web-app-and-api | GSI1 `USER#{sub}#SOURCES` (DB-I04) | RFC p.5, DB-I04 |
-| DB-AP20 | List a board's postings, to reconcile after a complete poll | job-discovery-and-matching | GSI1 `BOARD#{boardToken}#POSTINGS` (DB-I04) | JDM-002, DB-I04 |
+| DB-AP18 | *Superseded by DB-AP25 (2026-12-02).* Persist dispatcher continuation/lease | dispatcher | SYSTEM#JDM / DISPATCH#{passType} | JDM-003 |
+| DB-AP19 | *Superseded for Jobicy (2026-12-02): no private sources (WEB-015).* List a user's private sources | web-app-and-api | GSI1 `USER#{sub}#SOURCES` (DB-I04) | RFC p.5, DB-I04 |
+| DB-AP20 | *Superseded by DB-AP23 (2026-12-02): feed absence isn't closure (JDM-013).* List a board's postings, to reconcile after a complete poll | job-discovery-and-matching | GSI1 `BOARD#{boardToken}#POSTINGS` (DB-I04) | JDM-002, DB-I04 |
 | DB-AP21 | Admit a regeneration request: request key, work item, and the match's active request, in one transaction | web-app-and-api (per match), job-discovery-and-matching (fan-out children) | `USER#{sub}` / `REGENREQ#…`, `WORK#…`, `MATCH#…` (DB-I04 amendment A, Proposed) | JDM-I05, WEB-013 |
 | DB-AP22 | Save and resume an upload regeneration's fan-out position | job-discovery-and-matching | `USER#{sub}` / `WORK#regen-upload:{docId}`, `fanoutCursor` (DB-I04 amendment A, Proposed) | JDM-I05 |
+| DB-AP23 | List a source's recent postings, newest published first, for a new subscriber's first matches | job-discovery-and-matching | GSI1 `SOURCE#{sourceId}#POSTINGS` / `{publishedAt}#{postingKey}`, descending | DB-I04 amendment B revision 2, JDM-I01 amendment A |
+| DB-AP24 | Query, then acknowledge, pending discoveries | job-discovery-and-matching | `SOURCE#{sourceId}` / `begins_with(SK, "PENDING#")`, paginated | DB-I04 amendment B revision 2 |
+| DB-AP25 | Claim, save, and resume the feed's discovery checkpoint | job-discovery-and-matching (scraper) | `SOURCE#{sourceId}` / `DISCOVERY`, fenced conditional updates | DB-I04 amendment B, JDM-014 |
 
 ## Item Types
 

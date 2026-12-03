@@ -133,7 +133,7 @@ resource "aws_apigatewayv2_api" "http" {
   name          = local.api_name
   protocol_type = "HTTP"
 
-  # WEB-010. API Gateway answers the browser's preflight requests itself, before the authorizer.
+  # WEB-010. The preflight route below lets the browser's OPTIONS requests in without a token.
   cors_configuration {
     allow_origins = var.cors_allowed_origins
     allow_methods = ["GET", "PUT", "POST", "DELETE"]
@@ -165,6 +165,16 @@ resource "aws_apigatewayv2_integration" "api" {
 resource "aws_apigatewayv2_route" "health" {
   api_id             = aws_apigatewayv2_api.http.id
   route_key          = "GET /health"
+  target             = "integrations/${aws_apigatewayv2_integration.api.id}"
+  authorization_type = "NONE"
+}
+
+# A browser's CORS preflight carries no token, and `$default` would catch it and
+# refuse it. AWS's guidance for a `$default` route with an authorizer is an
+# `OPTIONS /{proxy+}` route without one, which takes priority over `$default`.
+resource "aws_apigatewayv2_route" "preflight" {
+  api_id             = aws_apigatewayv2_api.http.id
+  route_key          = "OPTIONS /{proxy+}"
   target             = "integrations/${aws_apigatewayv2_integration.api.id}"
   authorization_type = "NONE"
 }

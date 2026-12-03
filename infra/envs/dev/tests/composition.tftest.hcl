@@ -6,6 +6,10 @@ mock_provider "aws" {
   mock_data "aws_region" {
     defaults = { region = "us-east-1", name = "us-east-1" }
   }
+  mock_resource "aws_cloudfront_distribution" {
+    override_during = plan
+    defaults        = { domain_name = "d111111abcdef8.cloudfront.net" }
+  }
 }
 
 variables {
@@ -51,6 +55,30 @@ run "app_on" {
   assert {
     condition     = length(module.app) == 1
     error_message = "The image and the public key turn the app module on, wired to the data and ops modules."
+  }
+}
+
+run "the_deployed_dashboard_can_post_uploads" {
+  command = plan
+  variables {
+    api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    signing_public_key_path = "tests/fixtures/test_public_key.pem"
+  }
+  assert {
+    condition     = module.data.upload_cors_origins == tolist(["http://localhost:5173", "https://d111111abcdef8.cloudfront.net"])
+    error_message = "With the default settings, the uploads bucket allows the deployed dashboard (its CloudFront address) as well as localhost."
+  }
+  assert {
+    condition     = output.dashboard_url == "https://d111111abcdef8.cloudfront.net"
+    error_message = "The upload CORS origin is the same address the dashboard is served from."
+  }
+}
+
+run "without_the_app_uploads_allow_only_the_listed_origins" {
+  command = plan
+  assert {
+    condition     = module.data.upload_cors_origins == tolist(["http://localhost:5173"])
+    error_message = "With no app module, the bucket allows only dashboard_origins."
   }
 }
 

@@ -33,7 +33,9 @@ module "data" {
   table_name                   = var.table_name
   table_deletion_protection    = var.table_deletion_protection
   table_point_in_time_recovery = var.table_point_in_time_recovery
-  upload_cors_origins          = var.dashboard_origins
+  # The deployed dashboard posts uploads too, from the app module's CloudFront address.
+  # Only the bucket's CORS rule reads it, and the distribution doesn't depend on that rule.
+  upload_cors_origins = concat(var.dashboard_origins, local.app_enabled ? [module.app[0].dashboard_url] : [])
 }
 
 module "ops" {

@@ -510,13 +510,13 @@ Consequences:
 - EB-T03 criterion 2 and EB-T04 criterion 1 change. EB-T08 gains a sample with dangerous commands only in its preamble, which must parse.
 
 ### EB-027: How classified leftovers are stored, how the status says why some weren't, and the budget calls the parser makes
-Status: Proposed. Accepted by: Ryan Fusco (2026-12-03, experience-bank owner, recorded in [PR #28](https://github.com/lukeacampbell/Froop/pull/28)), Luke Campbell (2026-12-03, JDM-T05 provider and Matcher owner). Waiting for: Graham Cohick (upload status, EB-I01).
+Status: Accepted. Accepted by: Ryan Fusco (2026-12-03, experience-bank owner, recorded in [PR #28](https://github.com/lukeacampbell/Froop/pull/28)), Luke Campbell (2026-12-03, JDM-T05 provider and Matcher owner), and Graham Cohick (upload status, EB-I01; in-person acceptance reported by Luke Campbell on 2026-12-03).
 Date: 2026-12-03
 Context: EB-024 fixes what Bedrock returns, but not how its answer becomes bank items, what the upload status shows when the budget says no (EB-T06 criterion 4: "the status says so"), or the names of the price and reservation calls in the unbuilt JDM-T05 package.
 Decision:
 - **Stored shape:** a classified leftover becomes an ordinary `Section` with Bedrock's category. Each item with a heading becomes an `Entry` whose only field is `left` (the heading), with its bullets: `entryType` is `education` for Education, `role` for Experience and Leadership, and `project` otherwise. Bullets with no heading are the section's own bullets. Skill lines become `SkillCategory` and `Skill` items. Every stored `source` is an exact slice of the upload, found in order in the section. The Renderer draws a `left`-only entry as a project heading (DEL-001).
 - **Upload status:** a `parsed_with_unclassified` upload may carry `reason`: `classification_deferred` (the budget deferred the call), `blocked_configuration` (no price for the model, or the cap is too small for any call), or `not_classified` (a limit, a Bedrock error, or a reply with nothing usable). `upload_status` returns it, as it does for `failed`. `store_bank` takes it as `unclassified_reason`.
-- **Budget calls** (coded against JDM-I04 and EB-Q14 with a fake until JDM-T05 lands):
+- **Budget calls** (coded against JDM-I04 and EB-Q14 using the shared JDM-T05 package):
   - `estimate_micro_usd(model_id, input_tokens, output_tokens) -> int`, raising when the model has no price;
   - `reserve(sub, attempt_id, upper_bound_micro_usd, now) -> {status, nextAttemptAt?}`. Only `reserved` allows a call; `already_reserved` never does.
   - Attempt IDs are `parser:{uuid4}`, new for every call.
@@ -527,7 +527,7 @@ Consequences:
 - If JDM-T05's names differ, only `services/parser/classify.py` changes.
 - The Matcher sees classified sections like any other; `left`-only entries in Experience have no dates.
 
-**JDM-T05 integration note (Luke Campbell, 2026-12-03):** The shared reservation package exports `PriceUnknown` for the estimator. The parser imports that same exception when it switches from the fake to the shared package and maps unknown pricing to `blocked_configuration`. The real package remains a dependency for completing EB-T06.
+**JDM-T05 integration note (Luke Campbell, 2026-12-03):** The shared reservation package exports `PriceUnknown` for the estimator. The parser imports that same exception and maps unknown pricing to `blocked_configuration`. EB-T06 tests the shared package against the Moto table.
 
 ## Interfaces
 

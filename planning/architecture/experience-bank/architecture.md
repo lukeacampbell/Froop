@@ -506,7 +506,7 @@ Consequences:
 - EB-T03 criterion 2 and EB-T04 criterion 1 change. EB-T08 gains a sample with dangerous commands only in its preamble, which must parse.
 
 ### EB-027: How classified leftovers are stored, how the status says why some weren't, and the budget calls the parser makes
-Status: Proposed (found by Ryan Fusco's agent while building EB-T06, 2026-12-03). Waiting for: Ryan Fusco (experience-bank owner); Luke Campbell (the reservation package, JDM-T05; the Matcher reads classified sections); Graham Cohick (shows the upload status, EB-I01).
+Status: Proposed (found by Ryan Fusco's agent while building EB-T06, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, experience-bank owner). Still waiting for: Luke Campbell (the reservation package, JDM-T05; the Matcher reads classified sections); Graham Cohick (shows the upload status, EB-I01).
 Date: 2026-12-03
 Context: EB-024 fixes what Bedrock returns, but not how its answer becomes bank items, what the upload status shows when the budget says no (EB-T06 criterion 4: "the status says so"), or the names of the price and reservation calls in the unbuilt JDM-T05 package.
 Decision:

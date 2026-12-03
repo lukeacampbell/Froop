@@ -566,6 +566,7 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - *Ryan Fusco's proposed answer (2026-11-24): the reservation package (JDM-T05) holds one price table per model ID (input and output micro-USD per 1,000 tokens, with a version), and offers a helper that turns a model ID and token counts into `upperBoundMicroUsd`. Both callers use it.*
   - **Luke Campbell's answer (2026-12-02):** agree to the versioned table and shared helper in JDM-T05. Key prices by model ID and AWS region; store input/output micro-USD per 1,000 tokens. Compute the sum with integer arithmetic and round upward to whole micro-USD. Reject missing prices/version mismatches before reserving or calling Bedrock. Both parser and Matcher use the same helper so their budget estimates cannot drift. Verify actual prices when selecting the model; no prices are invented here. This resolves the ownership decision, not the unimplemented package dependency.
   - Owner: Luke Campbell
+  - *Resolved (2026-12-02): Ryan Fusco proposed and Luke Campbell agreed.*
   - Blocks: JDM-T05 implementation remains required for EB-T06 criterion 2
 
 ## Requests From Other Areas

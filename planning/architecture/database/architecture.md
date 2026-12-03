@@ -240,14 +240,14 @@ Why the default title filter: empty filters mean no restriction (JDM-005), so a 
 Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
 
 #### DB-I05 amendment A: Default title filter for the Jobicy feed
-Status: Proposed. Proposed by Graham Cohick (2026-12-02), answering JDM-Q08. Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02). Waiting for: Ryan Fusco (shared area).
+Status: Accepted (2026-12-02). Proposed by Graham Cohick (2026-12-02), answering JDM-Q08. Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02). Accepted by: Ryan Fusco (2026-12-02).
 Contract: changes one default in DB-I05. Everything else in DB-I05 is unchanged.
 - **Default `titleIncludes`:** `["intern", "junior", "entry", "new grad", "graduate"]`, in place of `["intern"]`.
 - **Why:** deployed discovery is now one feed of remote engineering jobs (JDM-013, Proposed across areas), which lists few internships. With `intern` alone, a new student would see almost no matches. These terms keep the default aimed at students and still limit how many postings reach the ranking call. Matching is by case-insensitive substring (JDM-009), so `entry` also matches "entry-level", and `intern` still matches "Internal".
 - **Existing students:** unchanged. The default applies only when Settings are first created (WEB-003).
 - **Limits and the other defaults** (delivery mode `daily`, empty `titleExcludes` and `locationIncludes`, 20 terms of up to 60 characters) are unchanged.
 - **Depends on JDM-Q12:** if the group keeps Greenhouse instead of Jobicy, this amendment is withdrawn.
-Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02). Waiting for: Ryan Fusco.
+Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02). Accepted by: Ryan Fusco (2026-12-02): substring matching makes `intern` match "Internal" and `graduate` match "Undergraduate"; on an engineering feed, with terms students can edit, that's acceptable.
 
 **Regeneration amendment (JDM-I05):** drafted below as DB-I04 amendment A (2026-11-23).
 
@@ -393,6 +393,14 @@ its corrective code PR.
   refresh and expiry-before-TTL-deletion; source health and existing fence tests.
   DB-T02 remains broader work; keep its Jobicy builders in libs/froop_keys.
 
+*Ryan Fusco's answer to revision 2 (2026-12-02): accepts it, with the conditions below. It meets his JDM-Q09 conditions 1 to 3 and follow-ups 4, 6, and 8.*
+- *`publishedAt` ordering: accepted. Ordering by first sighting would make an old job imported late look new, and `publishedAt` is never rewritten on replay, so the index key is stable. Conditions:*
+  - *Write the parsing rule down and test it: Jobicy's `pubDate` is read as UTC unless it carries an offset, then normalized to `YYYY-MM-DDTHH:mm:ssZ`.*
+  - *A posting whose `pubDate` can't be parsed doesn't fail its page, because a whole-page failure would repeat every hour until the message reaches the dead-letter queue. Store it with `publishedAt` set from `firstSeenAt`, mark it `publishedAtSource=firstSeen`, and log a warning (no posting content in the log).*
+- *Source META: the worker creates it with a conditional put if it's missing, then only ever updates its health fields (`lastSuccessAt`, `lastErrorCode`). No manual seed step is needed.*
+- *Pending items, retention, daily refresh, eligibility, `posting_expired`, and attribution in the snapshot: accepted as written.*
+- *Waiting for: Graham Cohick (eligibility rule and complete schema).*
+
 **DB-T03 criterion 1: Accepted by Luke Campbell (2026-12-02).** Use Moto for repeatable access-pattern tests without a separate local database process. Real GSI definitions and conditional/transaction behavior must be exercised; this does not claim live AWS validation or mark DB-T03 complete.
 
 ## Requests From Other Areas
@@ -401,6 +409,5 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| DB-I05 amendment A | this file | Ryan: confirm the five-term default; Graham and Luke have recorded agreement. |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
 | JDM-Q09 revision 2 | this file; JDM-015 | Graham and Ryan: confirm the revised source/health, pending-item, publishedAt-index and retention/eligibility contract before the code correction. Their revision 1 reviews are preserved above and at JDM-Q09. |

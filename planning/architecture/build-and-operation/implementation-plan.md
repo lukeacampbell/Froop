@@ -74,6 +74,7 @@ Acceptance criteria:
 5. Public access is blocked on all three buckets.
 6. The table has deletion protection on (OPS-015, once Accepted).
 Status: Planned
+Note (2026-12-03, Proposed for all three owners): WEB-T04 (PR #31, merged) gives the static-site and resumes buckets their bucket policies in `infra/modules/app/cloudfront.tf`, because each policy names the CloudFront distribution that may read the bucket. A bucket has only one policy, so the `data` module must not set a bucket policy on those two buckets. If OPS-T04 needs a statement there (for example, denying requests without TLS), add it to WEB-T04's policies with Graham Cohick rather than writing a second policy. The uploads bucket isn't affected. Criteria 3 to 5 still belong to OPS-T04: the private buckets, the OAC-only access that WEB-T04's policies complete, and Block Public Access.
 
 ### OPS-T05: Images and the deployment contract
 Depends on: OPS-T01, OPS-T02, OPS-003, OPS-004, OPS-011, OPS-I01

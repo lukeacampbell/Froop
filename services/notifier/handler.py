@@ -108,7 +108,7 @@ def _digest_from_env():
     if _signer is None:
         _signer = ResumeLinkSigner(boto3.client("secretsmanager"), os.environ["SIGNING_KEY_SECRET_ARN"],
                                    os.environ["CLOUDFRONT_KEY_PAIR_ID"], os.environ["RESUME_LINK_DOMAIN"], ttl)
-    return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "ses": boto3.client("ses"),
+    return {"table": boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]), "ses": ses_client(),
             "sender": os.environ["SES_SENDER_ADDRESS"], "signer": _signer, "link_days": max(1, ttl // 86400),
             "clock": lambda: datetime.now(timezone.utc)}
 

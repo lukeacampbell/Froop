@@ -90,6 +90,7 @@ Acceptance criteria:
 6. A run repeated for the same send sends nothing twice.
 7. A marked match found in `sending` for more than 15 minutes is marked `failed`, loses its mark, and isn't sent (DEL-018, DEL-022).
 Status: In Progress (2026-12-03, branch `DEL-T06-digest-emails`, stacked on `DEL-T05-instant-emails`). All seven criteria are built in `services/notifier/digest.py`, `signing.py`, and `email_content.py`, and tested in `services/notifier/test_digest.py` (signed links are verified against the test key). Criterion 1's two schedules are defined in `infra/modules/resumes/digest_schedules.json`; DEL-T07 provisions them. Each run serves the window of the schedule's `scheduledTime`. Settings and the link format are Proposed in DEL-026. It's Done when CI runs the tests (OPS-T06).
+Revised 2026-12-03 for Luke Campbell's PR #26 review, Proposed for Ryan Fusco to confirm: a run claims all of one student's matches for an email in one DynamoDB transaction (all or none) instead of one at a time, so two overlapping runs of a window can't each email part of a student's digest. The loser claims nothing and sends nothing for that student. A match the winner didn't see stays `pending` for the next run. A transaction holds at most 100 items, so one email lists at most 100 matches, oldest first, and the rest wait for the next send. No new item type was needed. The digest also uses the single-attempt SES client from DEL-T05.
 
 ## Infrastructure
 

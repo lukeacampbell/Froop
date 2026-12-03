@@ -68,8 +68,7 @@ def process_message(message, *, bank, table, s3, resumes_bucket, notifier, notif
         return done("failed", reason=reason)
 
     key = pdf_key(sub, posting_key, generation)
-    if not _exists(s3, resumes_bucket, key):
-        s3.put_object(Bucket=resumes_bucket, Key=key, Body=pdf, ContentType="application/pdf")
+    _create_once(s3, resumes_bucket, key, pdf)
     new_match = message["reason"] == "new_match"
     if not _update(table, sub, posting_key, generation, request_id, "rendered", pdf_key=key, new_match=new_match):
         return done("dropped_stale")
@@ -131,14 +130,22 @@ def _ranked_ids(message):
     return ids
 
 
-def _exists(s3, bucket, key):
+def _create_once(s3, bucket, key, pdf):
+    """Write the PDF only if no file has that key, in one atomic step (DEL-009).
+
+    A check-then-write let two deliveries of one generation both see no file, and the
+    second overwrote the first (Luke Campbell's PR #24 review). S3's conditional create
+    refuses the second write instead. Returns False when the file already existed,
+    which is a duplicate delivery and fine. While another write of the same key is still
+    in progress, S3 answers ConditionalRequestConflict; that is raised, so SQS retries.
+    """
     try:
-        s3.head_object(Bucket=bucket, Key=key)
-        return True
+        s3.put_object(Bucket=bucket, Key=key, Body=pdf, ContentType="application/pdf", IfNoneMatch="*")
     except s3.exceptions.ClientError as err:
-        if err.response["Error"]["Code"] in ("404", "NoSuchKey", "NotFound"):
+        if err.response["Error"]["Code"] == "PreconditionFailed":
             return False
         raise
+    return True
 
 
 def _update(table, sub, posting_key, generation, request_id, status, *, reason=None, pdf_key=None, new_match=False):

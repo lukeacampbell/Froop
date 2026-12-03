@@ -212,6 +212,67 @@ def test_5_a_render_that_cant_fit_is_marked_failed(env):
     assert (match_of(env)["renderStatus"], match_of(env)["renderReason"]) == ("failed", "does_not_fit")
 
 
+# Two deliveries of one request both start while it's pending (SQS delivers at least once).
+# The first terminal write wins; a later one changes nothing and never notifies (PR #24 review).
+
+def test_5_a_delayed_failure_never_replaces_rendered(env):
+    add_match(env["table"], mode="instant")
+    notifier = Notifier()
+
+    def the_other_delivery_renders_first_then_this_one_fails(bank, msg):
+        assert env["run"](message(), notifier=notifier) == "rendered"
+        raise RuntimeError("compile error")
+
+    assert env["run"](message(), render_fn=the_other_delivery_renders_first_then_this_one_fails) == "dropped_repeat"
+    m = match_of(env)
+    assert (m["renderStatus"], m["pdfKey"], "renderReason" in m) == ("rendered", f"resume/{ALEX}/{KEY}/g1.pdf", False)
+    assert len(notifier.calls) == 1
+
+
+def test_5_a_delayed_render_never_replaces_failed_or_notifies(env):
+    add_match(env["table"], mode="instant")
+    notifier = Notifier()
+
+    def fail(bank, msg):
+        raise RuntimeError("compile error")
+
+    def the_other_delivery_fails_first(bank, msg):
+        assert env["run"](message(), render_fn=fail) == "failed"
+        return b"%PDF late"
+
+    assert env["run"](message(), notifier=notifier, render_fn=the_other_delivery_fails_first) == "dropped_repeat"
+    assert (match_of(env)["renderStatus"], match_of(env)["renderReason"]) == ("failed", "RuntimeError")
+    assert notifier.calls == [] and "notifyStatus" not in match_of(env)
+
+
+def test_5_a_delayed_skip_never_replaces_rendered(env):
+    add_match(env["table"], mode="instant")
+
+    def the_other_delivery_renders_then_the_bank_is_replaced(bank, msg):
+        assert env["run"](message()) == "rendered"
+        return b"%PDF"
+
+    class ReplacedBank(ExperienceBank):
+        def get_bank(self, sub):
+            the_other_delivery_renders_then_the_bank_is_replaced(None, None)
+            return {**super().get_bank(sub), "docId": "newer-doc"}
+
+    outcome = process_message(message(), bank=ReplacedBank(env["table"], None, None), table=env["table"], s3=env["s3"],
+                              resumes_bucket=BUCKET, notifier=Notifier(), notifier_function="f",
+                              render_fn=lambda b, m: b"%PDF", log=env["logs"].append)
+    assert outcome == "dropped_repeat" and match_of(env)["renderStatus"] == "rendered"
+
+
+def test_5_a_regeneration_replaces_the_previous_requests_finished_state(env):
+    add_match(env["table"], generation=1)
+    assert env["run"](message(generation=1, request="req-1")) == "rendered"
+    env["table"].update_item(Key=froop_keys.match(ALEX, KEY), UpdateExpression="SET generation = :g",
+                             ExpressionAttributeValues={":g": 2})  # a regeneration is admitted (DB-I04 amendment A)
+    assert env["run"](message(generation=2, request="req-2", reason="regenerate")) == "rendered"
+    m = match_of(env)
+    assert (m["requestId"], m["pdfKey"]) == ("req-2", f"resume/{ALEX}/{KEY}/g2.pdf")
+
+
 # Criterion 6: the match's own deliveryMode decides; instant new matches invoke the Notifier -----------------------
 
 def test_6_instant_new_match_invokes_the_notifier_after_the_write(env):

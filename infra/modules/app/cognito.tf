@@ -66,8 +66,9 @@ resource "aws_cognito_user_pool_client" "dashboard" {
   allowed_oauth_scopes                 = ["openid", "email"]
   supported_identity_providers         = ["COGNITO"]
 
-  callback_urls = var.callback_urls
-  logout_urls   = var.sign_out_urls
+  # The distribution's own address is always allowed (WEB-T04), plus the variables' URLs.
+  callback_urls = concat(["${local.dashboard_url}/"], var.callback_urls)
+  logout_urls   = concat(["${local.dashboard_url}/"], var.sign_out_urls)
 
   # Sign-in happens through the hosted UI. SRP is the flow it signs in with; the
   # plain-password and admin flows stay closed.

@@ -74,6 +74,7 @@ Acceptance criteria:
 5. Public access is blocked on all three buckets.
 6. The table has deletion protection on (OPS-015, once Accepted).
 Status: Planned
+Note (2026-12-03, Proposed for all three owners): WEB-T04 (PR #31, merged) gives the static-site and resumes buckets their bucket policies in `infra/modules/app/cloudfront.tf`, because each policy names the CloudFront distribution that may read the bucket. A bucket has only one policy, so the `data` module must not set a bucket policy on those two buckets. If OPS-T04 needs a statement there (for example, denying requests without TLS), add it to WEB-T04's policies with Graham Cohick rather than writing a second policy. The uploads bucket isn't affected. Criteria 3 to 5 still belong to OPS-T04: the private buckets, the OAC-only access that WEB-T04's policies complete, and Block Public Access.
 
 ### OPS-T05: Images and the deployment contract
 Depends on: OPS-T01, OPS-T02, OPS-003, OPS-004, OPS-011, OPS-I01
@@ -98,7 +99,7 @@ Acceptance criteria:
 3. Both workflows authenticate through OIDC only. No AWS keys are stored in GitHub.
 4. Pull requests to `main` require `ci.yml` to pass.
 5. Unit tests need no AWS account and no Docker service: AWS calls are faked with `moto` (DB-T03).
-Status: Planned
+Status: In Progress (2026-12-02, branch `OPS-T06-ci-unit-tests`). Done so far: `ci.yml` runs every folder's unit tests on each pull request and on pushes to `main` (part of criterion 1, and criterion 5). Still to do: linting, the Terraform checks and plan with the read-only role (criterion 1), `deploy.yml` (criteria 2 and 3, after OPS-T02 and OPS-T05), and making `ci.yml` a required check (criterion 4, a GitHub setting for Luke Campbell, with OPS-T13).
 
 ## Security, observability, and cost
 

@@ -14,6 +14,8 @@ import boto3
 from . import store
 
 STATUSES = ("none", "awaiting_file", "pending", "parsed", "parsed_with_unclassified", "failed", "expired")
+# EB-T06: why a parsed upload kept unclassified sections (budget deferred, no price or cap, or the call failed).
+UNCLASSIFIED_REASONS = ("classification_deferred", "blocked_configuration", "not_classified")
 DEFAULT_PENDING_TIMEOUT_SECONDS = 600  # EB-021: a setting, default 10 minutes
 UPLOAD_LINK_SECONDS = 15 * 60  # EB-018
 UPLOAD_CONTENT_TYPE = "application/x-tex"  # EB-001, EB-018
@@ -84,7 +86,7 @@ class ExperienceBank:
             return False
         return True
 
-    def store_bank(self, sub, doc_id, items, *, status="parsed", header_missing=False):
+    def store_bank(self, sub, doc_id, items, *, status="parsed", header_missing=False, unclassified_reason=None):
         """Bank a parsed upload: items, then the pointer switch, then cleanup (EB-008, EB-T05).
 
         1. Every item is written under this upload's docId. Nothing reads them yet.
@@ -93,10 +95,15 @@ class ExperienceBank:
            current bank or the current one was issued earlier (EB-021).
         4. The items of every other upload are given a TTL, then deleted.
         Safe to repeat: a retry after a crash picks up where it stopped.
+        `unclassified_reason` (EB-T06) says why sections stayed unclassified:
+        one of UNCLASSIFIED_REASONS, only with `parsed_with_unclassified`.
         Returns True if this upload is now the current bank.
         """
         if status not in ("parsed", "parsed_with_unclassified"):
             raise ValueError(f"Invalid parsed status: {status!r}")
+        if unclassified_reason is not None and (status != "parsed_with_unclassified"
+                                                or unclassified_reason not in UNCLASSIFIED_REASONS):
+            raise ValueError(f"Invalid unclassified reason: {unclassified_reason!r}")
         record = self._record(sub, doc_id)
         if record is None:
             raise ValueError(f"Unknown upload: {doc_id}")
@@ -110,6 +117,9 @@ class ExperienceBank:
             if header_missing:
                 expression += ", headerMissing = :true"
                 values[":true"] = True
+            if unclassified_reason:
+                expression += ", reason = :reason"
+                values[":reason"] = unclassified_reason
             self.table.update_item(
                 Key=store.upload_key(sub, doc_id), UpdateExpression=expression,
                 ConditionExpression="#s = :pending", ExpressionAttributeNames={"#s": "status"},
@@ -204,7 +214,7 @@ class ExperienceBank:
         return {"items": found, "missing": missing}
 
     def upload_status(self, sub, doc_id=None):
-        """One of STATUSES, with `reason` when failed (EB-019, EB-021).
+        """One of STATUSES, with `reason` when failed (EB-019, EB-021) or, when known, parsed_with_unclassified.
 
         Without a docId: the latest-issued upload. With one: that upload, and
         `isCurrentBank`. An unknown upload reports `none`.
@@ -226,6 +236,8 @@ class ExperienceBank:
                 result.update(status="failed", reason="timeout")
             elif record["status"] == "failed":
                 result["reason"] = record.get("reason", "unknown")
+            elif record["status"] == "parsed_with_unclassified" and record.get("reason"):
+                result["reason"] = record["reason"]  # EB-T06: why sections stayed unclassified
             if record.get("headerMissing"):
                 result["headerMissing"] = True
         if doc_id is not None:

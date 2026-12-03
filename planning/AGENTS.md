@@ -26,9 +26,9 @@ For a listed task, the Phase 2 rules in "Phase Guidance" apply to that task alon
 
 | Task | Area (owner) | Why it starts early | Proposed by | Agreed by |
 |---|---|---|---|---|
-| OPS-T01: Set up the repository | build-and-operation (shared) | It creates the folders, version pins, and per-folder guides that every other task needs. It depends only on Accepted decisions (OPS-007, OPS-012). | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell. |
-| WEB-T01: Build the API's request handling | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-001, WEB-005) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell. |
-| WEB-T11: Dashboard shell and sign-in | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-002, WEB-009, WEB-010, WEB-014) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell. |
+| OPS-T01: Set up the repository | build-and-operation (shared) | It creates the folders, version pins, and per-folder guides that every other task needs. It depends only on Accepted decisions (OPS-007, OPS-012). | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Ryan Fusco (2026-12-02). Waiting for: Luke Campbell. |
+| WEB-T01: Build the API's request handling | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-001, WEB-005) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Ryan Fusco (2026-12-02). Waiting for: Luke Campbell. |
+| WEB-T11: Dashboard shell and sign-in | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-002, WEB-009, WEB-010, WEB-014) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Ryan Fusco (2026-12-02). Waiting for: Luke Campbell. |
 
 Phase 1 itself is not finished: every area is still `Draft`, and some decisions and interfaces are still `Proposed`. This list doesn't change that.
 

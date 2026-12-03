@@ -290,7 +290,7 @@ Consequences:
 - OPS-T03, OPS-T04, and OPS-T10 change; OPS-004's retention is amended for `renderer` only.
 
 ### OPS-016: Git workflow: branches, pull requests, reviews, and acceptance
-Status: Proposed. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01; confirmed the amendment 2026-12-02). Waiting for: Luke Campbell.
+Status: Proposed. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01; confirmed the amendment 2026-12-02). Waiting for: Luke Campbell. Added by: Ryan Fusco (2026-12-02): the "Start from the latest" rule; Graham Cohick and Luke Campbell to confirm.
 Date: 2026-11-30, amended 2026-12-02
 Context: Every commit so far went straight to `main`, and no rule says how code or planning changes get reviewed. The rules that exist are scattered: `planning/AGENTS.md` (Phase 2) asks for task IDs in branch names, commit messages, and PR descriptions; OPS-005 asks for required checks on `main`; OPS-T11 criterion 5 asks Luke Campbell to turn on branch protection. The JDM-T12 branch (`feature/JDM-T12-jobicy-discovery`, 2026-11-29) showed what's missing:
 - It edits folders owned by other areas (`libs/froop_keys/`, `infra/envs/dev/`, `.github/workflows/`) and other areas' planning files, with nothing requiring those owners to review it.
@@ -302,6 +302,7 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 **Amendment (2026-12-02).** The first version required a pull request for every change, planning included. In practice, planning edits are small answers and acceptances, each written by the owner it concerns. A PR for each one means waiting on a review for text that only its author can decide. So code goes through PRs, and planning can be committed straight to `main`.
 
 Decision:
+- **Start from the latest, every time.** Before starting any work, including each new agent session, fetch and compare with `origin/main`. Bring in new commits before writing anything, and reread any that touch the task, interface, or files you're about to change. This rule exists because the JDM-T12 branch was built on a stale `main` (see Context).
 - **What counts as code:** anything under `services/`, `libs/`, `web/`, `infra/`, or `.github/`, and any test, Dockerfile, or dependency file wherever it is. Everything else is planning and docs: `planning/`, the root `AGENTS.md` and `CLAUDE.md`, and the root `README.md`.
 - **Code lands only through a pull request.** Nobody pushes code to `main` directly, including the repository owner and agents. A PR may also change planning files, for example to update a task's status.
 - **Planning may be committed straight to `main`:**

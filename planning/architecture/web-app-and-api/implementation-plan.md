@@ -89,7 +89,16 @@ Acceptance criteria:
 3. The distribution has no rule that returns `index.html` for a missing or refused file.
 4. The public half of the signing key is registered with the distribution. The private half is only in Secrets Manager.
 5. The module outputs the distribution's domain and ID, for the callback URLs, the CORS origins, and the publish step.
-Status: Planned
+Status: In Progress (2026-12-03). Written in `infra/modules/app/` (`cloudfront.tf`) on branch `WEB-T04-cloudfront`, stacked on WEB-T03: `terraform validate` is clean and 7 Terraform tests pass against a mocked AWS provider. Not Done: nothing has been applied, so no distribution exists, and no environment calls the module yet.
+Implementation notes (2026-12-03), for Graham Cohick to confirm:
+- **Criterion 2 is configuration only.** `resume/*` requires a URL signed with the key group's key, and the dashboard's files don't. That an unsigned request is really refused, and a signed one really returns the PDF, can only be confirmed against a deployed distribution with the private key in Secrets Manager (OPS-014).
+- **This module sets the bucket policies** of the static-site and resumes buckets, because each policy names the distribution. A bucket can have one policy, so OPS-T04 must not set one on those two buckets. The policy lets CloudFront read `resume/*` only; the Renderer writes through its own role.
+- **The distribution's address is wired in automatically:** it is always a Cognito callback and sign-out URL, a CORS origin of the API, and the API Lambda's `RESUME_BASE_URL`. The variables add to it (localhost in dev). This changes two WEB-T02 tests and two WEB-T03 tests, which now expect the address.
+- **The API Lambda also gets `CLOUDFRONT_KEY_PAIR_ID`,** the ID of the registered public key (OPS-014). It's an output too, for the Notifier.
+- **The public key comes in as a variable,** `signing_public_key_pem`, from the file OPS-014 commits under `infra/`. A value containing "PRIVATE KEY" is refused.
+- **No custom error response** (criterion 3), so a missing file or an expired link is CloudFront's own 403 page.
+- **Resume PDFs aren't cached at the edge,** and the dashboard's files use AWS's standard caching policy, so the publish step's invalidation matters (OPS-012).
+- **No custom domain or certificate:** the distribution uses its `cloudfront.net` address and the cheapest price class.
 
 ## API endpoints
 

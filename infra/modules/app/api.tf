@@ -119,6 +119,9 @@ resource "aws_lambda_function" "api" {
         UPLOADS_BUCKET         = var.uploads_bucket_name
         RESUMES_BUCKET         = var.resumes_bucket_name
         SIGNING_KEY_SECRET_ARN = var.signing_key_secret_arn
+        # WEB-T04, OPS-014: what the API needs to sign a resume link.
+        CLOUDFRONT_KEY_PAIR_ID = aws_cloudfront_public_key.signing.id
+        RESUME_BASE_URL        = local.dashboard_url
       },
       var.match_queue_url == null ? {} : { MATCH_QUEUE_URL = var.match_queue_url },
     )
@@ -135,7 +138,8 @@ resource "aws_apigatewayv2_api" "http" {
 
   # WEB-010. API Gateway answers the browser's preflight requests itself, before the authorizer.
   cors_configuration {
-    allow_origins = var.cors_allowed_origins
+    # The distribution's own address is always allowed (WEB-T04), plus the variable's origins.
+    allow_origins = concat([local.dashboard_url], var.cors_allowed_origins)
     allow_methods = ["GET", "PUT", "POST", "DELETE"]
     allow_headers = ["authorization", "content-type", "idempotency-key"]
     max_age       = 600

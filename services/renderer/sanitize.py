@@ -163,8 +163,15 @@ class _Sanitizer:
 
 
 def _plain_url(url):
-    """A link target with no commands or braces in it."""
-    return "".join(ch for ch in url if ch not in "\\{}%#")
+    """A link target with no commands or braces in it, pointing where the student's did.
+
+    `%` and `#` are kept, escaped as `\\%` and `\\#`: hyperref turns them back into the
+    same characters in the link and in `\\url`'s visible text, even inside another
+    command's argument. Deleting them changed where a link went (Luke Campbell's PR #22
+    review). A student's own `\\#` or `\\%` comes out the same way.
+    """
+    kept = "".join(ch for ch in url if ch not in "\\{}")
+    return kept.replace("%", "\\%").replace("#", "\\#")
 
 
 def sanitize_resume(resume):

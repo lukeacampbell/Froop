@@ -29,7 +29,7 @@ Acceptance criteria:
 2. Terraform's version is pinned to 1.10 or later in `infra/`, and Python's version is pinned for every service.
 3. A README explains how to run the unit tests for one service, for one library, and for all of them.
 4. Every folder in the Code Map of the repository's `AGENTS.md` gets a short `AGENTS.md` naming its area and owner, its tasks, the interfaces it provides and consumes, and a pointer to that area's `planning/architecture/<area>/AGENTS.md`. *(Added 2026-11-23 by Ryan Fusco and Graham Cohick; waiting for Luke Campbell.)*
-Status: Planned
+Status: In Progress (2026-12-02, branch `OPS-T01-repo-setup`). All four criteria are built. It's Done when CI runs its tests (OPS-T06).
 
 ### OPS-T02: Bootstrap each AWS account
 Depends on: OPS-T01, OPS-001, OPS-004, OPS-005, OPS-006

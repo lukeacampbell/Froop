@@ -2,9 +2,10 @@
 
 For each record:
 1. The key must be `uploads/{sub}/{docId}.tex`; anything else is logged and dropped (criterion 2).
-2. `mark_file_arrived` moves the upload to `pending`. An upload already parsed, failed,
-   or expired changes nothing (criterion 5). One still `pending` is a Lambda retry of
-   a run that crashed, so it's parsed again: every write is safe to repeat (EB-T05).
+2. `mark_file_arrived` claims the upload, with the Lambda request ID as owner (EB-T05).
+   An upload already parsed, failed, or expired, or one another run holds a live claim
+   on, changes nothing (criterion 5). An async retry keeps its request ID, so it takes
+   its own claim back at once; a run that fails releases its claim before re-raising.
 3. Read (EB-T03), parse (EB-T04), classify leftovers under the budget (EB-T06), and
    store the bank (EB-T05). A rejected upload is marked `failed` with its reason.
 Any other error is raised, so Lambda retries once and then sends the event to the
@@ -41,7 +42,8 @@ def _emf(name):
         {"Namespace": "Froop/Parser", "Dimensions": [[]], "Metrics": [{"Name": name, "Unit": "Count"}]}]}, name: 1}))
 
 
-def process_upload(bucket, key, *, bank, s3, classify, deadline=Deadline.from_env, log=print, count=_emf):
+def process_upload(bucket, key, *, bank, s3, classify, owner=None, deadline=Deadline.from_env, log=print,
+                   count=_emf):
     """Parse one uploaded file into the student's bank. Returns the outcome."""
     parsed_key = parse_key(key)
     if parsed_key is None:
@@ -55,8 +57,17 @@ def process_upload(bucket, key, *, bank, s3, classify, deadline=Deadline.from_en
             count(metric)
         return outcome
 
-    if not bank.mark_file_arrived(sub, doc_id) and bank.upload_status(sub, doc_id)["status"] != "pending":
-        return done("already_processed")
+    claim = bank.mark_file_arrived(sub, doc_id, owner=owner)
+    if not claim:
+        return done("not_claimed")
+    try:
+        return _parse(bucket, key, sub, doc_id, claim, bank, s3, classify, deadline, done)
+    except Exception:
+        bank.release_claim(sub, doc_id, claim)  # so the retry can parse at once (EB-025)
+        raise
+
+
+def _parse(bucket, key, sub, doc_id, claim, bank, s3, classify, deadline, done):
 
     # Read one byte past the limit, so an oversized file is rejected without loading it all.
     body = s3.get_object(Bucket=bucket, Key=unquote_plus(key), Range=f"bytes=0-{MAX_UPLOAD_BYTES}")["Body"].read()
@@ -71,7 +82,7 @@ def process_upload(bucket, key, *, bank, s3, classify, deadline=Deadline.from_en
     resume = outcome.resume
     status = "parsed_with_unclassified" if resume.leftovers else "parsed"
     bank.store_bank(sub, doc_id, to_bank_items(resume, doc_id), status=status, header_missing=resume.header_missing,
-                    unclassified_reason=outcome.unclassified_reason if resume.leftovers else None)
+                    unclassified_reason=outcome.unclassified_reason if resume.leftovers else None, claim=claim)
     if resume.leftovers:
         return done(status, "UploadsUnclassified", reason=outcome.unclassified_reason)
     return done(status, "UploadsParsed")
@@ -80,7 +91,9 @@ def process_upload(bucket, key, *, bank, s3, classify, deadline=Deadline.from_en
 def lambda_handler(event, context):
     """S3 invokes this asynchronously. An error fails the whole event, so Lambda retries it once."""
     dependencies = _from_env()
-    return [process_upload(record["s3"]["bucket"]["name"], record["s3"]["object"]["key"], **dependencies)
+    owner = getattr(context, "aws_request_id", None)
+    return [process_upload(record["s3"]["bucket"]["name"], record["s3"]["object"]["key"], owner=owner,
+                           **dependencies)
             for record in event.get("Records", [])]
 
 

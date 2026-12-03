@@ -58,6 +58,10 @@ run "parser_function" {
     condition     = aws_lambda_function.parser.environment[0].variables.BEDROCK_MODEL_PARSER_LEFTOVERS == var.bedrock_model_parser_leftovers
     error_message = "The model comes from configuration (OPS-006)."
   }
+  assert {
+    condition     = aws_lambda_function.parser.environment[0].variables.UPLOAD_CLAIM_SECONDS == tostring(aws_lambda_function.parser.timeout)
+    error_message = "A parse claim lasts exactly one run, so a timed-out run's claim expires when it does (EB-T05)."
+  }
 }
 
 run "trigger" {

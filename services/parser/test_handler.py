@@ -39,9 +39,9 @@ def env():
             s3.put_object(Bucket=BUCKET, Key=key, Body=sample_files.read(name))
             return key
 
-        def run(key, classify_fn=classify):
-            return process_upload(BUCKET, key, bank=bank, s3=s3, classify=classify_fn, log=logs.append,
-                                  count=metrics.append)
+        def run(key, classify_fn=classify, owner="req-1"):
+            return process_upload(BUCKET, key, bank=bank, s3=s3, classify=classify_fn, owner=owner,
+                                  log=logs.append, count=metrics.append)
         yield {"bank": bank, "table": table, "s3": s3, "upload": upload, "run": run, "logs": logs,
                "metrics": metrics, "classified": classified}
 
@@ -108,14 +108,15 @@ def test_5_a_retried_event_after_processing_changes_nothing(env, name):
     key = env["upload"](name)
     first = env["run"](key)
     before = env["table"].scan()["Items"]
-    assert env["run"](key) == "already_processed"
+    assert env["run"](key) == "not_claimed"
+    assert env["run"](key, owner="req-2") == "not_claimed"
     assert env["table"].scan()["Items"] == before and first in ("parsed", "failed")
 
 
 def test_5_an_expired_upload_is_not_parsed(env):
     key = env["upload"]("clean")
     env["bank"].clock = lambda: NOW + 10_000  # the link expired before the file arrived
-    assert env["run"](key) == "already_processed" and env["classified"] == []
+    assert env["run"](key) == "not_claimed" and env["classified"] == []
 
 
 def test_5_a_lambda_retry_after_a_crash_finishes_the_upload(env):
@@ -127,7 +128,19 @@ def test_5_a_lambda_retry_after_a_crash_finishes_the_upload(env):
     with pytest.raises(RuntimeError):
         env["run"](key, classify_fn=crash)
     assert env["bank"].upload_status(ALEX, "doc1")["status"] == "pending"
-    assert env["run"](key) == "parsed"  # the one retry (EB-025) completes it
+    assert env["run"](key, owner="req-2") == "parsed"  # the claim was released, so the retry (EB-025) completes it
+
+
+def test_5_a_duplicate_event_while_another_run_holds_the_claim_does_nothing(env):
+    key = env["upload"]("clean")
+    claim = env["bank"].mark_file_arrived(ALEX, "doc1", owner="req-1")  # a run that's still going
+    assert claim and env["run"](key, owner="req-2") == "not_claimed" and env["classified"] == []
+
+
+def test_5_an_async_retry_with_the_same_request_id_takes_its_claim_back(env):
+    key = env["upload"]("clean")
+    env["bank"].mark_file_arrived(ALEX, "doc1", owner="req-1")  # killed by the timeout: no release
+    assert env["run"](key, owner="req-1") == "parsed"
 
 
 # The Lambda entry point, and no Bedrock call without the reservation package -------------------------------------------
@@ -137,7 +150,9 @@ def test_lambda_handler_reads_s3_records(env, monkeypatch):
     monkeypatch.setattr(handler, "_from_env", lambda: {"bank": env["bank"], "s3": env["s3"],
                                                        "classify": lambda r, s: Outcome(r)})
     event = {"Records": [{"eventSource": "aws:s3", "s3": {"bucket": {"name": BUCKET}, "object": {"key": key}}}]}
-    assert lambda_handler(event, None) == ["parsed"]
+    context = type("Context", (), {"aws_request_id": "req-9"})()
+    assert lambda_handler(event, context) == ["parsed"]
+    assert env["bank"].upload_status(ALEX, "doc1")["status"] == "parsed"
 
 
 def test_until_jdm_t05_lands_nothing_reaches_bedrock(env):

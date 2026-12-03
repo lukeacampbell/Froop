@@ -110,6 +110,7 @@ resource "aws_lambda_function" "parser" {
       BEDROCK_MODEL_PARSER_LEFTOVERS = var.bedrock_model_parser_leftovers
       PARSER_TIME_LIMIT_SECONDS      = tostring(var.parser.time_limit_seconds)
       UPLOAD_PENDING_TIMEOUT_SECONDS = tostring(var.parser.pending_timeout_seconds)
+      UPLOAD_CLAIM_SECONDS           = tostring(var.parser.timeout_seconds) # a claim lasts one run (EB-T05)
       PARSER_MAX_LEFTOVER_SECTIONS   = tostring(var.parser.max_leftover_sections)
       PARSER_MAX_SECTION_CHARS       = tostring(var.parser.max_section_chars)
       PARSER_MAX_OUTPUT_TOKENS       = tostring(var.parser.max_output_tokens)

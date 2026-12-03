@@ -98,7 +98,7 @@ Acceptance criteria:
 3. Both workflows authenticate through OIDC only. No AWS keys are stored in GitHub.
 4. Pull requests to `main` require `ci.yml` to pass.
 5. Unit tests need no AWS account and no Docker service: AWS calls are faked with `moto` (DB-T03).
-Status: Planned
+Status: In Progress (2026-12-02, branch `OPS-T06-ci-unit-tests`). Done so far: `ci.yml` runs every folder's unit tests on each pull request and on pushes to `main` (part of criterion 1, and criterion 5). Still to do: linting, the Terraform checks and plan with the read-only role (criterion 1), `deploy.yml` (criteria 2 and 3, after OPS-T02 and OPS-T05), and making `ci.yml` a required check (criterion 4, a GitHub setting for Luke Campbell, with OPS-T13).
 
 ## Security, observability, and cost
 

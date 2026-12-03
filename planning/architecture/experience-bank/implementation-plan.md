@@ -18,7 +18,6 @@ This plan builds the design in `architecture.md`: decisions EB-001 to EB-026 (Ac
 |---|---|
 | JDM-T05 (the reservation package, built by `job-discovery-and-matching`) | T06 |
 | EB-Q14 (where model prices live; Luke Campbell) | T06 criterion 2 |
-| EB-023 amendment A (a `%` in a link address isn't a comment; Ryan Fusco) | T09 |
 
 ## Parsing core
 
@@ -139,4 +138,4 @@ Acceptance criteria:
 2. A `%` anywhere else still starts a comment: in an `\href` label, after a link on the same line, and before a link (which comments the link out).
 3. `source` doesn't change, only `text`. Every EB-T08 sample still matches its expected output, and one new sample has a raw `%` in a link address.
 4. One helper in `libs/experience_bank` decides which `%` starts a comment, for both this rule and the Renderer's sanitizer, replacing the copy in `services/renderer/sanitize.py`, so the two can't drift apart.
-Status: Blocked (EB-023 amendment A is Proposed; Ryan Fusco accepts it)
+Status: Planned (EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03)

@@ -1,0 +1,41 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineering Intern",
+            "topRight": "May 2025 – Aug. 2025",
+            "bottomLeft": "Sample Labs",
+            "bottomRight": "Remote"
+          },
+          "bullets": [
+            "Shipped the beta release two weeks early",
+            "Wrote the onboarding guide and posted it at https://example.com/docs",
+            "Tuned SQL queries and indexes with EXPLAIN in Postgres",
+            "Cut costs by 20%",
+            "Handled $5K budgets for R&D, tagged #infra and file_names",
+            "Ran 2023–2024 trials with a 3—5 person team called \"Kite\" on Alex's plan",
+            "Kept latency ~50 ms | uptime 99.9% · zero pages • on call",
+            "Ran builds nightly",
+            "Built tools in and Rust 2021",
+            "Grouped nested text with extra spaces"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "One bullet per EB-023 rule, in order: comments; links; formatting; layout; escapes; punctuation; math symbols and |; other math commands; unknown macros (EB-022); leftover braces and whitespace. The header covers structure, \\\\, \\underline, \\Huge, and \\scshape."
+}

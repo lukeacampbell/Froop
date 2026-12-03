@@ -55,10 +55,10 @@ def test_2_get_bank_groups_by_category_with_header_and_skills(env):
     seed_bank(table, ALEX, "doc1")
     result = bank.get_bank(ALEX)
     assert result["docId"] == "doc1" and result["status"] == "parsed"
-    assert result["header"]["text"] == "Alex Example alex@example.edu"
+    assert result["header"]["text"] == "Alex Example alex@example.com"
     assert list(result["sections"]) == ["education", "experience", "projects", "technical_skills"]
     role = result["sections"]["experience"][0]["entries"][0]
-    assert role["fields"]["title"]["text"] == "Software Intern"
+    assert role["fields"]["topLeft"]["text"] == "Software Intern"
     assert [b["text"] for b in role["bullets"]] == ["Cut report time by 40% with Python", "Wrote tests for R&D tools"]
     assert role["subEntries"][0]["bullets"][0]["text"] == "Mentored two new interns"
     skills = result["sections"]["technical_skills"][0]["skillCategories"][0]

@@ -1,0 +1,51 @@
+{
+  "outcome": "leftovers",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineering Intern",
+            "topRight": "May 2025 – Aug. 2025",
+            "bottomLeft": "Sample Labs",
+            "bottomRight": "Remote"
+          },
+          "bullets": [
+            "Cut report generation time by 40% by caching SQL queries",
+            "Wrote unit tests for the R&D data pipeline in Python"
+          ],
+          "subEntries": []
+        },
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Teaching Assistant",
+            "topRight": "Jan. 2024 – Present",
+            "bottomLeft": "Example State University",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Held weekly office hours for 120 students in data structures"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [
+    {
+      "heading": "Hackathons",
+      "reason": "unknown_heading"
+    }
+  ],
+  "note": "The unknown heading goes to the leftover path (EB-T06)."
+}

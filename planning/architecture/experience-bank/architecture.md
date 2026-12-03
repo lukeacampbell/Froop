@@ -549,6 +549,7 @@ Function names may change before acceptance. What a function returns may change 
 - **`get_bank`** returns `{docId, status, header, sections: {category: [section]}, unclassified: [...]}`. The exact shape is in `libs/experience_bank/contracts/get_bank.example.json`, and a test keeps that file equal to the real output.
 - **`get_items`** returns `{items: {id: item}, missing: [ids]}`.
 - **Item IDs** are `{docId}.{n}`, so an ID names its upload.
+- **Entry fields** are named by their place in Jake's layout (`topLeft`, `topRight`, `bottomLeft`, `bottomRight`, or `left`, `right`), because the same argument means different things in different sections. See `libs/experience_bank/samples/README.md` (EB-T08).
 - **Tests in other areas** seed a real bank in `moto` with `experience_bank.testing.seed_bank`, instead of running the parser.
 - **Storage, internal to this area:** under `USER#{sub}`, the pointer is `DOC#CURRENT`, each upload record is `DOC#UPLOAD#{docId}`, and each item is `DOC#ITEM#{itemId}`.
 Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Luke Campbell (2026-11-18, consumer: job-discovery-and-matching; JDM-008). Ryan Fusco (2026-11-19, provider). The base contract is Accepted. **Extension (EB-019):** `create_upload`, `upload_status(sub, docId)`, and the fixed status list. Accepted by Graham Cohick (2026-11-19, consumer: web-app-and-api), Luke Campbell (2026-11-21, consumer: job-discovery-and-matching), and Ryan Fusco (2026-11-23, provider, and consumer for delivery).
@@ -570,6 +571,10 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - *Resolved (2026-11-23): both parts are answered, and EB-I01 is Accepted.*
   - Owner: Graham Cohick (API), group (shared sections)
   - Blocks: nothing
+- **EB-Q15: Do escaped braces survive EB-023 rule 9?** Rule 5 turns `\{` and `\}` into `{` and `}`, then rule 9 removes "braces left over". So `\{x\}` could end as `{x}` or `x`. `\textbackslash{}` has the same problem with its empty group. Found while writing the EB-T08 samples (2026-12-02).
+  - *Proposed answer (Ryan Fusco, 2026-12-02): rule 9 removes only grouping braces that were in the source. Braces produced by rule 5 stay, so `\{x\}` becomes `{x}`, and `\textbackslash{}` becomes `\`. This keeps EB-023's promise that no character the student wrote is removed.*
+  - Owner: Ryan Fusco
+  - Blocks: EB-T04 criterion 9 for these three escapes, and an EB-T08 sample for them
 - **EB-Q14: Where do Bedrock model prices live?** EB-024 turns the parser's worst-case tokens into micro-USD for `reserve(...)` (JDM-I04), so it needs a price per input and output token. The Matcher's configuration mentions a "pricing version", but no price settings exist.
   - *Ryan Fusco's proposed answer (2026-11-24): the reservation package (JDM-T05) holds one price table per model ID (input and output micro-USD per 1,000 tokens, with a version), and offers a helper that turns a model ID and token counts into `upperBoundMicroUsd`. Both callers use it.*
   - **Luke Campbell's answer (2026-12-02):** agree to the versioned table and shared helper in JDM-T05. Key prices by model ID and AWS region; store input/output micro-USD per 1,000 tokens. Compute the sum with integer arithmetic and round upward to whole micro-USD. Reject missing prices/version mismatches before reserving or calling Bedrock. Both parser and Matcher use the same helper so their budget estimates cannot drift. Verify actual prices when selecting the model; no prices are invented here. This resolves the ownership decision, not the unimplemented package dependency.

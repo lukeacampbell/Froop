@@ -1,0 +1,30 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+  },
+  "sections": [
+    {
+      "heading": "Education",
+      "category": "education",
+      "entries": [
+        {
+          "entryType": "education",
+          "fields": {
+            "topLeft": "Example State University",
+            "topRight": "Springfield, ST",
+            "bottomLeft": "Bachelor of Science in Computer Science",
+            "bottomRight": "Aug. 2023 – May 2027"
+          },
+          "bullets": [],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "Unmodified Jake's Resume preamble, including \\input{glyphtounicode}, which must be ignored (EB-026)."
+}

@@ -3,6 +3,20 @@
 This file governs how AI agents read, update, and act on the `/planning` directory.
 `/planning` is the source of truth for **what** Froop is building, **why**, and **how we know it works**. Code is the source of truth for **how** it currently works. When the two disagree, stop and fix the disagreement. Do not quietly pick one.
 
+## Recorded early-start decisions (2026-12-02)
+
+Luke Campbell agrees to PR #5's limited OPS-T01, WEB-T01 and WEB-T11 early starts.
+Reason: repository setup and API/dashboard foundations can progress while shared
+Jobicy contracts are reviewed. OPS-T01 must preserve existing implemented files;
+WEB tasks still wait for their dependencies and agreed interfaces. This records
+Luke's agreement only: the three-task exception remains Proposed until all three
+owners record agreement next to the phase table. The current phase is unchanged.
+
+SYS-Q06 already records Ryan and Graham's agreement to a throwaway local TeX test
+outside the repository; Luke agrees on 2026-12-02. Its scope is local compilation
+and measurement only, with results recorded in delivery planning. No deployment
+or repository application code is authorized by that experiment.
+
 ## Project Phases
 
 Agents must know which phase the project is in, because the allowed actions differ. Each block of work has its own planning phase, and that plan is approved before the work starts.
@@ -26,9 +40,9 @@ For a listed task, the Phase 2 rules in "Phase Guidance" apply to that task alon
 
 | Task | Area (owner) | Why it starts early | Proposed by | Agreed by |
 |---|---|---|---|---|
-| OPS-T01: Set up the repository | build-and-operation (shared) | It creates the folders, version pins, and per-folder guides that every other task needs. It depends only on Accepted decisions (OPS-007, OPS-012). | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Ryan Fusco (2026-12-02). Waiting for: Luke Campbell. |
-| WEB-T01: Build the API's request handling | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-001, WEB-005) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Ryan Fusco (2026-12-02). Waiting for: Luke Campbell. |
-| WEB-T11: Dashboard shell and sign-in | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-002, WEB-009, WEB-010, WEB-014) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Ryan Fusco (2026-12-02). Waiting for: Luke Campbell. |
+| OPS-T01: Set up the repository | build-and-operation (shared) | It creates the folders, version pins, and per-folder guides that every other task needs. It depends only on Accepted decisions (OPS-007, OPS-012). | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Luke Campbell (2026-12-02), Ryan Fusco (2026-12-02). |
+| WEB-T01: Build the API's request handling | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-001, WEB-005) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Luke Campbell (2026-12-02), Ryan Fusco (2026-12-02). |
+| WEB-T11: Dashboard shell and sign-in | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-002, WEB-009, WEB-010, WEB-014) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) | Graham Cohick (2026-12-02), Luke Campbell (2026-12-02), Ryan Fusco (2026-12-02). |
 
 Phase 1 itself is not finished: every area is still `Draft`, and some decisions and interfaces are still `Proposed`. This list doesn't change that.
 

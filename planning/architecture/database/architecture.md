@@ -240,14 +240,14 @@ Why the default title filter: empty filters mean no restriction (JDM-005), so a 
 Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
 
 #### DB-I05 amendment A: Default title filter for the Jobicy feed
-Status: Proposed. Proposed by Graham Cohick (2026-12-02), answering JDM-Q08. Accepted by: Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell (shared area).
+Status: Accepted (2026-12-02). Proposed by Graham Cohick (2026-12-02), answering JDM-Q08. Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02). Accepted by: Ryan Fusco (2026-12-02).
 Contract: changes one default in DB-I05. Everything else in DB-I05 is unchanged.
 - **Default `titleIncludes`:** `["intern", "junior", "entry", "new grad", "graduate"]`, in place of `["intern"]`.
 - **Why:** deployed discovery is now one feed of remote engineering jobs (JDM-013, Proposed across areas), which lists few internships. With `intern` alone, a new student would see almost no matches. These terms keep the default aimed at students and still limit how many postings reach the ranking call. Matching is by case-insensitive substring (JDM-009), so `entry` also matches "entry-level", and `intern` still matches "Internal".
 - **Existing students:** unchanged. The default applies only when Settings are first created (WEB-003).
 - **Limits and the other defaults** (delivery mode `daily`, empty `titleExcludes` and `locationIncludes`, 20 terms of up to 60 characters) are unchanged.
 - **Depends on JDM-Q12:** if the group keeps Greenhouse instead of Jobicy, this amendment is withdrawn.
-Accepted by: Graham Cohick (2026-12-02). Waiting for: Ryan Fusco, Luke Campbell.
+Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02). Accepted by: Ryan Fusco (2026-12-02): substring matching makes `intern` match "Internal" and `graduate` match "Undergraduate"; on an engineering feed, with terms students can edit, that's acceptable.
 
 **Regeneration amendment (JDM-I05):** drafted below as DB-I04 amendment A (2026-11-23).
 
@@ -330,13 +330,84 @@ Implementation: libs/froop_keys, services/scraper/dynamo_discovery.py.
 
 Review by Graham Cohick (2026-12-02): not accepted yet. Three gaps: no Source META record for the feed, no index for querying recent postings, and no `expiresAt` or `active` on postings. The detail is in his reply under JDM-Q09 in `job-discovery-and-matching/architecture.md`, next to Ryan Fusco's answer, whose conditions cover the same gaps. Waiting for: Luke Campbell to amend.
 
+Luke response (2026-12-02): the proposed revision below addresses these gaps; final shared acceptance and implementation remain pending.
+
+Revision 1 above is historical implementation context; the proposed revision below supersedes its pending-index layout only after shared acceptance.
+
+### DB-I04 amendment B: Jobicy discovery, revision 2 (2026-12-02)
+Status: Proposed. Accepted by Luke Campbell (2026-12-02). Ryan's recorded Q09
+conditions inform this revision; Ryan must confirm publishedAt ordering, and
+Graham must confirm provider-aware eligibility and the complete schema. No other
+owner's final acceptance is claimed. Revision 1 is preserved above.
+Implementation warning: the merged worker still uses revision 1 pending-index
+markers and has no posting TTL/Source seed; this contract must be agreed before
+its corrective code PR.
+
+- **Access patterns:** list the fixed catalog source; read its health; query all
+  recent source postings; query/acknowledge pending discoveries; claim/resume the
+  fixed feed. Reuse the existing table/GSI1; no new table/index.
+- **Source:** PK=SOURCE#jobicy.engineering, SK=META, itemType=Source, provider=jobicy,
+  visibility=catalog, displayName="Jobicy engineering", enabled=true;
+  GSI1PK=CATALOG, GSI1SK=SOURCE#jobicy.engineering. Seed conditionally and never
+  overwrite configuration during polls. The worker copies lastSuccessAt on a
+  completed traversal and a bounded lastErrorCode on failure; clear the error on
+  success. The API reads META only for source health, not private cursor/lease data.
+- **Checkpoint:** retain SOURCE#jobicy.engineering / DISCOVERY and existing cursor,
+  baseline, time bucket and fencing fields. Source health updates and the relevant
+  completion checkpoint must be transactionally consistent. Preserve the quiet
+  global baseline and cursor-expiry restart without erasing posting identities.
+- **Posting:** POSTING#jobicy.{id} / META, itemType=Posting, provider=jobicy,
+  sourceId, string jobPostId, title, company, plain-text location/description,
+  HTTPS applyUrl, attribution, publishedAt, firstSeenAt, lastSeenAt, expiresAt,
+  availability=advertised. publishedAt is canonical UTC YYYY-MM-DDTHH:mm:ssZ;
+  firstSeenAt/lastSeenAt/expiresAt are integer epoch seconds (explicitly different
+  from ISO Profile/Settings timestamps). Preserve firstSeenAt and publishedAt on
+  replay; do not silently truncate content.
+- **Recent postings:** GSI1PK=SOURCE#jobicy.engineering#POSTINGS,
+  GSI1SK={publishedAt}#{postingKey} on EVERY posting, including the baseline.
+  Query descending with a seven-day publication cutoff, paginate, confirm base
+  eligibility and apply user filters before stopping at 25 matches. firstSeenAt
+  records ingestion time, not publication/newest ordering.
+- **Pending item:** SOURCE#jobicy.engineering / PENDING#{postingKey},
+  itemType=PendingDiscovery, postingKey, createdAt (epoch), no TTL. Create this
+  item in the SAME fenced transaction as each first-seen post after baseline;
+  never create it for baseline posts or recreate it on replay. Query the source
+  partition with begins_with(SK,"PENDING#"); paginate. This replaces revision 1's
+  sparse pending GSI1 marker. Recompute transaction chunk bounds for paired items.
+- **Retention:** expiresAt=lastSeenAt+30 days on initial insertion and refresh.
+  Refresh recorded lastSeenAt/expiry at most once per UTC day per posting to reduce
+  hourly writes; it denotes last persisted sighting, not every network observation.
+  DynamoDB TTL is eventual: readers enforce expiresAt even while the row remains.
+- **Eligibility:** matching requires unexpired advertised data plus either pending
+  work or the subscriber's publication window. Do not require/infer active for
+  Jobicy. Feed absence does not close a job; eligibility is not verified employer
+  availability. A future status reconciliation can explicitly mark closed jobs.
+- **Acknowledgement:** create all durable per-user work before deleting a pending
+  item. If its Posting expired/disappeared, record a terminal posting_expired result
+  and acknowledge without ranking/email; never recreate the Posting from pending
+  state. Matches retain immutable snapshots independent of source-row TTL.
+- **Snapshot:** include attribution and applyUrl for delivery; preserve all existing
+  DB-Q05 limits, requestId/generation and no rewritten resume text.
+- **Tests before merge:** real GSI1 in Moto; baseline/recent-window ordering; paired
+  posting/pending transaction rollback and retry; pending pagination/ack; daily
+  refresh and expiry-before-TTL-deletion; source health and existing fence tests.
+  DB-T02 remains broader work; keep its Jobicy builders in libs/froop_keys.
+
+*Ryan Fusco's answer to revision 2 (2026-12-02): accepts it, with the conditions below. It meets his JDM-Q09 conditions 1 to 3 and follow-ups 4, 6, and 8.*
+- *`publishedAt` ordering: accepted. Ordering by first sighting would make an old job imported late look new, and `publishedAt` is never rewritten on replay, so the index key is stable. Conditions:*
+  - *Write the parsing rule down and test it: Jobicy's `pubDate` is read as UTC unless it carries an offset, then normalized to `YYYY-MM-DDTHH:mm:ssZ`.*
+  - *A posting whose `pubDate` can't be parsed doesn't fail its page, because a whole-page failure would repeat every hour until the message reaches the dead-letter queue. Store it with `publishedAt` set from `firstSeenAt`, mark it `publishedAtSource=firstSeen`, and log a warning (no posting content in the log).*
+- *Source META: the worker creates it with a conditional put if it's missing, then only ever updates its health fields (`lastSuccessAt`, `lastErrorCode`). No manual seed step is needed.*
+- *Pending items, retention, daily refresh, eligibility, `posting_expired`, and attribution in the snapshot: accepted as written.*
+- *Waiting for: Graham Cohick (eligibility rule and complete schema).*
+
+**DB-T03 criterion 1: Accepted by Luke Campbell (2026-12-02).** Use Moto for repeatable access-pattern tests without a separate local database process. Real GSI definitions and conditional/transaction behavior must be exercised; this does not claim live AWS validation or mark DB-T03 complete.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| DB-I05 amendment A | this file | Ryan Fusco and Luke Campbell: accept or challenge the new default title filter (Graham Cohick has accepted). |
-| DB-T03 criterion 1 | `implementation-plan.md` | Luke Campbell: accept testing access patterns with `moto` instead of DynamoDB Local (2026-11-23). |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
-| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | Luke Campbell: make conditions 1 to 3 at JDM-Q09 (Ryan Fusco accepts with those conditions; Graham Cohick reviewed on 2026-12-02 and hasn't accepted yet). |
+| JDM-Q09 revision 2 | this file; JDM-015 | Graham and Ryan: confirm the revised source/health, pending-item, publishedAt-index and retention/eligibility contract before the code correction. Their revision 1 reviews are preserved above and at JDM-Q09. |

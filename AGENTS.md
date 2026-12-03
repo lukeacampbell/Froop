@@ -25,6 +25,7 @@ Order of authority: Accepted decisions > approved plans > Architecture Review > 
 The current phase is marked **(current)** in the table in `planning/AGENTS.md`. Only a human changes it.
 
 - **In Phase 1 (Architecture Planning),** no application code, test code, project scaffolding, or dependencies are added. The folders in the Code Map don't exist yet. OPS-T01 creates them in Phase 2.
+- **Early starts:** a task listed under "Early Starts" in `planning/AGENTS.md` may be implemented before Phase 2, under the Phase 2 rules, for that task alone. Tasks are added there only by a pull request every owner approves.
 - **In Phase 2 (Implementation),** code is written only for tasks in an `implementation-plan.md`, and only once the task's status is `Planned` and the group has confirmed the move to Phase 2.
 
 **Scoped implementation exception:** Luke authorized JDM-T01 (2026-11-23),

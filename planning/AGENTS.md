@@ -18,6 +18,20 @@ Agents must know which phase the project is in, because the allowed actions diff
 
 When the current phase changes, mark the new phase **(current)** in the table and the previous phase **(done)**. Only a human may change the project phase.
 
+### Early Starts
+
+Tasks that may be implemented while the project is still in an earlier phase. A task is added here only by a pull request that every owner approves (OPS-016), and those approvals are the record that the group agreed.
+
+For a listed task, the Phase 2 rules in "Phase Guidance" apply to that task alone: build exactly its acceptance criteria, write a unit test for each one, and update its status. Everything else stays under the current phase's rules. A listed task still can't build on anything marked `Proposed`.
+
+| Task | Area (owner) | Why it starts early | Proposed by |
+|---|---|---|---|
+| OPS-T01: Set up the repository | build-and-operation (shared) | It creates the folders, version pins, and per-folder guides that every other task needs. It depends only on Accepted decisions (OPS-007, OPS-012). | Graham Cohick (2026-12-02) |
+| WEB-T01: Build the API's request handling | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-001, WEB-005) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) |
+| WEB-T11: Dashboard shell and sign-in | web-app-and-api (Graham Cohick) | It depends only on Accepted decisions (WEB-002, WEB-009, WEB-010, WEB-014) and touches no other area's contract. It needs OPS-T01's folders first. | Graham Cohick (2026-12-02) |
+
+Phase 1 itself is not finished: every area is still `Draft`, and some decisions and interfaces are still `Proposed`. This list doesn't change that.
+
 ### Moving Between Phases
 
 - A phase ends when its exit criteria (see "Phase Guidance") are met **and** a human confirms it.

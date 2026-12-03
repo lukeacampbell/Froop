@@ -6,6 +6,6 @@ COPY libs/froop_budget/__init__.py ${LAMBDA_TASK_ROOT}/froop_budget/__init__.py
 COPY libs/froop_keys ${LAMBDA_TASK_ROOT}/froop_keys
 COPY services/parser/*.py ${LAMBDA_TASK_ROOT}/
 COPY services/parser/prompts ${LAMBDA_TASK_ROOT}/prompts
-RUN rm -rf ${LAMBDA_TASK_ROOT}/test_*.py ${LAMBDA_TASK_ROOT}/experience_bank/test_*.py \
+RUN rm -rf ${LAMBDA_TASK_ROOT}/test_*.py ${LAMBDA_TASK_ROOT}/conftest.py ${LAMBDA_TASK_ROOT}/experience_bank/test_*.py \
         ${LAMBDA_TASK_ROOT}/experience_bank/samples ${LAMBDA_TASK_ROOT}/froop_keys/test_*.py
 CMD ["handler.lambda_handler"]

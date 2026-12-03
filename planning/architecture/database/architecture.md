@@ -328,6 +328,8 @@ Ryan/Graham acceptance is not implied. Existing contracts are not renamed/remove
   the first complete traversal. No automatic retention/reset migration.
 Implementation: libs/froop_keys, services/scraper/dynamo_discovery.py.
 
+Review by Graham Cohick (2026-12-02): not accepted yet. Three gaps: no Source META record for the feed, no index for querying recent postings, and no `expiresAt` or `active` on postings. The detail is in his reply under JDM-Q09 in `job-discovery-and-matching/architecture.md`, next to Ryan Fusco's answer, whose conditions cover the same gaps. Waiting for: Luke Campbell to amend.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).
@@ -337,4 +339,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | DB-I05 amendment A | this file | Ryan Fusco and Luke Campbell: accept or challenge the new default title filter (Graham Cohick has accepted). |
 | DB-T03 criterion 1 | `implementation-plan.md` | Luke Campbell: accept testing access patterns with `moto` instead of DynamoDB Local (2026-11-23). |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
-| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | Graham Cohick: review DB-I04 amendment B (Ryan Fusco answered 2026-12-02, accepting with three conditions). Luke Campbell: make conditions 1 to 3 at JDM-Q09. |
+| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | Luke Campbell: make conditions 1 to 3 at JDM-Q09 (Ryan Fusco accepts with those conditions; Graham Cohick reviewed on 2026-12-02 and hasn't accepted yet). |

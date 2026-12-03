@@ -141,6 +141,49 @@ def test_4_an_existing_file_is_never_overwritten(env):
     assert env["s3"].get_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1))["Body"].read() == b"%PDF original"
 
 
+class RacingS3:
+    """An S3 client where another delivery writes the same key just before this one does."""
+
+    def __init__(self, s3, competing_body=b"%PDF other delivery", error=None):
+        self.s3, self.competing_body, self.error, self.raced = s3, competing_body, error, False
+
+    def __getattr__(self, name):
+        return getattr(self.s3, name)
+
+    def put_object(self, **kwargs):
+        if not self.raced:
+            self.raced = True
+            if self.error:
+                raise self.s3.exceptions.ClientError({"Error": {"Code": self.error}}, "PutObject")
+            self.s3.put_object(Bucket=kwargs["Bucket"], Key=kwargs["Key"], Body=self.competing_body)
+        return self.s3.put_object(**kwargs)
+
+
+def test_4_two_deliveries_racing_never_overwrite_the_pdf(env):
+    """Luke Campbell's PR #24 review: both saw no file, and the second write replaced the first."""
+    add_match(env["table"])
+    racing = RacingS3(env["s3"])
+    from handler import process_message as run_with
+    outcome = run_with(message(), bank=ExperienceBank(env["table"], None, None), table=env["table"], s3=racing,
+                       resumes_bucket=BUCKET, notifier=Notifier(), notifier_function="f",
+                       render_fn=lambda bank, msg: b"%PDF this delivery", log=env["logs"].append)
+    assert outcome == "rendered"  # a duplicate delivery still finishes the delivery state
+    body = env["s3"].get_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1))["Body"].read()
+    assert body == b"%PDF other delivery"
+    assert match_of(env)["renderStatus"] == "rendered"
+
+
+def test_4_a_write_still_in_progress_elsewhere_is_retried(env):
+    add_match(env["table"])
+    racing = RacingS3(env["s3"], error="ConditionalRequestConflict")
+    from handler import process_message as run_with
+    with pytest.raises(Exception):
+        run_with(message(), bank=ExperienceBank(env["table"], None, None), table=env["table"], s3=racing,
+                 resumes_bucket=BUCKET, notifier=Notifier(), notifier_function="f",
+                 render_fn=lambda bank, msg: b"%PDF this delivery", log=env["logs"].append)
+    assert match_of(env)["renderStatus"] == "pending"  # nothing marked rendered; SQS retries
+
+
 def test_4_keys_are_validated():
     with pytest.raises(ValueError):
         pdf_key(ALEX, "../escape", 1)

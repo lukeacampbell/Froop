@@ -140,12 +140,14 @@ def test_1_a_sanitized_link_keeps_its_target_in_the_pdf():
     import re
     import zlib
     body = sanitize_source(r"\textbf{\href{https://example.com/#projects}{Portfolio}} "
-                           r"\url{https://example.com/a\%20b\#frag}")
+                           r"\url{https://example.com/a\%20b\#frag} "
+                           r"\href{https://example.com/raw%20pct}{Raw}")
     pdf = compile_pdf(latex_doc(body)).pdf
     streams = [pdf] + [zlib.decompress(m.group(1)) for m in re.finditer(rb"stream\r?\n(.*?)endstream", pdf, re.S)
                        if m.group(1)[:1] == b"x"]
     uris = set(re.findall(rb"/URI\s*\(([^)]*)\)", b"".join(streams)))
-    assert {b"https://example.com/#projects", b"https://example.com/a%20b#frag"} <= uris
+    assert {b"https://example.com/#projects", b"https://example.com/a%20b#frag",
+            b"https://example.com/raw%20pct"} <= uris
 
 
 @needs_tex

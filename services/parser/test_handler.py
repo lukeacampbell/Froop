@@ -1,17 +1,18 @@
 """EB-T07: the Bank parser Lambda. One test group per acceptance criterion it covers in code
 (criteria 1, 3, and 6 are in the image and in infra/modules/resumes, tested by `terraform test`)."""
 import json
+from datetime import datetime, timezone
 
 import boto3
 import pytest
 from moto import mock_aws
 
 import handler
-from classify import Outcome, Settings, classify_leftovers
+from classify import Outcome
 from experience_bank import ExperienceBank, sample_files
 from experience_bank.testing import seed_upload
 from froop_keys.testing import create_table
-from handler import _NoBudgetYet, lambda_handler, parse_key, process_upload
+from handler import lambda_handler, parse_key, process_upload
 
 ALEX = "aaaaaaaa-0000-0000-0000-000000000001"
 BUCKET = "froop-test-uploads"
@@ -198,22 +199,25 @@ def test_lambda_handler_reads_s3_records(env, monkeypatch):
     assert env["bank"].upload_status(ALEX, "doc1")["status"] == "parsed"
 
 
-def test_until_jdm_t05_lands_nothing_reaches_bedrock(env):
-    class Bedrock:
-        def converse(self, **kwargs):
-            raise AssertionError("Bedrock must not be called without a reservation")
+@pytest.fixture
+def caps(monkeypatch):
+    for name in ("COST_CAP_USER_PER_HOUR", "COST_CAP_PLATFORM_PER_HOUR", "COST_CAP_PLATFORM_PER_DAY"):
+        monkeypatch.setenv(name, "10000")
 
-    def classify(resume, sub):
-        return classify_leftovers(resume, sub=sub, bedrock=Bedrock(), budget=_NoBudgetYet(),
-                                  settings=Settings(model_id="m"), log=lambda line: None,
-                                  emit_metrics=lambda m: None)
+
+def test_missing_price_preserves_upload(env, caps, monkeypatch):
+    monkeypatch.setenv("TABLE_NAME", env["table"].name)
+    monkeypatch.setenv("UPLOADS_BUCKET", BUCKET)
+    monkeypatch.setenv("BEDROCK_MODEL_PARSER_LEFTOVERS", "m")
+    monkeypatch.delenv("BEDROCK_PRICING", raising=False)
+    classify = handler._from_env()["classify"]
 
     key = env["upload"]("unrecognized_heading")
     assert env["run"](key, classify_fn=classify) == "parsed_with_unclassified"
     assert env["bank"].upload_status(ALEX, "doc1")["reason"] == "blocked_configuration"
 
 
-def test_the_bedrock_client_never_retries_on_its_own(monkeypatch):
+def test_the_bedrock_client_never_retries_on_its_own(monkeypatch, caps):
     for name, value in {"BEDROCK_MODEL_PARSER_LEFTOVERS": "m", "TABLE_NAME": "t", "UPLOADS_BUCKET": "b",
                         "AWS_DEFAULT_REGION": "us-east-1"}.items():
         monkeypatch.setenv(name, value)
@@ -228,3 +232,14 @@ def test_the_bedrock_client_never_retries_on_its_own(monkeypatch):
     handler._from_env()
     config = made["bedrock-runtime"]
     assert config.retries["total_max_attempts"] == 1 and config.read_timeout == 20
+
+def test_configured_lambda_budget_persists_reservation(env, caps, monkeypatch):
+    monkeypatch.setenv("TABLE_NAME", env["table"].name)
+    monkeypatch.setenv("BEDROCK_PRICING", json.dumps({"version": "fixture", "regions": {
+        "us-east-1": {"m": {"input_per_1000": 2, "output_per_1000": 5}}}}))
+    budget = handler._budget_from_env("m")
+    now = datetime.now(timezone.utc)
+    amount = budget.estimate_micro_usd("m", 1000, 1000)
+    assert amount == 7
+    assert budget.reserve(ALEX, "test", amount, now)["status"] == "reserved"
+    assert budget.reserve(ALEX, "test", amount, now)["status"] == "already_reserved"

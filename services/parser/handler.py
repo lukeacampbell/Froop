@@ -23,6 +23,7 @@ from botocore.config import Config
 from bank_items import to_bank_items
 from classify import Settings, classify_leftovers
 from experience_bank import ExperienceBank
+from froop_budget import Budget, Caps, ModelPrice, Pricing
 from reader import MAX_UPLOAD_BYTES, Deadline, UploadRejected, read_upload
 from structure import parse_resume
 
@@ -97,15 +98,17 @@ def lambda_handler(event, context):
             for record in event.get("Records", [])]
 
 
-class _NoBudgetYet:
-    """JDM-T05's reservation package isn't built. Until it is, nothing may reach Bedrock
-    (EB-017): every reservation is `blocked_configuration`, so leftovers stay unclassified."""
-
-    def estimate_micro_usd(self, model_id, input_tokens, output_tokens):
-        return 0
-
-    def reserve(self, sub, attempt_id, upper_bound_micro_usd, now):
-        return {"status": "blocked_configuration"}
+def _budget_from_env(model_id):
+    client = boto3.client("dynamodb")
+    config = json.loads(os.environ.get("BEDROCK_PRICING", "{}"))
+    rates = {(region, model): ModelPrice(**price)
+             for region, models in config.get("regions", {}).items()
+             for model, price in models.items()}
+    version = config.get("version", "")
+    caps = Caps(*(int(os.environ[name]) for name in (
+        "COST_CAP_USER_PER_HOUR", "COST_CAP_PLATFORM_PER_HOUR", "COST_CAP_PLATFORM_PER_DAY")))
+    return Budget(client, os.environ["TABLE_NAME"], caps=caps, pricing=Pricing(version, rates),
+                  pricing_version=version, region=client.meta.region_name, model_id=model_id, caller="parser")
 
 
 def _from_env():
@@ -113,7 +116,7 @@ def _from_env():
     # No SDK retries: every Bedrock call needs its own reservation (JDM-I04).
     bedrock = boto3.client("bedrock-runtime", config=Config(
         read_timeout=settings.timeout_seconds, connect_timeout=5, retries={"total_max_attempts": 1}))
-    budget = _NoBudgetYet()
+    budget = _budget_from_env(settings.model_id)
 
     def classify(resume, sub):
         return classify_leftovers(resume, sub=sub, bedrock=bedrock, budget=budget, settings=settings)

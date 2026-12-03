@@ -2,6 +2,7 @@
 # Build from the repository root:  docker build -f services/parser/Dockerfile -t froop-parser .
 FROM public.ecr.aws/lambda/python:3.12
 COPY libs/experience_bank ${LAMBDA_TASK_ROOT}/experience_bank
+COPY libs/froop_budget/__init__.py ${LAMBDA_TASK_ROOT}/froop_budget/__init__.py
 COPY libs/froop_keys ${LAMBDA_TASK_ROOT}/froop_keys
 COPY services/parser/*.py ${LAMBDA_TASK_ROOT}/
 COPY services/parser/prompts ${LAMBDA_TASK_ROOT}/prompts

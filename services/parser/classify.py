@@ -11,7 +11,7 @@ A classified section becomes an ordinary Section; anything that can't be classif
 stays a Leftover, which is banked as `unclassified` and never retried (EB-020).
 Logs and metrics carry counts, tokens, costs, and the prompt version: never resume text.
 
-The budget object is the JDM-T05 reservation package, which isn't built yet. This
+The budget object is the JDM-T05 reservation package. This
 module codes against JDM-I04 and EB-Q14's answer through two methods:
   estimate_micro_usd(model_id, input_tokens, output_tokens) -> int
       (raises PriceUnknown when the model has no price)
@@ -27,6 +27,7 @@ from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
+from froop_budget import Budget, PriceUnknown
 from structure import HEADINGS, Entry, ParsedResume, Section, Span
 
 PROMPT_VERSION = "leftover_v1"
@@ -51,10 +52,6 @@ SCHEMA = {
 }
 # Which entry shape each category's headed items take, so the Renderer draws them (DEL-001).
 _ENTRY_TYPE = {"education": "education", "experience": "role", "leadership": "role"}
-
-
-class PriceUnknown(Exception):
-    """The configured model has no price in the reservation package (EB-Q14)."""
 
 
 @dataclass(frozen=True)
@@ -91,7 +88,7 @@ def _now():
     return datetime.now(timezone.utc)
 
 
-def classify_leftovers(resume, *, sub, bedrock, budget, settings, clock=_now, token=lambda: secrets.token_hex(8),
+def classify_leftovers(resume, *, sub, bedrock, budget: Budget, settings, clock=_now, token=lambda: secrets.token_hex(8),
                        attempt_id=lambda: str(uuid.uuid4()), log=print, emit_metrics=_emf):
     """Return the resume with classifiable leftovers turned into Sections, and why any weren't."""
     if not resume.leftovers:

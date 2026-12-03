@@ -14,6 +14,7 @@ from bank_items import to_bank_items
 from classify import CATEGORIES, PROMPT, PROMPT_VERSION, PriceUnknown, Settings, classify_leftovers
 from experience_bank import ExperienceBank, sample_files
 from experience_bank.testing import seed_upload
+from froop_budget import Budget as SharedBudget, Caps, ModelPrice, Pricing
 from froop_keys.testing import create_table
 from reader import read_upload
 from structure import parse_resume
@@ -303,3 +304,23 @@ def test_9_an_injected_instruction_cant_produce_new_text(run):
     for text in produced:
         assert text in left.source.source  # whatever survives is the student's own text
     assert "Led a team of 50" not in produced and "Rust" not in produced
+
+@mock_aws
+def test_shared_budget_gates_bedrock_on_price_and_duplicate_attempt():
+    client = boto3.client("dynamodb", region_name="us-east-1")
+    table = create_table(client)
+    bedrock = Bedrock()
+
+    def classify(rates):
+        budget = SharedBudget(client, table, caps=Caps(10000, 10000, 10000),
+                              pricing=Pricing("test", rates), pricing_version="test",
+                              region="us-east-1", model_id=MODEL, caller="parser")
+        return classify_leftovers(resume(), sub=ALEX, bedrock=bedrock, budget=budget,
+                                  settings=SETTINGS, attempt_id=lambda: "same-attempt")
+
+    rates = {("us-east-1", MODEL): ModelPrice(10, 20)}
+    assert classify({}).unclassified_reason == "blocked_configuration"
+    assert len(bedrock.calls) == 0
+    assert classify(rates).unclassified_reason is None
+    assert classify(rates).unclassified_reason == "classification_deferred"
+    assert len(bedrock.calls) == 1

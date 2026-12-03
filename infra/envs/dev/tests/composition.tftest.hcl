@@ -65,3 +65,9 @@ run "settings_have_the_agreed_defaults" {
     error_message = "EB-024 and EB-025: the parser's settings."
   }
 }
+
+run "only_us_east_1" {
+  command = plan
+  variables { aws_region = "us-west-2" }
+  expect_failures = [var.aws_region]
+}

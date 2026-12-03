@@ -5,6 +5,10 @@
 variable "aws_region" {
   type    = string
   default = "us-east-1"
+  validation {
+    condition     = var.aws_region == "us-east-1"
+    error_message = "OPS-006: everything runs in us-east-1."
+  }
 }
 variable "aws_account_id" {
   type = string

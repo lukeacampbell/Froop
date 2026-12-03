@@ -131,6 +131,23 @@ class Criterion2RoutesAndSignIn(unittest.TestCase):
                 self.assertEqual(status, 401)
                 self.assertEqual(payload["error"]["code"], "unauthorized")
 
+    def test_preflight_needs_no_sign_in_and_reveals_nothing(self):
+        # A browser's CORS preflight carries no token (WEB-T03).
+        for path in ["/me", "/matches/jobicy.123/regenerate", "/no-such-endpoint"]:
+            with self.subTest(path=path):
+                with patch.object(routes, "not_built") as handler_body:
+                    status, payload = invoke("OPTIONS", path, headers={"origin": "https://dashboard.example.test"})
+                self.assertEqual(status, 204)
+                self.assertIsNone(payload)
+                handler_body.assert_not_called()
+
+    def test_preflight_is_logged_as_preflight(self):
+        with self.assertLogs("froop.api", level="INFO") as logs:
+            invoke("OPTIONS", "/student@example.edu")
+        record = json.loads(logs.records[-1].getMessage())
+        self.assertEqual((record["route"], record["status"], record["sub"]), ("preflight", 204, None))
+        self.assertNotIn("student@example.edu", "\n".join(logs.output))
+
     def test_blank_sub_claim_is_401(self):
         status, _ = invoke("GET", "/me", sub="   ")
         self.assertEqual(status, 401)

@@ -92,13 +92,18 @@ run "criterion_1_jwt_authorizer" {
   }
 }
 
-# Criterion 2: GET /health is the only route without the authorizer.
+# Criterion 2: GET /health is the only route that returns anything without the authorizer.
+# The browser's OPTIONS preflight is also let through, because it can't carry a token.
 run "criterion_2_only_health_is_open" {
   command = apply
 
   assert {
     condition     = aws_apigatewayv2_route.health.route_key == "GET /health" && aws_apigatewayv2_route.health.authorization_type == "NONE"
     error_message = "GET /health must need no sign-in."
+  }
+  assert {
+    condition     = aws_apigatewayv2_route.preflight.route_key == "OPTIONS /{proxy+}" && aws_apigatewayv2_route.preflight.authorization_type == "NONE"
+    error_message = "A browser's preflight carries no token, so OPTIONS must not go through the authorizer."
   }
   assert {
     condition     = aws_apigatewayv2_route.signed_in.route_key == "$default" && aws_apigatewayv2_route.signed_in.authorization_type == "JWT"

@@ -1,11 +1,10 @@
-# infra/modules/app
+# App module
 
-Cognito, API Gateway, the API Lambda, and CloudFront.
+Owner: Graham Cohick, web-app-and-api. Tasks: WEB-T02 (Cognito sign-in), WEB-T03
+(API Gateway and the API Lambda), WEB-T04 (CloudFront).
 
-- **Area:** web-app-and-api
-- **Owner:** Graham Cohick
-- **Tasks:** WEB-T02 to WEB-T04
-- **Provides:** none
-- **Consumes:** OPS-I01 to OPS-I04
-- **Read first:** the root `AGENTS.md`, then `planning/architecture/web-app-and-api/AGENTS.md`, `implementation-plan.md`, and `architecture.md` (Interfaces).
-- **Tests:** `python scripts/run_tests.py infra/modules/app`. Unit tests use no real AWS, network, or Docker (root `AGENTS.md`, "Rules for unit-testable, independent work").
+Read `planning/architecture/web-app-and-api/AGENTS.md` first. Follow OPS-I01:
+every setting is a variable, and every name the dashboard or the API needs is an
+output. This module is called from `infra/envs/dev`, which is shared, so wiring it
+in there needs every owner's review. Nothing here is applied by hand: deploys go
+through CI only.

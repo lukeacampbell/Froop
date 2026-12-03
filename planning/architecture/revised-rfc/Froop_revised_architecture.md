@@ -74,6 +74,7 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 | 2026-11-24 | EB-023 (the `source`-to-`text` rules), EB-024 (the leftover-section Bedrock call), EB-025 (parser retries and limits); WEB-014 amended: generated API types | Data Model |
 | 2026-11-24 | EB-015 and EB-016 amended: `\resumeSubSubheading` and `\resumeSubItem`; DEL-023: the Renderer's allowed commands come from the experience-bank package | Security |
 | 2026-11-24 | EB-026: the parser ignores the preamble, and checks only the document body for dangerous commands | Security |
+| 2026-12-02 | WEB-015: Sources are one fixed Jobicy feed in this version | API |
 
 ## Team
 
@@ -204,12 +205,9 @@ Source/API contract below is pending JDM-Q07; its previously agreed constraint i
 | POST | /uploads | yes | Get a link to upload one LaTeX (`.tex`) file, and record the "regenerate?" choice on the upload record for display (EB-019). When the student opts in, a regeneration work record is saved before the link is returned, and that record alone triggers regeneration once the upload parses (WEB-013, JDM-011). |
 | GET | /experience | yes | List the experience bank, with the upload's status (EB-019) |
 | DELETE | /experience | yes | Delete the experience bank and the uploaded file |
-| GET | /sources | yes | List catalog sources and the user's private sources |
-| POST | /sources | yes | Add a private Greenhouse board, by board token or board URL |
-| DELETE | /sources/{sourceId} | yes | Delete a private source |
-| POST | /sources/{sourceId}/refresh | yes | Check a source now |
-| POST | /subscriptions/{sourceId} | yes | Subscribe to a source |
-| DELETE | /subscriptions/{sourceId} | yes | Unsubscribe from a source |
+| GET | /sources | yes | List the one catalog source, the Jobicy engineering feed, with whether the user is subscribed (WEB-015) |
+| POST | /subscriptions/{sourceId} | yes | Subscribe to the feed |
+| DELETE | /subscriptions/{sourceId} | yes | Unsubscribe from the feed |
 | GET | /matches | yes | List matches, newest first, a page at a time |
 | GET | /matches/{postingKey} | yes | Get one match with its delivery state, a signed link to its current resume, and its earlier resumes |
 | PUT | /matches/{postingKey}/applied | yes | Mark a match as applied |
@@ -220,8 +218,7 @@ Errors:
 - **401:** missing or invalid token, rejected by API Gateway
 - **400:** invalid input, such as a bad board token, invalid settings, or a file that isn't `.tex`
 - **404:** not found, or belongs to another user
-- **409:** source already added or already subscribed
-- **429:** refresh requested too often
+- **409:** already subscribed, or a regeneration is already running
 
 ## Infrastructure as Code
 

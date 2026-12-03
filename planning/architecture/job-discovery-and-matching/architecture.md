@@ -292,6 +292,8 @@ private-board endpoints.
   before implementation. Unsubscribe stops new work, not historical matches.
 - DB-I04 amendment B revision 2 supplies the required catalog/postings queries.
 
+Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, consumer: web-app-and-api; PR #6 approval). Both owners have accepted; the Status line is Luke Campbell's to update. One point Graham Cohick raised in that approval is still open and doesn't block this acceptance: the amendment doesn't say which side creates the backlog work on a first subscription, the API or the worker. WEB-T07 stays Blocked until it does.
+
 *Ryan Fusco's answers (2026-12-02), as delivery owner and database/operations co-owner:*
 - *Backlog routing for students on instant mode: every match created by the first-subscription backlog is stored with its own `deliveryMode=daily`, whatever the student's setting. Delivery already follows each match's own `deliveryMode`, never the student's current settings (DEL-T04 criterion 6), so this needs no delivery change. An instant-mode student gets one digest of up to 25 backlog matches, not 25 emails. Postings discovered later follow their setting. If digests are left out of the demo, the backlog shows on the dashboard only.*
 - *Cost: one new subscriber can cause up to 25 ranking calls and 25 renders. The per-user and platform caps (OPS-002, OPS-010) defer anything over budget, so this is safe, only slower for a large backlog.*

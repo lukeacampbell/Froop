@@ -1,0 +1,227 @@
+"""DEL-T04: the Renderer Lambda, one test group per acceptance criterion. No TeX needed: rendering is faked."""
+import json
+
+import boto3
+import pytest
+from moto import mock_aws
+
+import froop_keys
+from experience_bank import ExperienceBank
+from experience_bank.testing import sample_items, seed_bank
+from froop_keys.testing import create_table
+from handler import UnsupportedMessage, lambda_handler, pdf_key, process_message
+
+ALEX = "aaaaaaaa-0000-0000-0000-000000000001"
+KEY = "jobicy.42"
+BUCKET = "froop-test-resumes"
+DOC = "doc1"
+
+
+class Notifier:
+    def __init__(self, fail=False):
+        self.calls, self.fail = [], fail
+
+    def invoke(self, **kwargs):
+        if self.fail:
+            raise RuntimeError("Lambda unavailable")
+        self.calls.append(kwargs)
+
+
+@pytest.fixture
+def env():
+    with mock_aws():
+        dynamo = boto3.resource("dynamodb", region_name="us-east-1")
+        table = dynamo.Table(create_table(dynamo.meta.client))
+        s3 = boto3.client("s3", region_name="us-east-1")
+        s3.create_bucket(Bucket=BUCKET)
+        seed_bank(table, ALEX, DOC)
+        logs, rendered = [], []
+
+        def run(message, notifier=None, render_fn=None):
+            return process_message(
+                message, bank=ExperienceBank(table, None, None), table=table, s3=s3, resumes_bucket=BUCKET,
+                notifier=notifier or Notifier(), notifier_function="froop-dev-notifier",
+                render_fn=render_fn or (lambda bank, msg: rendered.append(bank["docId"]) or b"%PDF fake"),
+                log=logs.append)
+        yield {"table": table, "s3": s3, "run": run, "logs": logs, "rendered": rendered}
+
+
+def add_match(table, generation=1, mode="instant", **extra):
+    table.put_item(Item=froop_keys.check_item({**froop_keys.match(ALEX, KEY), "itemType": "Match", "postingKey": KEY,
+                                               "generation": generation, "deliveryMode": mode,
+                                               "renderStatus": "pending", **extra}))
+
+
+def message(generation=1, request="req-1", reason="new_match", doc=DOC, **overrides):
+    items = sample_items(DOC)
+    role, bullet = items[4]["itemId"], items[5]["itemId"]  # Software Intern and its first bullet
+    return {"schemaVersion": 1, "sub": ALEX, "postingKey": KEY, "docId": doc, "requestId": request,
+            "generation": generation, "reason": reason,
+            "rankedExperiences": [{"roleId": role, "score": 0.9, "rankedBullets": [{"bulletId": bullet, "score": 0.9}]}],
+            "rankedProjects": [], "skills": [], **overrides}
+
+
+def match_of(env):
+    return env["table"].get_item(Key=froop_keys.match(ALEX, KEY))["Item"]
+
+
+# Criterion 1: schemaVersion 1 only ---------------------------------------------------------------------
+
+@pytest.mark.parametrize("bad", [{"schemaVersion": 2}, {"schemaVersion": None}, {"reason": "other"}])
+def test_1_unknown_messages_fail_visibly(env, bad):
+    add_match(env["table"])
+    with pytest.raises(UnsupportedMessage):
+        env["run"]({**message(), **bad})
+
+
+def test_1_handler_reports_bad_records_so_they_reach_the_dlq(env, monkeypatch):
+    import handler
+    monkeypatch.setattr(handler, "_from_env", lambda: {})
+    result = lambda_handler({"Records": [{"messageId": "m1", "body": json.dumps({"schemaVersion": 99})}]}, None)
+    assert result == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+
+
+# Criterion 2: repeats and stale generations are dropped ---------------------------------------------------
+
+def test_2_a_repeated_request_is_dropped(env):
+    add_match(env["table"])
+    assert env["run"](message()) == "rendered"
+    assert env["run"](message()) == "dropped_repeat"
+    assert len(env["rendered"]) == 1
+
+
+def test_2_an_older_generation_is_dropped(env):
+    add_match(env["table"], generation=3)
+    assert env["run"](message(generation=2)) == "dropped_stale"
+    assert env["rendered"] == [] and match_of(env)["renderStatus"] == "pending"
+
+
+def test_2_a_newer_request_while_rendering_wins(env):
+    add_match(env["table"], generation=1)
+
+    def bump_then_render(bank, msg):
+        env["table"].update_item(Key=froop_keys.match(ALEX, KEY), UpdateExpression="SET generation = :g",
+                                 ExpressionAttributeValues={":g": 2})
+        return b"%PDF"
+
+    assert env["run"](message(), render_fn=bump_then_render) == "dropped_stale"
+    assert match_of(env)["renderStatus"] == "pending"
+
+
+# Criterion 3: a replaced bank is skipped, with no email and no retry ----------------------------------------
+
+def test_3_wrong_doc_id_is_skipped(env):
+    add_match(env["table"])
+    notifier = Notifier()
+    assert env["run"](message(doc="old-doc"), notifier=notifier) == "skipped"
+    m = match_of(env)
+    assert (m["renderStatus"], m["renderReason"]) == ("skipped", "bank_replaced") and notifier.calls == []
+
+
+def test_3_missing_items_are_skipped(env):
+    add_match(env["table"])
+    msg = message()
+    msg["rankedExperiences"][0]["rankedBullets"].append({"bulletId": f"{DOC}.9999", "score": 0.1})
+    assert env["run"](msg) == "skipped" and env["rendered"] == []
+
+
+# Criterion 4: one PDF per generation, never overwritten ------------------------------------------------------
+
+def test_4_pdf_is_stored_under_its_generation(env):
+    add_match(env["table"], generation=2)
+    env["run"](message(generation=2))
+    body = env["s3"].get_object(Bucket=BUCKET, Key=f"resume/{ALEX}/{KEY}/g2.pdf")["Body"].read()
+    assert body == b"%PDF fake"
+
+
+def test_4_an_existing_file_is_never_overwritten(env):
+    add_match(env["table"])
+    env["s3"].put_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1), Body=b"%PDF original")
+    env["run"](message())
+    assert env["s3"].get_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1))["Body"].read() == b"%PDF original"
+
+
+def test_4_keys_are_validated():
+    with pytest.raises(ValueError):
+        pdf_key(ALEX, "../escape", 1)
+
+
+# Criterion 5: conditional writes; generation is never changed -------------------------------------------------
+
+def test_5_delivery_state_is_written_and_generation_untouched(env):
+    add_match(env["table"], generation=4)
+    env["run"](message(generation=4, request="req-9"))
+    m = match_of(env)
+    assert (m["renderStatus"], m["pdfKey"], m["requestId"], int(m["generation"])) == (
+        "rendered", f"resume/{ALEX}/{KEY}/g4.pdf", "req-9", 4)
+
+
+def test_5_a_render_that_cant_fit_is_marked_failed(env):
+    add_match(env["table"])
+
+    class FitFailed(Exception):
+        reason = "does_not_fit"
+
+    def fail(bank, msg):
+        raise FitFailed()
+
+    assert env["run"](message(), render_fn=fail) == "failed"
+    assert (match_of(env)["renderStatus"], match_of(env)["renderReason"]) == ("failed", "does_not_fit")
+
+
+# Criterion 6: the match's own deliveryMode decides; instant new matches invoke the Notifier -----------------------
+
+def test_6_instant_new_match_invokes_the_notifier_after_the_write(env):
+    add_match(env["table"], mode="instant")
+    notifier = Notifier()
+    env["run"](message(), notifier=notifier)
+    call = notifier.calls[0]
+    assert call["InvocationType"] == "Event" and call["FunctionName"] == "froop-dev-notifier"
+    assert json.loads(call["Payload"]) == {"schemaVersion": 1, "mode": "instant", "sub": ALEX, "postingKey": KEY,
+                                           "generation": 1}
+    assert match_of(env)["notifyStatus"] == "pending"
+
+
+@pytest.mark.parametrize("mode", ["hourly", "daily"])
+def test_6_digest_matches_never_invoke_the_notifier(env, mode):
+    add_match(env["table"], mode=mode)
+    notifier = Notifier()
+    env["run"](message(), notifier=notifier)
+    assert notifier.calls == [] and match_of(env)["renderStatus"] == "rendered"
+
+
+def test_6_a_regeneration_never_invokes_the_notifier(env):
+    add_match(env["table"], mode="instant")
+    notifier = Notifier()
+    env["run"](message(reason="regenerate"), notifier=notifier)
+    assert notifier.calls == [] and "notifyStatus" not in match_of(env)
+
+
+def test_6_a_failed_invoke_doesnt_fail_the_render(env):
+    add_match(env["table"], mode="instant")
+    assert env["run"](message(), notifier=Notifier(fail=True)) == "rendered"
+    assert any("notifier_invoke_failed" in line for line in env["logs"])
+
+
+# Criterion 7: logs carry IDs, never resume text ------------------------------------------------------------------
+
+def test_7_logs_have_ids_and_no_resume_text(env):
+    add_match(env["table"])
+    env["run"](message())
+    logged = [json.loads(line) for line in env["logs"]]
+    assert {(entry["sub"], entry["postingKey"], entry["generation"]) for entry in logged} == {(ALEX, KEY, 1)}
+    text = " ".join(env["logs"])
+    for item in sample_items(DOC):
+        if "text" in item and len(item["text"]) > 8:
+            assert item["text"] not in text
+
+
+# End to end with real TeX (runs in the Renderer image) -------------------------------------------------------
+
+@pytest.mark.skipif(__import__("shutil").which("pdflatex") is None, reason="pdflatex isn't installed (runs in the image)")
+def test_end_to_end_renders_a_real_one_page_pdf(env):
+    from fit import fit_resume
+    add_match(env["table"])
+    outcome = env["run"](message(), render_fn=lambda bank, msg: fit_resume(bank, msg, emit_metric=lambda n: None).pdf)
+    body = env["s3"].get_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1))["Body"].read()
+    assert outcome == "rendered" and body.startswith(b"%PDF")

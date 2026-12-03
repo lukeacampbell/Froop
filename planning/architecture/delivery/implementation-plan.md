@@ -65,7 +65,7 @@ Acceptance criteria:
 5. It updates `renderStatus`, `pdfKey`, and `requestId` with writes conditional on `generation`. It never changes `generation`; whoever admits the render request sets it (DB-I04 amendment A).
 6. Instant or digest is decided by the match's own `deliveryMode` (DB-I04, DB-I05), never the student's current settings. For an instant-mode `new_match`, after the delivery state is written, it invokes the Notifier asynchronously with `{schemaVersion: 1, mode: "instant", sub, postingKey, generation}` (DEL-021). A failed invoke is logged and doesn't fail the render. A `regenerate` request never invokes the Notifier.
 7. Logs carry `sub`, `postingKey`, and `generation`, and never contain resume text.
-Status: Planned (after DEL-T03 and EB-T01)
+Status: In Progress (2026-12-03, branch `DEL-T04-renderer-lambda`, stacked on `DEL-T03-fit-one-page`). All seven criteria are built in `services/renderer/handler.py` and tested in `services/renderer/test_handler.py`, with rendering faked. One end-to-end test renders a real one-page PDF inside the Renderer image. The image's entry point is now `handler.lambda_handler`. Settings: `TABLE_NAME`, `RESUMES_BUCKET`, `NOTIFIER_FUNCTION_NAME`, plus DEL-T02 and DEL-T03's. A render that can't compile or fit is marked `failed` and isn't retried; a missing match is retried. Wiring the queue, the role, and the image is DEL-T07. It's Done when CI runs the tests (OPS-T06).
 
 ### DEL-T05: Instant emails, sent at most once
 Depends on: DEL-T04, DEL-004, DEL-018, DEL-021, DEL-022, DB-I03, DB-I05, OPS-008

@@ -88,9 +88,10 @@ def seed_upload(table, sub, doc_id, status, *, uploaded_at=None, upload_expires_
 
 def seed_bank(table, sub, doc_id="doc1", *, items=None, current=True, status="parsed", uploaded_at=None):
     """Write a parsed upload, its items (default: sample_items), and optionally the current pointer."""
-    seed_upload(table, sub, doc_id, status, uploaded_at=uploaded_at)
+    record = seed_upload(table, sub, doc_id, status, uploaded_at=uploaded_at)
     for item in items if items is not None else sample_items(doc_id):
         store.put(table, {**store.item_key(sub, item["itemId"]), "docId": doc_id, **item})
     if current:
-        store.put(table, {**store.current_key(sub), "itemType": "CurrentUpload", "docId": doc_id})
+        store.put(table, {**store.current_key(sub), "itemType": "CurrentUpload", "docId": doc_id,
+                          "uploadedAt": record["uploadedAt"]})
     return doc_id

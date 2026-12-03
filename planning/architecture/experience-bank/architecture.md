@@ -577,6 +577,7 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - Blocks: nothing
 - **EB-Q15: Do escaped braces survive EB-023 rule 9?** Rule 5 turns `\{` and `\}` into `{` and `}`, then rule 9 removes "braces left over". So `\{x\}` could end as `{x}` or `x`. `\textbackslash{}` has the same problem with its empty group. Found while writing the EB-T08 samples (2026-12-02).
   - *Proposed answer (Ryan Fusco, 2026-12-02): rule 9 removes only grouping braces that were in the source. Braces produced by rule 5 stay, so `\{x\}` becomes `{x}`, and `\textbackslash{}` becomes `\`. This keeps EB-023's promise that no character the student wrote is removed.*
+  - *Resolved (Ryan Fusco, 2026-12-02): the proposed answer is accepted. It's the simplest, and the parser already works this way (EB-T04, `libs/experience_bank/latex_text.py`). Rule 9 removes only grouping braces written in the source.*
   - Owner: Ryan Fusco
   - Blocks: EB-T04 criterion 9 for these three escapes, and an EB-T08 sample for them
 - **EB-Q14: Where do Bedrock model prices live?** EB-024 turns the parser's worst-case tokens into micro-USD for `reserve(...)` (JDM-I04), so it needs a price per input and output token. The Matcher's configuration mentions a "pricing version", but no price settings exist.

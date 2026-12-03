@@ -24,6 +24,19 @@ mock_provider "aws" {
       api_endpoint  = "https://abc123.execute-api.us-east-1.amazonaws.com"
     }
   }
+  mock_resource "aws_cloudfront_distribution" {
+    defaults = {
+      id          = "E2EXAMPLE"
+      arn         = "arn:aws:cloudfront::123456789012:distribution/E2EXAMPLE"
+      domain_name = "d111111abcdef8.cloudfront.net"
+    }
+  }
+  mock_resource "aws_cloudfront_public_key" {
+    defaults = { id = "K2EXAMPLEKEYID" }
+  }
+  mock_data "aws_cloudfront_cache_policy" {
+    defaults = { id = "658327ea-f89d-4fab-a63d-7e88639e58f6" }
+  }
 }
 
 variables {
@@ -42,6 +55,12 @@ variables {
   resumes_bucket_arn     = "arn:aws:s3:::froop-dev-resumes"
   signing_key_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-key-AbCdEf"
   alarm_topic_arn        = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
+
+  static_site_bucket_name                 = "froop-dev-site"
+  static_site_bucket_arn                  = "arn:aws:s3:::froop-dev-site"
+  static_site_bucket_regional_domain_name = "froop-dev-site.s3.us-east-1.amazonaws.com"
+  resumes_bucket_regional_domain_name     = "froop-dev-resumes.s3.us-east-1.amazonaws.com"
+  signing_public_key_pem                  = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAexample\n-----END PUBLIC KEY-----\n"
 }
 
 # Criterion 1: a user pool, a hosted UI domain, and one public app client limited to
@@ -126,7 +145,7 @@ run "criterion_3_self_sign_up_on" {
 
 # Criterion 4: callback and sign-out URLs come from variables; localhost only when allowed.
 run "criterion_4_urls_come_from_variables" {
-  command = plan
+  command = apply
 
   variables {
     callback_urls = ["https://a.example.test/", "https://b.example.test/"]
@@ -134,12 +153,12 @@ run "criterion_4_urls_come_from_variables" {
   }
 
   assert {
-    condition     = aws_cognito_user_pool_client.dashboard.callback_urls == toset(["https://a.example.test/", "https://b.example.test/"])
-    error_message = "Callback URLs must be exactly the variable's value."
+    condition     = aws_cognito_user_pool_client.dashboard.callback_urls == toset(["https://d111111abcdef8.cloudfront.net/", "https://a.example.test/", "https://b.example.test/"])
+    error_message = "Callback URLs must be the dashboard's own address plus the variable's value, and nothing else."
   }
   assert {
-    condition     = aws_cognito_user_pool_client.dashboard.logout_urls == toset(["https://a.example.test/bye"])
-    error_message = "Sign-out URLs must be exactly the variable's value."
+    condition     = aws_cognito_user_pool_client.dashboard.logout_urls == toset(["https://d111111abcdef8.cloudfront.net/", "https://a.example.test/bye"])
+    error_message = "Sign-out URLs must be the dashboard's own address plus the variable's value, and nothing else."
   }
 }
 
@@ -155,7 +174,7 @@ run "criterion_4_localhost_refused_by_default" {
 }
 
 run "criterion_4_localhost_allowed_in_dev" {
-  command = plan
+  command = apply
 
   variables {
     allow_localhost_urls = true

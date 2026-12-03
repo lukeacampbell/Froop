@@ -24,6 +24,19 @@ mock_provider "aws" {
       api_endpoint  = "https://abc123.execute-api.us-east-1.amazonaws.com"
     }
   }
+  mock_resource "aws_cloudfront_distribution" {
+    defaults = {
+      id          = "E2EXAMPLE"
+      arn         = "arn:aws:cloudfront::123456789012:distribution/E2EXAMPLE"
+      domain_name = "d111111abcdef8.cloudfront.net"
+    }
+  }
+  mock_resource "aws_cloudfront_public_key" {
+    defaults = { id = "K2EXAMPLEKEYID" }
+  }
+  mock_data "aws_cloudfront_cache_policy" {
+    defaults = { id = "658327ea-f89d-4fab-a63d-7e88639e58f6" }
+  }
 }
 
 variables {
@@ -41,6 +54,12 @@ variables {
   resumes_bucket_arn     = "arn:aws:s3:::froop-dev-resumes"
   signing_key_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-key-AbCdEf"
   alarm_topic_arn        = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
+
+  static_site_bucket_name                 = "froop-dev-site"
+  static_site_bucket_arn                  = "arn:aws:s3:::froop-dev-site"
+  static_site_bucket_regional_domain_name = "froop-dev-site.s3.us-east-1.amazonaws.com"
+  resumes_bucket_regional_domain_name     = "froop-dev-resumes.s3.us-east-1.amazonaws.com"
+  signing_public_key_pem                  = "-----BEGIN PUBLIC KEY-----\nMIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAexample\n-----END PUBLIC KEY-----\n"
 }
 
 # Criterion 1: an HTTP API with a JWT authorizer for the user pool and the dashboard's client.
@@ -102,7 +121,7 @@ run "criterion_2_only_health_is_open" {
 
 # Criterion 3: the api image, a 10-second timeout, and 512 MB, both variables.
 run "criterion_3_lambda_defaults" {
-  command = plan
+  command = apply
 
   assert {
     condition     = aws_lambda_function.api.package_type == "Image" && aws_lambda_function.api.image_uri == var.api_image_uri
@@ -118,6 +137,8 @@ run "criterion_3_lambda_defaults" {
       UPLOADS_BUCKET         = "froop-dev-uploads"
       RESUMES_BUCKET         = "froop-dev-resumes"
       SIGNING_KEY_SECRET_ARN = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-key-AbCdEf"
+      CLOUDFRONT_KEY_PAIR_ID = "K2EXAMPLEKEYID"
+      RESUME_BASE_URL        = "https://d111111abcdef8.cloudfront.net"
     })
     error_message = "Configuration reaches the Lambda as environment variables, and nothing else is set (OPS-I01)."
   }
@@ -159,15 +180,15 @@ run "criterion_3_image_must_be_a_digest" {
 
 # Criterion 4: CORS allows only the listed origins, and the Idempotency-Key header.
 run "criterion_4_cors" {
-  command = plan
+  command = apply
 
   variables {
     cors_allowed_origins = ["https://dashboard.example.test", "https://other.example.test"]
   }
 
   assert {
-    condition     = aws_apigatewayv2_api.http.cors_configuration[0].allow_origins == toset(["https://dashboard.example.test", "https://other.example.test"])
-    error_message = "Allowed origins must be exactly the variable's value."
+    condition     = aws_apigatewayv2_api.http.cors_configuration[0].allow_origins == toset(["https://d111111abcdef8.cloudfront.net", "https://dashboard.example.test", "https://other.example.test"])
+    error_message = "Allowed origins must be the dashboard's own address plus the variable's value, and nothing else."
   }
   assert {
     condition     = contains(aws_apigatewayv2_api.http.cors_configuration[0].allow_headers, "idempotency-key") && contains(aws_apigatewayv2_api.http.cors_configuration[0].allow_headers, "authorization")
@@ -200,7 +221,7 @@ run "criterion_4_localhost_origin_refused_by_default" {
 }
 
 run "criterion_4_localhost_origin_allowed_in_dev" {
-  command = plan
+  command = apply
 
   variables {
     allow_localhost_urls = true

@@ -52,6 +52,8 @@ PREAMBLE = r"""%-------------------------
 }{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
 
 \pdfgentounicode=1
+% DEL-T02 criterion 4: keep PDF objects uncompressed, so the page count can be read from the PDF.
+\pdfobjcompresslevel=0
 
 \newcommand{\resumeItem}[1]{
   \item\small{

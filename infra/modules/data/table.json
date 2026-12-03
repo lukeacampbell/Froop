@@ -1,0 +1,53 @@
+{
+  "_comment": "DB-T01: the one table definition. OPS-T04's Terraform reads it with jsondecode, and libs/froop_keys/testing.py builds the same table in moto. Shape: DynamoDB CreateTable request (without TableName), plus ttlAttribute.",
+  "ttlAttribute": "expiresAt",
+  "table": {
+    "BillingMode": "PAY_PER_REQUEST",
+    "AttributeDefinitions": [
+      {"AttributeName": "PK", "AttributeType": "S"},
+      {"AttributeName": "SK", "AttributeType": "S"},
+      {"AttributeName": "GSI1PK", "AttributeType": "S"},
+      {"AttributeName": "GSI1SK", "AttributeType": "S"},
+      {"AttributeName": "GSI2PK", "AttributeType": "S"},
+      {"AttributeName": "GSI2SK", "AttributeType": "S"},
+      {"AttributeName": "GSI3PK", "AttributeType": "S"},
+      {"AttributeName": "GSI3SK", "AttributeType": "S"}
+    ],
+    "KeySchema": [
+      {"AttributeName": "PK", "KeyType": "HASH"},
+      {"AttributeName": "SK", "KeyType": "RANGE"}
+    ],
+    "GlobalSecondaryIndexes": [
+      {
+        "IndexName": "GSI1",
+        "KeySchema": [
+          {"AttributeName": "GSI1PK", "KeyType": "HASH"},
+          {"AttributeName": "GSI1SK", "KeyType": "RANGE"}
+        ],
+        "Projection": {
+          "ProjectionType": "INCLUDE",
+          "NonKeyAttributes": ["title", "location", "expiresAt", "availability"]
+        }
+      },
+      {
+        "IndexName": "GSI2",
+        "KeySchema": [
+          {"AttributeName": "GSI2PK", "KeyType": "HASH"},
+          {"AttributeName": "GSI2SK", "KeyType": "RANGE"}
+        ],
+        "Projection": {"ProjectionType": "KEYS_ONLY"}
+      },
+      {
+        "IndexName": "GSI3",
+        "KeySchema": [
+          {"AttributeName": "GSI3PK", "KeyType": "HASH"},
+          {"AttributeName": "GSI3SK", "KeyType": "RANGE"}
+        ],
+        "Projection": {
+          "ProjectionType": "INCLUDE",
+          "NonKeyAttributes": ["createdAt", "renderStatus", "notifyStatus", "appliedAt", "generation", "pdfKey"]
+        }
+      }
+    ]
+  }
+}

@@ -32,7 +32,7 @@ describe("criterion 7: nothing environment-specific in the source", () => {
 
   it("commits only an empty example of the settings", () => {
     const example = readFileSync(join(web, ".env.example"), "utf8");
-    for (const line of example.split("\n").filter((l) => l.startsWith("VITE_"))) expect(line).toMatch(/^VITE_[A-Z_]+=$/);
+    for (const line of example.split(/\r?\n/).filter((l) => l.startsWith("VITE_"))) expect(line).toMatch(/^VITE_[A-Z_]+=$/);
   });
 });
 

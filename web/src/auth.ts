@@ -61,6 +61,8 @@ export function createAuth(config: Config, deps: AuthDeps = {}): Auth {
     redirectNavigator,
   );
 
+  let callback: Promise<string> | null = null;
+
   return {
     async getAccessToken() {
       const user = await manager.getUser();
@@ -72,15 +74,20 @@ export function createAuth(config: Config, deps: AuthDeps = {}): Auth {
       return params.has("state") && (params.has("code") || params.has("error"));
     },
 
-    async completeSignIn() {
-      try {
-        const user = await manager.signinCallback(window.location.href);
-        const state = user?.state as SignInState | undefined;
-        return typeof state?.returnTo === "string" ? state.returnTo : "";
-      } finally {
-        // Take the one-time code and state out of the address bar and the history.
-        window.history.replaceState(null, "", window.location.pathname);
-      }
+    completeSignIn() {
+      // React's StrictMode starts the page twice in development. The one-time code can
+      // be exchanged only once, so a second call shares the first call's result.
+      callback ??= (async () => {
+        try {
+          const user = await manager.signinCallback(window.location.href);
+          const state = user?.state as SignInState | undefined;
+          return typeof state?.returnTo === "string" ? state.returnTo : "";
+        } finally {
+          // Take the one-time code and state out of the address bar and the history.
+          window.history.replaceState(null, "", window.location.pathname);
+        }
+      })();
+      return callback;
     },
 
     async signIn(returnTo: string) {

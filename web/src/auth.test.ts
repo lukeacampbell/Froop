@@ -86,6 +86,16 @@ describe("criterion 1: sign in through the hosted UI and come back", () => {
     expect(await auth.getAccessToken()).toBe(ACCESS);
     expect(auth.isCallback()).toBe(false);
   });
+
+  it("finishes sign-in once when the page starts twice, as React's StrictMode does", async () => {
+    const { auth } = await signInAndReturn("#/settings");
+    // Both calls arrive before the first one has finished.
+    const results = await Promise.all([auth.completeSignIn(), auth.completeSignIn()]);
+    expect(results).toEqual(["#/settings", "#/settings"]);
+    // The one-time code is exchanged once.
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(await auth.getAccessToken()).toBe(ACCESS);
+  });
 });
 
 describe("criterion 2: authorization code flow with PKCE, and no token in a URL", () => {

@@ -45,7 +45,15 @@ Acceptance criteria:
 3. Self sign-up is controlled by one variable for each environment, and it is off by default. With it off, the hosted UI offers no sign-up and a sign-up request is refused. With it on, a new student can sign up.
 4. Callback and sign-out URLs come from a variable for each environment. Localhost is allowed in dev and not in prod.
 5. The module outputs the user pool ID, the client ID, and the hosted UI domain, for the API's authorizer and the dashboard's build.
-Status: Planned
+Status: In Progress (2026-12-02). Written in `infra/modules/app/` on branch `WEB-T02-cognito-sign-in`: `terraform validate` is clean and 11 Terraform tests pass against a mocked AWS provider. Not Done: nothing has been applied, so no user pool exists, and no environment calls the module yet.
+Implementation notes (2026-12-02), for Graham Cohick to confirm:
+- **Not wired into `infra/envs/dev`.** That folder is shared, OPS-T03 hasn't built the environment, and the one root there today is the Jobicy worker's (JDM-Q10). Adding the `module "app"` block is a change every owner reviews.
+- **Tested against a mocked provider only.** The tests check the configuration Terraform would send. Whether Cognito accepts it, and criterion 3's "a sign-up request is refused", can only be confirmed once it is applied to the dev account.
+- **Criterion 4's localhost rule** is a variable, `allow_localhost_urls`, off by default. With it off, a localhost URL fails validation. Plain `http://` is refused for any other host.
+- **The app client allows two sign-in flows:** refresh tokens and SRP, which the hosted UI uses. The plain-password and admin flows are closed.
+- **Extra output:** `issuer_url`, alongside the three in criterion 5, because the JWT authorizer (WEB-T03) and the dashboard's `VITE_COGNITO_AUTHORITY` (WEB-T11) both need it.
+- **The pool has deletion protection on** by default, since deleting it deletes every student's account.
+- **`hosted_ui_domain_prefix` must be unique in the region,** so each environment sets its own.
 
 ### WEB-T03: Provision the API
 Depends on: WEB-T01, WEB-T02, WEB-005, WEB-010, WEB-011, WEB-013, OPS-004, OPS-007, OPS-I01, OPS-I03, OPS-T05, OPS-T07

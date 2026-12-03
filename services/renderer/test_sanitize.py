@@ -97,6 +97,18 @@ def test_1_links_have_no_commands_in_their_target():
     assert sanitize_source(r"\href{https://x.com/\input{a}}{site}") == r"\href{https://x.com/inputa}{site}"
 
 
+@pytest.mark.parametrize("source,expected", [
+    # Luke Campbell's PR #22 review: the fragment and percent-encoding used to be deleted.
+    (r"\href{https://example.com/#projects}{Portfolio}", r"\href{https://example.com/\#projects}{Portfolio}"),
+    (r"\href{https://example.com/\#projects}{Portfolio}", r"\href{https://example.com/\#projects}{Portfolio}"),
+    (r"\href{https://example.com/a\%20b}{Doc}", r"\href{https://example.com/a\%20b}{Doc}"),
+    (r"\url{https://example.com/a\%20b\#frag}", r"\url{https://example.com/a\%20b\#frag}"),
+    (r"\url{https://example.com/q?x=1&y=~me}", r"\url{https://example.com/q?x=1&y=~me}"),
+])
+def test_1_links_keep_their_fragment_and_percent_encoding(source, expected):
+    assert sanitize_source(source) == expected
+
+
 def test_1_unknown_environments_lose_their_markers_but_keep_text():
     assert sanitize_source(r"\begin{verbatim}keep me\end{verbatim}").split() == ["keep", "me"]
 

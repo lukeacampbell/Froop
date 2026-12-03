@@ -1,9 +1,12 @@
 """DB-T02: key builders, item-type registry, and size check, one test group per criterion."""
 from datetime import datetime, timezone
 
+import boto3
 import pytest
+from moto import mock_aws
 
 import froop_keys as k
+from froop_keys.testing import create_table
 
 SUB = "3f1c2a9e-1111-2222-3333-444455556666"
 UTC = timezone.utc
@@ -42,7 +45,43 @@ def test_1_matches_feed_and_digest_marks():
         "GSI3PK": f"USER#{SUB}#MATCHES", "GSI3SK": "2026-12-02T15:04:05.123Z#jobicy.42"}
     now = datetime(2026, 11, 20, 14, 20, tzinfo=UTC)
     assert k.digest_mark_gsi2("hourly", now, SUB, "2026-11-20T14:20:00Z", "jobicy.42") == {
-        "GSI2PK": "DIGEST#hourly#2026-11-20T15", "GSI2SK": f"{SUB}#2026-11-20T14:20:00Z#jobicy.42"}
+        "GSI2PK": "DIGEST#hourly#2026-11-20T15", "GSI2SK": f"{SUB}#2026-11-20T14:20:00.000Z#jobicy.42"}
+
+
+@pytest.mark.parametrize("given,canonical", [
+    ("2026-12-02T10:00:00Z", "2026-12-02T10:00:00.000Z"),
+    ("2026-12-02T10:00:00.1Z", "2026-12-02T10:00:00.100Z"),
+    ("2026-12-02T10:00:00.123Z", "2026-12-02T10:00:00.123Z"),
+    ("2026-12-02T10:00:00.123999Z", "2026-12-02T10:00:00.123Z"),
+])
+def test_1_created_at_has_one_precision_in_sort_keys(given, canonical):
+    assert k.canonical_created_at(given) == canonical
+    assert k.match_feed_gsi3(SUB, given, "jobicy.1")["GSI3SK"] == f"{canonical}#jobicy.1"
+    now = datetime(2026, 12, 2, 10, 0, tzinfo=UTC)
+    assert k.digest_mark_gsi2("daily", now, SUB, given, "jobicy.1")["GSI2SK"] == f"{SUB}#{canonical}#jobicy.1"
+
+
+@pytest.mark.parametrize("bad", ["2026-13-02T10:00:00Z", "2026-02-30T10:00:00Z", "2026-12-02T24:00:00Z",
+                                 "2026-12-02T10:00:00", "2026-12-02T10:00:00+00:00"])
+def test_1_created_at_must_be_a_real_utc_time(bad):
+    with pytest.raises(ValueError):
+        k.match_feed_gsi3(SUB, bad, "jobicy.1")
+
+
+@mock_aws
+def test_1_match_feed_is_newest_first_across_mixed_precision():
+    """Luke Campbell's PR #13 review: a whole-second createdAt sorted after a fractional one."""
+    client = boto3.client("dynamodb", region_name="us-east-1")
+    name = create_table(client)
+    created = [("2026-12-02T10:00:00Z", "jobicy.1"), ("2026-12-02T10:00:00.100Z", "jobicy.2"),
+               ("2026-12-02T09:59:59.999Z", "jobicy.3"), ("2026-12-02T10:00:01Z", "jobicy.4")]
+    for created_at, key in created:
+        item = {**k.match(SUB, key), **k.match_feed_gsi3(SUB, created_at, key)}
+        client.put_item(TableName=name, Item={a: {"S": v} for a, v in item.items()})
+    rows = client.query(TableName=name, IndexName="GSI3", KeyConditionExpression="GSI3PK = :pk",
+                        ExpressionAttributeValues={":pk": {"S": k.matches_gsi3pk(SUB)}},
+                        ScanIndexForward=False)["Items"]
+    assert [r["GSI3SK"]["S"].split("#")[1] for r in rows] == ["jobicy.4", "jobicy.2", "jobicy.1", "jobicy.3"]
 
 
 @pytest.mark.parametrize("mode,now,window", [

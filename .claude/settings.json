@@ -1,0 +1,27 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.githooks/check-latest.sh\" session",
+            "timeout": 30,
+            "statusMessage": "Checking origin/main for new commits"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"$CLAUDE_PROJECT_DIR/.githooks/check-latest.sh\" prompt",
+            "timeout": 30
+          }
+        ]
+      }
+    ]
+  }
+}

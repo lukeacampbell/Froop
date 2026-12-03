@@ -66,6 +66,22 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Update the task's status** in `implementation-plan.md` when you start (`In Progress`) and finish (`Done`).
 - **When the code teaches you something** (an approach fails, an assumption is wrong), record a `Proposed` decision or an Open Question in the area's `architecture.md`. Don't work around it silently.
 
+## Rules for unit-testable, independent work
+
+*Added 2026-12-02 so all three owners can build at the same time. Agreed by: Ryan Fusco, Graham Cohick, and Luke Campbell (2026-12-02).*
+
+- **Thin handlers.** A Lambda handler only parses the event, calls plain functions, and returns their result. Business logic lives in functions that take their AWS clients (or a small repository object) as arguments, and never create clients at import time.
+- **Unit tests use no real AWS, network, or Docker** (OPS-T06 criterion 5):
+  - DynamoDB, S3, and SQS run against `moto`.
+  - Bedrock calls go through botocore's `Stubber` or a fake client. `moto` doesn't fake model calls.
+  - HTTP to Jobicy is faked.
+- **One shared table schema.** Every test that touches DynamoDB builds its table with the shared fixture in `libs/froop_keys` (`froop_keys.testing`), which reads `infra/modules/data/table.json` (DB-T01). Nobody hand-writes a test table.
+- **Use another area only through its contract:**
+  - a shared package (`libs/froop_keys`, `libs/experience_bank`, the reservation package, the logging helper), or
+  - an interface fixture: a sample payload plus a validator for each message in an `Accepted` interface, kept in the providing folder's `contracts/` directory. Publishing it is part of the providing task. Consumers test against the fixture, never against the other area's running code.
+- **If the package you need isn't built yet,** code against its interface in `architecture.md` with a fake in your own tests, and switch to the real package when it lands. Don't wait, and don't build it yourself.
+- **Each folder tests on its own.** `python scripts/run_tests.py <folder>` runs one folder's tests; with no argument it runs every folder, each in its own process (see the root `README.md`).
+
 ## Git workflow
 
 *Accepted in OPS-016 (`planning/architecture/build-and-operation/architecture.md`, all three owners, 2026-12-02) and in force. The "Start from the latest" rule is a later addition that Graham Cohick and Luke Campbell still need to confirm. The full rules and their reasons are in OPS-016.*

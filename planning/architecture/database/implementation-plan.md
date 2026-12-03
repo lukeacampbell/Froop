@@ -30,7 +30,7 @@ Acceptance criteria:
    - GSI3: `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey`
 6. The TTL attribute is `expiresAt` (epoch seconds), used by postings, cost counters, reservations, and replaced bank items.
 7. The definition is one JSON file, `infra/modules/data/table.json`, in the shape of DynamoDB's `CreateTable` request. Terraform reads it to create the table (OPS-T04), and the shared test fixture in `libs/froop_keys` builds the same table in `moto` from it. Every area's unit tests then run against the real schema, and the two can't drift.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DB-T01-table-definition`). All seven criteria are built and tested in `libs/froop_keys/test_table.py`. It's Done when CI runs them (OPS-T06).
 
 ### DB-T02: Shared key builders and the item-type registry
 Depends on: DB-T01, DB-I01 to DB-I05, JDM-013, DEL-020

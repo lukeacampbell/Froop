@@ -32,4 +32,4 @@ ENV PATH=/opt/texlive/bin/x86_64-linux:$PATH \
 COPY libs/experience_bank ${LAMBDA_TASK_ROOT}/experience_bank
 COPY libs/froop_keys ${LAMBDA_TASK_ROOT}/froop_keys
 COPY services/renderer/*.py ${LAMBDA_TASK_ROOT}/
-CMD ["measure.handler"]
+CMD ["handler.lambda_handler"]

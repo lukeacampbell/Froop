@@ -54,4 +54,4 @@ Acceptance criteria:
 3. Conditional writes block a second posting with the same key and a second match for the same student and posting.
 4. A query for one student never returns another student's items.
 5. When a new access pattern is added to `architecture.md`, it gets a test here before any code relies on it.
-Status: Planned (after DB-T02; the DB-AP21/AP22 tests wait on DB-I04 amendment A)
+Status: In Progress (2026-12-02, branch `DB-T03-access-pattern-tests`). Done so far, in `libs/froop_keys/test_access_patterns.py`: DB-AP01, AP04 to AP11, AP14, and AP23 to AP25, plus criteria 3 and 4. Still to do: DB-AP02 and AP03 (through `libs/experience_bank`, EB-T01), DB-AP13, DB-AP16 with criterion 2's paginated resume, and DB-AP17. The DB-AP21/AP22 tests wait on DB-I04 amendment A.

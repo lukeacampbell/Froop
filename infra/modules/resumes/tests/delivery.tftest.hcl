@@ -1,0 +1,136 @@
+# DEL-T07: plan-only checks with a mocked AWS provider (no account, no credentials).
+mock_provider "aws" {
+  mock_data "aws_caller_identity" {
+    defaults = { account_id = "123456789012" }
+  }
+  mock_data "aws_region" {
+    defaults = { region = "us-east-1" }
+  }
+  mock_resource "aws_lambda_function" {
+    defaults = { arn = "arn:aws:lambda:us-east-1:123456789012:function:froop-dev-notifier" }
+  }
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::123456789012:role/froop-dev-mock" }
+  }
+  mock_resource "aws_cloudwatch_log_group" {
+    defaults = { arn = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/froop-dev-mock" }
+  }
+  mock_resource "aws_scheduler_schedule_group" {
+    defaults = { arn = "arn:aws:scheduler:us-east-1:123456789012:schedule-group/froop-dev-digests" }
+  }
+}
+
+variables {
+  table_name                    = "froop-dev"
+  table_arn                     = "arn:aws:dynamodb:us-east-1:123456789012:table/froop-dev"
+  resumes_bucket_name           = "froop-dev-resumes"
+  resumes_bucket_arn            = "arn:aws:s3:::froop-dev-resumes"
+  renderer_image_uri            = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  notifier_image_uri            = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  render_queue_arn              = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
+  render_dead_letter_queue_name = "froop-dev-render-dlq"
+  ses_sender_address            = "froop@example.com"
+  signing_key_secret_arn        = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-AbCdEf"
+  cloudfront_key_pair_id        = "K2JCJMDEHXQW5F"
+  resume_link_domain            = "d111111abcdef8.cloudfront.net"
+  alarm_topic_arn               = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
+}
+
+run "functions_and_images" {
+  command = plan
+  assert {
+    condition     = aws_lambda_function.renderer.image_uri != aws_lambda_function.notifier.image_uri
+    error_message = "Criterion 1: the Notifier has its own image."
+  }
+  assert {
+    condition     = aws_lambda_function.renderer.environment[0].variables.FIT_LINE_BUDGET == "56" && aws_lambda_function.renderer.environment[0].variables.FIT_MAX_ATTEMPTS == "5"
+    error_message = "The calibrated fit settings come from Terraform (OPS-I01)."
+  }
+  assert {
+    condition     = aws_lambda_function.renderer.timeout >= 5 * 20
+    error_message = "The Renderer must outlast every fit attempt's compile timeout."
+  }
+  assert {
+    condition     = aws_lambda_function.notifier.environment[0].variables.DIGEST_LINK_TTL_SECONDS == "604800"
+    error_message = "Digest links last 7 days (DEL-T06)."
+  }
+}
+
+run "render_queue_consumer" {
+  command = plan
+  assert {
+    condition     = contains(aws_lambda_event_source_mapping.render.function_response_types, "ReportBatchItemFailures")
+    error_message = "Criterion 2: failed records are retried, then reach the DLQ."
+  }
+  assert {
+    condition     = aws_lambda_event_source_mapping.render.event_source_arn == var.render_queue_arn
+    error_message = "The Renderer consumes job-discovery-and-matching's render queue."
+  }
+}
+
+run "schedules" {
+  command = plan
+  assert {
+    condition     = length(aws_scheduler_schedule.digest) == 2
+    error_message = "Criterion 2: two digest schedules."
+  }
+  assert {
+    condition     = aws_scheduler_schedule.digest["digest-hourly"].schedule_expression == "cron(0 * * * ? *)" && aws_scheduler_schedule.digest["digest-daily"].schedule_expression == "cron(0 13 * * ? *)"
+    error_message = "Hourly at minute 0 and daily at 13:00 UTC (DEL-020)."
+  }
+  assert {
+    condition     = alltrue([for s in aws_scheduler_schedule.digest : s.state == "DISABLED" && s.schedule_expression_timezone == "UTC"])
+    error_message = "New environments start with digests off, in UTC."
+  }
+  assert {
+    condition     = jsondecode(aws_scheduler_schedule.digest["digest-daily"].target[0].input).scheduledTime == "<aws.scheduler.scheduled-time>"
+    error_message = "Each run is told which window it serves (DEL-026)."
+  }
+}
+
+run "schedules_can_be_enabled" {
+  command = plan
+  variables { schedules_enabled = true }
+  assert {
+    condition     = alltrue([for s in aws_scheduler_schedule.digest : s.state == "ENABLED"])
+    error_message = "schedules_enabled turns both digests on."
+  }
+}
+
+run "least_privilege" {
+  command = apply
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.renderer.policy, "secretsmanager") && !strcontains(aws_iam_role_policy.renderer.policy, "ses:")
+    error_message = "Criterion 3: the Renderer can't read the signing key or send email (OPS-I03)."
+  }
+  assert {
+    condition     = strcontains(aws_iam_role_policy.renderer.policy, "lambda:InvokeFunction") && strcontains(aws_iam_role_policy.renderer.policy, "arn:aws:s3:::froop-dev-resumes/resume/*")
+    error_message = "Criterion 3: the Renderer writes resume/ and invokes the Notifier (DEL-021)."
+  }
+  assert {
+    condition     = !strcontains(aws_iam_role_policy.renderer.policy, "s3:DeleteObject") && !strcontains(aws_iam_role_policy.notifier.policy, "s3:PutObject")
+    error_message = "Resumes are never deleted or overwritten by delivery (DEL-007, DEL-009)."
+  }
+  assert {
+    condition     = strcontains(aws_iam_role_policy.notifier.policy, var.signing_key_secret_arn) && strcontains(aws_iam_role_policy.notifier.policy, "index/GSI2") && strcontains(aws_iam_role_policy.notifier.policy, "ses:FromAddress")
+    error_message = "Criterion 4: the Notifier reads the key, queries GSI2, and sends only as the one sender."
+  }
+}
+
+run "alarms" {
+  command = apply
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.render_dlq.dimensions.QueueName == "froop-dev-render-dlq"
+    error_message = "Criterion 5: render DLQ depth."
+  }
+  assert {
+    condition     = aws_cloudwatch_metric_alarm.errors["renderer"].metric_name == "Errors" && aws_cloudwatch_metric_alarm.ses_bounces.metric_name == "Bounce"
+    error_message = "Criterion 5: Renderer errors and SES bounces."
+  }
+}
+
+run "mutable_tags_are_rejected" {
+  command = plan
+  variables { renderer_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer:latest" }
+  expect_failures = [var.renderer_image_uri]
+}

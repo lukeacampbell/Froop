@@ -1,0 +1,172 @@
+"""EB-T07: the Bank parser Lambda. One test group per acceptance criterion it covers in code
+(criteria 1, 3, and 6 are in the image and in infra/modules/resumes, tested by `terraform test`)."""
+import json
+
+import boto3
+import pytest
+from moto import mock_aws
+
+import handler
+from classify import Outcome, Settings, classify_leftovers
+from experience_bank import ExperienceBank, sample_files
+from experience_bank.testing import seed_upload
+from froop_keys.testing import create_table
+from handler import _NoBudgetYet, lambda_handler, parse_key, process_upload
+
+ALEX = "aaaaaaaa-0000-0000-0000-000000000001"
+BUCKET = "froop-test-uploads"
+NOW = 1_800_000_000
+
+
+@pytest.fixture
+def env():
+    with mock_aws():
+        dynamo = boto3.resource("dynamodb", region_name="us-east-1")
+        table = dynamo.Table(create_table(dynamo.meta.client))
+        s3 = boto3.client("s3", region_name="us-east-1")
+        s3.create_bucket(Bucket=BUCKET)
+        bank = ExperienceBank(table, s3, BUCKET, clock=lambda: NOW)
+        logs, metrics, classified = [], [], []
+
+        def classify(resume, sub):
+            classified.append(sub)
+            return Outcome(resume, "classification_deferred" if resume.leftovers else None)
+
+        def upload(name, doc="doc1", status="awaiting_file"):
+            seed_upload(table, ALEX, doc, status, uploaded_at=f"2027-01-15T08:00:0{len(classified)}.000000Z",
+                        upload_expires_at=NOW + 900, pending_since=NOW)
+            key = f"uploads/{ALEX}/{doc}.tex"
+            s3.put_object(Bucket=BUCKET, Key=key, Body=sample_files.read(name))
+            return key
+
+        def run(key, classify_fn=classify):
+            return process_upload(BUCKET, key, bank=bank, s3=s3, classify=classify_fn, log=logs.append,
+                                  count=metrics.append)
+        yield {"bank": bank, "table": table, "s3": s3, "upload": upload, "run": run, "logs": logs,
+               "metrics": metrics, "classified": classified}
+
+
+# Criterion 2: the key gives sub and docId; anything else is rejected ------------------------------------------
+
+def test_2_the_key_gives_sub_and_doc_id():
+    assert parse_key(f"uploads/{ALEX}/doc-1.2.tex") == (ALEX, "doc-1.2")
+    assert parse_key(f"uploads/{ALEX}/doc%3A1.tex") == (ALEX, "doc:1")  # S3 events URL-encode keys
+
+
+@pytest.mark.parametrize("key", [
+    f"resume/{ALEX}/doc1.tex", f"uploads/{ALEX}/doc1.pdf", f"uploads/{ALEX}/x/doc1.tex", f"uploads/{ALEX}/..tex",
+    "uploads/doc1.tex", f"uploads/{ALEX}/.tex", f"uploads/not a sub/doc1.tex", "", None,
+])
+def test_2_keys_outside_the_layout_are_rejected(env, key):
+    assert parse_key(key) is None
+    assert env["run"](key) == "rejected_key" and env["classified"] == []
+
+
+def test_2_a_parsed_upload_becomes_the_bank(env):
+    key = env["upload"]("clean")
+    assert env["run"](key) == "parsed"
+    assert env["bank"].upload_status(ALEX, "doc1")["status"] == "parsed"
+    assert env["bank"].get_bank(ALEX)["docId"] == "doc1"
+
+
+@pytest.mark.parametrize("name,reason", [("dangerous_input", "dangerous_command"), ("invalid_utf8", "not_utf8"),
+                                         ("over_1mb", "too_large")])
+def test_2_a_rejected_upload_is_failed_with_its_reason(env, name, reason):
+    key = env["upload"](name)
+    assert env["run"](key) == "failed"
+    assert env["bank"].upload_status(ALEX, "doc1") == {"status": "failed", "docId": "doc1", "reason": reason,
+                                                      "isCurrentBank": False}
+
+
+def test_2_leftovers_are_classified_and_the_status_says_why(env):
+    key = env["upload"]("unrecognized_heading")
+    assert env["run"](key) == "parsed_with_unclassified" and env["classified"] == [ALEX]
+    status = env["bank"].upload_status(ALEX, "doc1")
+    assert (status["status"], status["reason"]) == ("parsed_with_unclassified", "classification_deferred")
+
+
+# Criterion 4: JSON logs with sub and docId, no resume text; metrics by outcome --------------------------------------
+
+def test_4_logs_and_metrics(env):
+    env["run"](env["upload"]("clean"))
+    env["run"](env["upload"]("dangerous_input", doc="doc2"))
+    env["run"](env["upload"]("unrecognized_heading", doc="doc3"))
+    entries = [json.loads(line) for line in env["logs"]]
+    assert [(e["sub"], e["docId"], e["outcome"]) for e in entries] == [
+        (ALEX, "doc1", "parsed"), (ALEX, "doc2", "failed"), (ALEX, "doc3", "parsed_with_unclassified")]
+    assert env["metrics"] == ["UploadsParsed", "UploadsFailed", "UploadsUnclassified"]
+    text = " ".join(env["logs"])
+    for item in env["bank"].get_items(ALEX, [f"doc1.{n:04d}" for n in range(1, 40)])["items"]:
+        if len(item.get("text", "")) > 8:
+            assert item["text"] not in text
+
+
+# Criterion 5: a retried event changes nothing once the upload is processed --------------------------------------------
+
+@pytest.mark.parametrize("name", ["clean", "dangerous_input"])
+def test_5_a_retried_event_after_processing_changes_nothing(env, name):
+    key = env["upload"](name)
+    first = env["run"](key)
+    before = env["table"].scan()["Items"]
+    assert env["run"](key) == "already_processed"
+    assert env["table"].scan()["Items"] == before and first in ("parsed", "failed")
+
+
+def test_5_an_expired_upload_is_not_parsed(env):
+    key = env["upload"]("clean")
+    env["bank"].clock = lambda: NOW + 10_000  # the link expired before the file arrived
+    assert env["run"](key) == "already_processed" and env["classified"] == []
+
+
+def test_5_a_lambda_retry_after_a_crash_finishes_the_upload(env):
+    key = env["upload"]("clean")
+
+    def crash(resume, sub):
+        raise RuntimeError("Lambda ran out of time")
+
+    with pytest.raises(RuntimeError):
+        env["run"](key, classify_fn=crash)
+    assert env["bank"].upload_status(ALEX, "doc1")["status"] == "pending"
+    assert env["run"](key) == "parsed"  # the one retry (EB-025) completes it
+
+
+# The Lambda entry point, and no Bedrock call without the reservation package -------------------------------------------
+
+def test_lambda_handler_reads_s3_records(env, monkeypatch):
+    key = env["upload"]("clean")
+    monkeypatch.setattr(handler, "_from_env", lambda: {"bank": env["bank"], "s3": env["s3"],
+                                                       "classify": lambda r, s: Outcome(r)})
+    event = {"Records": [{"eventSource": "aws:s3", "s3": {"bucket": {"name": BUCKET}, "object": {"key": key}}}]}
+    assert lambda_handler(event, None) == ["parsed"]
+
+
+def test_until_jdm_t05_lands_nothing_reaches_bedrock(env):
+    class Bedrock:
+        def converse(self, **kwargs):
+            raise AssertionError("Bedrock must not be called without a reservation")
+
+    def classify(resume, sub):
+        return classify_leftovers(resume, sub=sub, bedrock=Bedrock(), budget=_NoBudgetYet(),
+                                  settings=Settings(model_id="m"), log=lambda line: None,
+                                  emit_metrics=lambda m: None)
+
+    key = env["upload"]("unrecognized_heading")
+    assert env["run"](key, classify_fn=classify) == "parsed_with_unclassified"
+    assert env["bank"].upload_status(ALEX, "doc1")["reason"] == "blocked_configuration"
+
+
+def test_the_bedrock_client_never_retries_on_its_own(monkeypatch):
+    for name, value in {"BEDROCK_MODEL_PARSER_LEFTOVERS": "m", "TABLE_NAME": "t", "UPLOADS_BUCKET": "b",
+                        "AWS_DEFAULT_REGION": "us-east-1"}.items():
+        monkeypatch.setenv(name, value)
+    made = {}
+    real_client = boto3.client
+
+    def client(service, **kwargs):
+        made[service] = kwargs.get("config")
+        return real_client(service, **kwargs)
+
+    monkeypatch.setattr(handler.boto3, "client", client)
+    handler._from_env()
+    config = made["bedrock-runtime"]
+    assert config.retries["total_max_attempts"] == 1 and config.read_timeout == 20

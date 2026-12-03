@@ -15,6 +15,7 @@ from . import store
 
 STATUSES = ("none", "awaiting_file", "pending", "parsed", "parsed_with_unclassified", "failed", "expired")
 DEFAULT_PENDING_TIMEOUT_SECONDS = 600  # EB-021: a setting, default 10 minutes
+DEFAULT_CLAIM_SECONDS = 120  # a parse claim lasts the parser's timeout (EB-025); a setting
 UPLOAD_LINK_SECONDS = 15 * 60  # EB-018
 UPLOAD_CONTENT_TYPE = "application/x-tex"  # EB-001, EB-018
 MAX_UPLOAD_BYTES = 1024 * 1024  # EB-018: 1 byte to 1 MB
@@ -24,16 +25,19 @@ REPLACED_ITEM_TTL_SECONDS = 24 * 60 * 60  # EB-008: the safety net on a replaced
 
 class ExperienceBank:
     def __init__(self, table, s3, uploads_bucket, *, clock=time.time,
-                 pending_timeout_seconds=DEFAULT_PENDING_TIMEOUT_SECONDS):
+                 pending_timeout_seconds=DEFAULT_PENDING_TIMEOUT_SECONDS, claim_seconds=DEFAULT_CLAIM_SECONDS):
         self.table, self.s3, self.uploads_bucket = table, s3, uploads_bucket
-        self.clock, self.pending_timeout = clock, pending_timeout_seconds
+        self.clock, self.pending_timeout, self.claim_seconds = clock, pending_timeout_seconds, claim_seconds
 
     @classmethod
     def from_env(cls):
-        """TABLE_NAME, UPLOADS_BUCKET, and optional UPLOAD_PENDING_TIMEOUT_SECONDS come from Terraform (OPS-I01)."""
+        """TABLE_NAME, UPLOADS_BUCKET, and the optional UPLOAD_PENDING_TIMEOUT_SECONDS and
+        UPLOAD_CLAIM_SECONDS come from Terraform (OPS-I01)."""
         table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
         timeout = int(os.environ.get("UPLOAD_PENDING_TIMEOUT_SECONDS", DEFAULT_PENDING_TIMEOUT_SECONDS))
-        return cls(table, boto3.client("s3"), os.environ["UPLOADS_BUCKET"], pending_timeout_seconds=timeout)
+        claim = int(os.environ.get("UPLOAD_CLAIM_SECONDS", DEFAULT_CLAIM_SECONDS))
+        return cls(table, boto3.client("s3"), os.environ["UPLOADS_BUCKET"], pending_timeout_seconds=timeout,
+                   claim_seconds=claim)
 
     # --- Uploading (EB-T02) ----------------------------------------------------------------
 
@@ -65,34 +69,60 @@ class ExperienceBank:
 
     # --- Replacing the bank (EB-T05) -------------------------------------------------------------
 
-    def mark_file_arrived(self, sub, doc_id):
-        """Move an upload from `awaiting_file` to `pending` when its file arrives.
+    def mark_file_arrived(self, sub, doc_id, owner=None):
+        """Claim an upload for parsing: `awaiting_file` becomes `pending`, held by a lease.
 
-        Returns True if the parser should go on. A file whose link already expired,
-        an unknown upload, and a retried event for an upload already past
-        `awaiting_file` all return False and change nothing (EB-T05 criterion 6).
+        Returns a claim token (a non-empty string) if this run should parse, and False if
+        it should stop. Pass the token to `store_bank`, and to `release_claim` if the run
+        fails. A run takes the claim when:
+        - the file has just arrived (`awaiting_file`, link not expired), or
+        - the upload is `pending` but its claim was released or its lease ran out, so the
+          run that held it died (Luke Campbell's PR #20 review), or
+        - the upload is `pending` and `owner` is the one that claimed it. The parser passes
+          its Lambda request ID, which an asynchronous retry keeps, so the retry of a run
+          that was killed takes its own claim back at once.
+        A late file (EB-T05 criterion 6), an unknown upload, a finished one, and a duplicate
+        event while another run holds a live claim all return False and change nothing.
         """
         now = int(self.clock())
+        token = owner or uuid.uuid4().hex
+        values = {":pending": "pending", ":awaiting": "awaiting_file", ":now": now, ":token": token,
+                  ":until": now + self.claim_seconds}
         try:
             self.table.update_item(
                 Key=store.upload_key(sub, doc_id),
-                UpdateExpression="SET #s = :pending, pendingSince = :now",
-                ConditionExpression="#s = :awaiting AND uploadExpiresAt >= :now",
+                UpdateExpression="SET #s = :pending, pendingSince = if_not_exists(pendingSince, :now), "
+                                 "claimToken = :token, claimUntil = :until",
+                ConditionExpression="(#s = :awaiting AND uploadExpiresAt >= :now) OR "
+                                    "(#s = :pending AND (claimUntil < :now OR claimToken = :token))",
+                ExpressionAttributeNames={"#s": "status"}, ExpressionAttributeValues=values)
+        except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+        return token
+
+    def release_claim(self, sub, doc_id, claim):
+        """Give up a claim after a failed run, so its retry can parse at once. Safe to repeat."""
+        try:
+            self.table.update_item(
+                Key=store.upload_key(sub, doc_id), UpdateExpression="SET claimUntil = :zero",
+                ConditionExpression="#s = :pending AND claimToken = :token",
                 ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues={":pending": "pending", ":awaiting": "awaiting_file", ":now": now})
+                ExpressionAttributeValues={":zero": 0, ":pending": "pending", ":token": claim})
         except self.table.meta.client.exceptions.ConditionalCheckFailedException:
             return False
         return True
 
-    def store_bank(self, sub, doc_id, items, *, status="parsed", header_missing=False):
+    def store_bank(self, sub, doc_id, items, *, status="parsed", header_missing=False, claim=None):
         """Bank a parsed upload: items, then the pointer switch, then cleanup (EB-008, EB-T05).
 
         1. Every item is written under this upload's docId. Nothing reads them yet.
         2. The record becomes `parsed` or `parsed_with_unclassified`.
         3. One conditional write moves the pointer here, but only if there's no
            current bank or the current one was issued earlier (EB-021).
-        4. The items of every other upload are given a TTL, then deleted.
+        4. The items of the uploads it replaced are given a TTL, then deleted.
         Safe to repeat: a retry after a crash picks up where it stopped.
+        With `claim` (from `mark_file_arrived`), a run whose claim another run has
+        since taken over publishes nothing and returns False.
         Returns True if this upload is now the current bank.
         """
         if status not in ("parsed", "parsed_with_unclassified"):
@@ -101,19 +131,32 @@ class ExperienceBank:
         if record is None:
             raise ValueError(f"Unknown upload: {doc_id}")
         if record["status"] == "pending":
+            if claim is not None and record.get("claimToken") != claim:
+                return False  # another run holds this upload now
             with self.table.batch_writer() as batch:
                 for item in items:
                     batch.put_item(Item=store.froop_keys.check_item(
                         {**store.item_key(sub, item["itemId"]), "docId": doc_id, **item}))
             values = {":done": status, ":pending": "pending", ":at": int(self.clock())}
             expression = "SET #s = :done, parsedAt = :at"
+            condition = "#s = :pending"
             if header_missing:
                 expression += ", headerMissing = :true"
                 values[":true"] = True
-            self.table.update_item(
-                Key=store.upload_key(sub, doc_id), UpdateExpression=expression,
-                ConditionExpression="#s = :pending", ExpressionAttributeNames={"#s": "status"},
-                ExpressionAttributeValues=values)
+            if claim is not None:
+                condition += " AND claimToken = :claim"
+                values[":claim"] = claim
+            try:
+                self.table.update_item(
+                    Key=store.upload_key(sub, doc_id), UpdateExpression=expression,
+                    ConditionExpression=condition, ExpressionAttributeNames={"#s": "status"},
+                    ExpressionAttributeValues=values)
+            except self.table.meta.client.exceptions.ConditionalCheckFailedException:
+                # Another run took the claim over, or finished first. Only a finished
+                # parse goes on, and switching to it again is harmless.
+                record = self._record(sub, doc_id)
+                if claim is not None or record["status"] not in ("parsed", "parsed_with_unclassified"):
+                    return False
         elif record["status"] not in ("parsed", "parsed_with_unclassified"):
             return False  # expired or failed uploads never become current
         current = self._switch_pointer(sub, doc_id, record["uploadedAt"])
@@ -133,12 +176,28 @@ class ExperienceBank:
         return True
 
     def clean_up_replaced(self, sub):
-        """Remove the items of every upload that isn't the current bank. Safe to repeat.
+        """Remove the items of every upload the current bank replaced. Safe to repeat.
 
-        Each one first gets a TTL, so if this stops partway, DynamoDB removes the rest (EB-008).
+        Replaced means issued earlier than the current upload, or with no upload record
+        left. An upload issued later is never touched, even if it isn't current yet: it
+        may be about to switch the pointer (Luke Campbell's PR #20 review). Its items go
+        once a still later upload becomes current, or with `delete_bank`.
+        Each item first gets a TTL, so if this stops partway, DynamoDB removes the rest (EB-008).
         """
-        current = self.current_doc_id(sub)
-        stale = [item for item in store.all_item_keys(self.table, sub) if item.get("docId") != current]
+        pointer = self.table.get_item(Key=store.current_key(sub), ConsistentRead=True).get("Item")
+        # Items before records: an item is written only after its record exists, so every
+        # item listed here has its record in the listing below unless it was deleted.
+        items = list(store.all_item_keys(self.table, sub))
+        issued = {r["docId"]: r["uploadedAt"] for r in store.upload_records(self.table, sub)}
+
+        def replaced(doc_id):
+            if pointer and doc_id == pointer["docId"]:
+                return False
+            if doc_id not in issued:
+                return True
+            return bool(pointer) and issued[doc_id] < pointer["uploadedAt"]
+
+        stale = [item for item in items if replaced(item.get("docId"))]
         expires = int(self.clock()) + REPLACED_ITEM_TTL_SECONDS
         for item in stale:
             self.table.update_item(Key={"PK": item["PK"], "SK": item["SK"]}, UpdateExpression="SET expiresAt = :e",

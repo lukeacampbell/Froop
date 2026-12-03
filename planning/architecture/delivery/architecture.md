@@ -492,7 +492,7 @@ Consequences:
 - The Renderer's IAM role should still be as narrow as OPS-I03 says, since credentials are the asset at risk.
 
 ### DEL-025: Instant emails record why they failed, and read the posting copy by its scraper field names
-Status: Proposed (found by Ryan Fusco's agent while building DEL-T05, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner). Waiting for: Graham Cohick (shows the state, DB-I03); Luke Campbell (writes `postingSnapshot`, DB-I04).
+Status: Proposed (found by Ryan Fusco's agent while building DEL-T05, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner), Graham Cohick (2026-12-03, shows the state, DB-I03). Waiting for: Luke Campbell (writes `postingSnapshot`, DB-I04).
 Date: 2026-12-03
 Context: DEL-T05 criterion 4 says a rejected email ends as `failed` "with the SES reason recorded", but DB-I03 has no field for it. And DB-I04 lists what `postingSnapshot` holds (title, company, location, apply URL, description) without fixing the attribute names.
 Decision:

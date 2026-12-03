@@ -24,23 +24,24 @@ mock_provider "aws" {
 }
 
 variables {
-  table_name                     = "froop-dev"
-  table_arn                      = "arn:aws:dynamodb:us-east-1:123456789012:table/froop-dev"
-  resumes_bucket_name            = "froop-dev-resumes"
-  resumes_bucket_arn             = "arn:aws:s3:::froop-dev-resumes"
-  renderer_image_uri             = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-  notifier_image_uri             = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
-  render_queue_arn               = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
-  render_dead_letter_queue_name  = "froop-dev-render-dlq"
-  ses_sender_address             = "froop@example.com"
-  signing_key_secret_arn         = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-AbCdEf"
-  cloudfront_key_pair_id         = "K2JCJMDEHXQW5F"
-  resume_link_domain             = "d111111abcdef8.cloudfront.net"
-  alarm_topic_arn                = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
-  uploads_bucket_name            = "froop-dev-uploads"
-  uploads_bucket_arn             = "arn:aws:s3:::froop-dev-uploads"
-  parser_image_uri               = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
-  bedrock_model_parser_leftovers = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+  table_name                              = "froop-dev"
+  table_arn                               = "arn:aws:dynamodb:us-east-1:123456789012:table/froop-dev"
+  resumes_bucket_name                     = "froop-dev-resumes"
+  resumes_bucket_arn                      = "arn:aws:s3:::froop-dev-resumes"
+  renderer_image_uri                      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  notifier_image_uri                      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+  render_queue_arn                        = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
+  render_dead_letter_queue_name           = "froop-dev-render-dlq"
+  render_queue_visibility_timeout_seconds = 960
+  ses_sender_address                      = "froop@example.com"
+  signing_key_secret_arn                  = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-AbCdEf"
+  cloudfront_key_pair_id                  = "K2JCJMDEHXQW5F"
+  resume_link_domain                      = "d111111abcdef8.cloudfront.net"
+  alarm_topic_arn                         = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
+  uploads_bucket_name                     = "froop-dev-uploads"
+  uploads_bucket_arn                      = "arn:aws:s3:::froop-dev-uploads"
+  parser_image_uri                        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  bedrock_model_parser_leftovers          = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 run "functions_and_images" {
@@ -140,4 +141,21 @@ run "mutable_tags_are_rejected" {
   command = plan
   variables { renderer_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer:latest" }
   expect_failures = [var.renderer_image_uri]
+}
+
+# Luke Campbell's PR #27 review: the render queue's visibility timeout is checked.
+run "render_queue_visibility_is_six_times_the_renderer_timeout" {
+  command = plan
+  assert {
+    condition     = 6 * aws_lambda_function.renderer.timeout == 960
+    error_message = "With the default settings the Renderer times out at 160 s, so the queue needs 960 s."
+  }
+}
+
+run "a_render_queue_with_a_short_visibility_timeout_is_refused" {
+  command = plan
+  variables {
+    render_queue_visibility_timeout_seconds = 959
+  }
+  expect_failures = [aws_lambda_event_source_mapping.render]
 }

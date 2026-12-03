@@ -120,4 +120,9 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Never log** tokens, email addresses, resume text, job descriptions, or prompts (OPS-I04, WEB-005).
 - **No secrets in the repository** or in CI settings. CI reaches AWS only through OIDC (OPS-005). The only secret is the CloudFront signing key (OPS-I03, OPS-014).
 - **Configuration comes from environment variables** that Terraform sets (OPS-I01). Cost caps, models, and limits are never hard-coded (OPS-002, OPS-006, OPS-010).
+- **Everything runs in `us-east-1`** (OPS-006, OPS-T02 criterion 3): every resource, Bedrock model, Terraform provider and backend, CI step, `aws` CLI command, and boto3 client, including local runs and tests.
+  - Terraform takes the region from an `aws_region` variable that defaults to `us-east-1` and rejects any other value.
+  - CI takes it from the `froop-dev` environment's `AWS_REGION` variable, which is `us-east-1`.
+  - Lambda code uses the region Lambda sets and never names one. Tests that build clients pass `region_name="us-east-1"`.
+  - Running something yourself: check `aws configure get region`, or pass `--region us-east-1`.
 - **Retries are safe.** Queue handlers and event handlers can run twice; use the conditional writes and idempotency keys the interfaces define.

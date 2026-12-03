@@ -1,0 +1,5 @@
+{
+  "outcome": "failed",
+  "reason": "not_utf8",
+  "note": "Contains the byte 0xFF, which isn't valid UTF-8 (EB-T03 criterion 3)."
+}

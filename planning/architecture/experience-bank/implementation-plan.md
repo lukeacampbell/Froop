@@ -37,7 +37,7 @@ Acceptance criteria:
    - one long enough that it can't fit one page without pruning (DEL-T03)
    - one with every case in the EB-023 rules (links, escapes, `$|$`, comments, an unknown macro)
 3. Each file has a matching expected-output file listing the items, their categories, and their `text`, so the parser's tests compare against it.
-Status: Planned
+Status: In Progress (2026-12-02, branch `EB-T08-sample-resumes`, stacked on `EB-T02-create-upload`). All three criteria are built and tested in `libs/experience_bank/test_samples.py`. Two deviations: the file over 1 MB is generated at test time, because OPS-016 keeps files over 1 MB out of git; and `\{`, `\}`, and `\textbackslash` wait on EB-Q15. It's Done when CI runs the tests (OPS-T06).
 
 ### EB-T03: Read the upload safely
 Depends on: EB-001, EB-009, EB-026
@@ -46,7 +46,7 @@ Acceptance criteria:
 2. The file is split at `\begin{document}`, and the preamble before it is ignored: never checked, parsed, or stored (EB-026). A body containing `\write18`, `\input`, `\include`, `\openin`, `\openout`, `\read`, `\catcode`, or a `\csname` construction is rejected as `failed`, with a reason naming the command. A file with no `\begin{document}` is checked as a whole. An unmodified Jake's Resume (with `\input{glyphtounicode}` in its preamble) is accepted.
 3. A file over 1 MB, or one that isn't valid UTF-8, is rejected as `failed` with a reason.
 4. Reading and deterministic parsing (this task and T04) stop after a configured time limit (default: 10 seconds) and report `failed` with the reason `timeout`. Bedrock calls for leftover sections have their own limit (EB-024).
-Status: Planned
+Status: In Progress (2026-12-02, branch `EB-T03-read-upload`, stacked on `EB-T08-sample-resumes`). All four criteria are built in `services/parser/reader.py` and tested in `services/parser/test_reader.py` against every EB-T08 sample. The time limit is the setting `PARSER_TIME_LIMIT_SECONDS` (default 10). `Deadline.check()` is the hook EB-T04's parsing calls as it goes. The dangerous-command check is strict: a command in a comment still counts, but an escaped `\` line break followed by a word doesn't. It's Done when CI runs the tests (OPS-T06).
 
 ### EB-T04: Parse header, sections, entries, bullets, and skills without an LLM
 Depends on: EB-T03, EB-003, EB-005, EB-006, EB-012, EB-014, EB-015, EB-016, EB-022, EB-023, EB-026
@@ -65,7 +65,7 @@ Acceptance criteria:
 7. **Duplicates:** repeated bullets are kept as separate items with their own IDs.
 8. **Supported templates:** the macro list comes from one shared definition, the one `supported_templates()` returns (EB-015).
 9. **Plain text:** `text` follows the EB-023 rules exactly, with one test per rule, and every EB-T08 file's `text` matches its expected-output file.
-Status: Planned
+Status: In Progress (2026-12-02, branch `EB-T04-parse-structure`, stacked on `EB-T03-read-upload`). All nine criteria are built and tested. The structure parser is `services/parser/structure.py`. The EB-023 rules are `libs/experience_bank/latex_text.py`, with one test per rule. Every EB-T08 sample matches its expected output. Escaped braces follow the proposed answer to EB-Q15, which is still waiting for Ryan Fusco to decide. Producing bank items and writing them is EB-T05. It's Done when CI runs the tests (OPS-T06).
 
 ## Package and upload contract
 
@@ -89,7 +89,8 @@ Acceptance criteria:
 2. It returns `{docId, url, fields, expiresAt}` for a presigned POST whose policy fixes the key `uploads/{sub}/{docId}.tex`, the content type `application/x-tex`, a size of 1 byte to 1 MB, and a 15-minute expiry.
 3. A test confirms S3 rejects a file over 1 MB, a file with another content type, and a file sent to a different key.
 4. Creating an upload doesn't change the current bank.
-Status: Planned (after EB-T01)
+*Criterion 3, Proposed amendment (Ryan Fusco, 2026-12-02): `moto` doesn't enforce presigned POST policies. A probe showed it stores a 1 MB + 1 byte file, the wrong content type, and a different key, all with status 204. So the unit test decodes the signed policy and checks that it rejects each case: too large, empty, wrong content type, another key or student, another bucket, and after 15 minutes. Sending real files to the real uploads bucket moves to the Phase 3 system test plan, once OPS-T04 creates the bucket.*
+Status: In Progress (2026-12-02, branch `EB-T02-create-upload`, stacked on `EB-T01-experience-bank-package`). Criteria 1, 2, and 4 are built and tested in `libs/experience_bank/test_create_upload.py`. Criterion 3 is tested against the policy, as amended above; the real-bucket check waits for OPS-T04. It's Done when CI runs the tests (OPS-T06).
 
 ## Parser pipeline
 
@@ -102,7 +103,12 @@ Acceptance criteria:
 4. A failed parse leaves the current bank and its pointer untouched, and records `failed` with a reason.
 5. If two uploads finish out of order, only the one whose link was issued later becomes current. The pointer switch is conditional on the pointer being absent or naming an earlier-issued upload (EB-021).
 6. A file that arrives after its link expired is ignored and stays `expired`.
-Status: Planned (after EB-T01 and EB-T04)
+Status: In Progress (2026-12-02, branch `EB-T05-replace-bank`, stacked on `EB-T04-parse-structure`). All six criteria are built and tested in `libs/experience_bank/test_replace_bank.py`. `ExperienceBank` gains `mark_file_arrived`, `store_bank`, `mark_failed`, and `clean_up_replaced`, and the pointer now records when its upload was issued. `get_bank` re-reads the pointer after reading the items, and starts over if a replacement switched it meanwhile (criterion 3). A mutation check confirmed the interleaving test fails without that re-check. `services/parser/bank_items.py` turns a parse into items, and every EB-T08 sample reads back as its expected output. Calling these from the Lambda is EB-T07. It's Done when CI runs the tests (OPS-T06).
+Revised 2026-12-03 for Luke Campbell's PR #20 review (two P1 findings). Implementation notes, Proposed for Ryan Fusco to confirm:
+- **Cleanup removes only replaced uploads.** `clean_up_replaced` deletes the items of uploads issued earlier than the current one, and items with no upload record. An upload issued later is never touched, because it may be about to switch the pointer. Before this, an older upload's delayed cleanup could delete a newer upload's items just before it became current, leaving a current bank with no items.
+- **A parse claim is a lease.** `mark_file_arrived(sub, docId, owner=None)` returns a claim token, or False. It sets `claimToken` and `claimUntil` (the setting `UPLOAD_CLAIM_SECONDS`, default 120, the parser's EB-025 timeout) and keeps the first `pendingSince`, so the EB-021 timeout is unchanged. A `pending` upload can be claimed again once its lease runs out or is released, or by the same `owner`. A duplicate event while another run holds a live claim still returns False. Before this, a run that died after its claim left the upload stuck until it timed out.
+- **EB-T07 must use the claim:** pass the Lambda request ID as `owner` (an asynchronous retry keeps it), pass the token to `store_bank(..., claim=token)`, and call `release_claim` before re-raising an error. With `claim`, a run whose claim was taken over publishes nothing and returns False.
+- **A retry finishes an interrupted publication** (Luke Campbell's second PR #20 review, 2026-12-03). If a run dies after the upload is `parsed` but before the pointer switch, the retried event's `mark_file_arrived` switches the pointer (still conditional on issue order) and cleans up, then returns False because nothing is left to parse. EB-T07 needs no extra code for this. Its handler tests should cover the retry.
 
 ### EB-T06: Classify leftover sections with Bedrock, under the budget
 Depends on: EB-T04, EB-T05, EB-003, EB-013, EB-017, EB-020, EB-024, JDM-I04, JDM-T05, OPS-006
@@ -128,3 +134,13 @@ Acceptance criteria:
 5. A retried S3 event for an upload already processed changes nothing.
 6. The parser's asynchronous on-failure destination is an SQS dead-letter queue, covered by the "DLQ depth above 0" alarm (EB-021). Its maximum asynchronous retry attempts is 1, a setting (EB-025).
 Status: Planned (after EB-T05 and EB-T06)
+
+### EB-T09: Keep `%` in link addresses when deriving `text`
+Depends on: EB-T04, EB-023 amendment A
+Found 2026-12-03, while fixing Luke Campbell's PR #22 review, where the Renderer's sanitizer had the same bug. The dashboard and the Matcher both read `text`, so today they see a link with a raw `%` cut short, or an `\href` with no label.
+Acceptance criteria:
+1. In `text`, `\url{https://example.com/a%20b}` becomes `https://example.com/a%20b`, and `\href{https://example.com/a%20b}{My doc} and more` becomes `My doc and more`.
+2. A `%` anywhere else still starts a comment: in an `\href` label, after a link on the same line, and before a link (which comments the link out).
+3. `source` doesn't change, only `text`. Every EB-T08 sample still matches its expected output, and one new sample has a raw `%` in a link address.
+4. One helper in `libs/experience_bank` decides which `%` starts a comment, for both this rule and the Renderer's sanitizer, replacing the copy in `services/renderer/sanitize.py`, so the two can't drift apart.
+Status: Planned (EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03)

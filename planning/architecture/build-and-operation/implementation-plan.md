@@ -159,14 +159,14 @@ Acceptance criteria:
 2. **Credits and free tier:** the account's credits and free-tier terms are checked, including whether they cover Bedrock, and the result is written in the runbook.
 3. **Teammate access:** IAM users, one each for Graham Cohick (`graham-cohick`) and Luke Campbell (`luke-campbell`), in the group `froop-developers`. *(Changed 2026-12-02 by Ryan Fusco from IAM Identity Center: giving Identity Center users access to an AWS account needs AWS Organizations, which is more setup than three people need.)*
    - **Sign-in:** console password, and the CLI through `aws login` (AWS CLI 2.32 or later), which uses the console sign-in. No access keys: the group's policy denies creating them.
-   - **MFA required:** until a user signs in with MFA, they can only set up MFA and change their password (`froop-require-mfa-self-manage`).
+   - **MFA optional (changed 2026-12-02, Ryan Fusco):** MFA isn't required for teammates. Version 2 of `froop-require-mfa-self-manage` dropped the deny-without-MFA statement and keeps self-service passwords and MFA, and the ban on access keys. Version 1 is kept, so the requirement can be restored.
    - **Permissions:** `ReadOnlyAccess`, `SignInLocalDevelopmentAccess`, and `froop-developer-actions` (invoke `froop-*` Lambdas, redrive `froop-*` queues, query logs). Deploys still go through CI only (criterion 4).
    - **The account holder:** Ryan Fusco's existing admin user gets MFA, and its CLI moves from an access key to `aws login`.
 4. **Deploys go through CI only.** Nobody applies Terraform to dev from a laptop, except the one-time bootstrap (OPS-T02).
 5. **CI trust:** the GitHub OIDC provider's deploy role trusts only `lukeacampbell/Froop` on `main`, and the read-only plan role trusts only that repository's pull requests. Luke Campbell, as the repository's owner, adds the role ARNs as repository variables and turns on branch protection for `main`.
 6. **Deploy role limits:** *Rec:* the deploy role can create IAM roles and policies only with names starting `froop-` and only with the `froop-boundary` permissions boundary, rather than full administrator access.
 7. **Quotas checked early:** Lambda concurrent executions (new accounts often start at 10, which breaks reserved concurrency and SQS scaling; request an increase if so) and Bedrock tokens per minute for the configured models.
-8. **Manual service setup:** Bedrock model access in `us-east-1` (Anthropic models may need a one-time use-case form) for the parser's small Claude Haiku model (EB-024) and the Matcher's model, with each one's model ID and price per token written in the runbook, and the SES sender and demo recipients verified (OPS-008, OPS-015).
+8. **Manual service setup:** Bedrock model access in `us-east-1` (Anthropic models may need a one-time use-case form) for the parser's model (Amazon Nova Micro, EB-024 as amended 2026-12-03; Amazon models need no use-case form) and the Matcher's model, with each one's model ID and price per token written in the runbook, and the SES sender and demo recipients verified (OPS-008, OPS-015).
 9. **Data responsibility:** the account holder receives data-deletion requests and follows the runbook's manual deletion steps (WEB-012).
 Status: In Progress (2026-12-02; account setup only, which is not application code, so it starts before Phase 2).
 - **Done (2026-12-02):**

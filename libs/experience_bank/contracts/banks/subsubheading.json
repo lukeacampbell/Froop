@@ -1,0 +1,112 @@
+{
+ "docId": "sample-subsubheading",
+ "status": "parsed",
+ "header": {
+  "itemId": "sample-subsubheading.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:alex@example.com}{\\underline{alex@example.com}} $|$\n    \\href{https://example.com/alex}{\\underline{example.com/alex}}\n\\end{center}",
+  "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+ },
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-subsubheading",
+    "itemType": "Section",
+    "itemId": "sample-subsubheading.0002",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-subsubheading",
+      "itemType": "Entry",
+      "itemId": "sample-subsubheading.0003",
+      "sectionId": "sample-subsubheading.0002",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern",
+        "text": "Software Engineering Intern"
+       },
+       "topRight": {
+        "source": "May 2024 -- Aug. 2024",
+        "text": "May 2024 – Aug. 2024"
+       },
+       "bottomLeft": {
+        "source": "Placeholder Corp",
+        "text": "Placeholder Corp"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-subsubheading",
+        "itemType": "Bullet",
+        "itemId": "sample-subsubheading.0004",
+        "sectionId": "sample-subsubheading.0002",
+        "entryId": "sample-subsubheading.0003",
+        "position": 0,
+        "source": "Migrated a reporting service to Python 3.12",
+        "text": "Migrated a reporting service to Python 3.12"
+       }
+      ],
+      "subEntries": [
+       {
+        "docId": "sample-subsubheading",
+        "itemType": "Entry",
+        "itemId": "sample-subsubheading.0005",
+        "sectionId": "sample-subsubheading.0002",
+        "entryType": "subrole",
+        "position": 1,
+        "fields": {
+         "left": {
+          "source": "Returning Software Engineering Intern",
+          "text": "Returning Software Engineering Intern"
+         },
+         "right": {
+          "source": "May 2025 -- Aug. 2025",
+          "text": "May 2025 – Aug. 2025"
+         }
+        },
+        "parentEntryId": "sample-subsubheading.0003",
+        "bullets": [
+         {
+          "docId": "sample-subsubheading",
+          "itemType": "Bullet",
+          "itemId": "sample-subsubheading.0006",
+          "sectionId": "sample-subsubheading.0002",
+          "entryId": "sample-subsubheading.0005",
+          "position": 0,
+          "source": "Led the move of nightly jobs to a queue",
+          "text": "Led the move of nightly jobs to a queue"
+         },
+         {
+          "docId": "sample-subsubheading",
+          "itemType": "Bullet",
+          "itemId": "sample-subsubheading.0007",
+          "sectionId": "sample-subsubheading.0002",
+          "entryId": "sample-subsubheading.0005",
+          "position": 1,
+          "source": "Mentored two new interns",
+          "text": "Mentored two new interns"
+         }
+        ],
+        "subEntries": []
+       }
+      ]
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": []
+}

@@ -1,0 +1,45 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com | example.com/alex"
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Software Engineering Intern",
+            "topRight": "May 2024 – Aug. 2024",
+            "bottomLeft": "Placeholder Corp",
+            "bottomRight": "Springfield, ST"
+          },
+          "bullets": [
+            "Migrated a reporting service to Python 3.12"
+          ],
+          "subEntries": [
+            {
+              "entryType": "subrole",
+              "fields": {
+                "left": "Returning Software Engineering Intern",
+                "right": "May 2025 – Aug. 2025"
+              },
+              "bullets": [
+                "Led the move of nightly jobs to a queue",
+                "Mentored two new interns"
+              ],
+              "subEntries": []
+            }
+          ]
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "\\resumeSubSubheading is a further role at the same organization, and \\resumeSubItem is a bullet (EB-016)."
+}

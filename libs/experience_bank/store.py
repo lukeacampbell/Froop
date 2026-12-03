@@ -59,11 +59,24 @@ def upload_records(table, sub):
     return query_all(table, KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with(prefix))
 
 
+def all_item_keys(table, sub):
+    """Every bank item of every upload, with its docId (for cleaning up replaced banks)."""
+    prefix = froop_keys.doc(sub, "ITEM", "x")["SK"][:-1]
+    return query_all(table, ProjectionExpression="PK, SK, docId",
+                     KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with(prefix))
+
+
 def all_doc_keys(table, sub):
     return query_all(table, ProjectionExpression="PK, SK",
                      KeyConditionExpression=Key("PK").eq(froop_keys.user_pk(sub)) & Key("SK").begins_with("DOC#"))
 
 
-def put(table, item):
+def upload_object_key(sub, doc_id):
+    """The S3 key of an uploaded file (EB-I01). The parser takes the student from it."""
+    froop_keys.doc(sub, "UPLOAD", doc_id)  # validates both before they go into a key
+    return f"uploads/{sub}/{doc_id}.tex"
+
+
+def put(table, item, **kwargs):
     """Write one DOC# item after the shared itemType and size check (DB-T02)."""
-    table.put_item(Item=froop_keys.check_item(item))
+    table.put_item(Item=froop_keys.check_item(item), **kwargs)

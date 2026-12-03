@@ -1,0 +1,6 @@
+{
+  "outcome": "failed",
+  "reason": "dangerous_command",
+  "command": "\\catcode",
+  "note": "The command is in the document body (EB-009, EB-T03 criterion 2)."
+}

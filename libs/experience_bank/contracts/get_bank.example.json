@@ -3,8 +3,8 @@
   "status": "parsed",
   "header": {
     "itemId": "doc1.0001",
-    "source": "\\textbf{\\Huge \\scshape Alex Example} \\ alex@example.edu",
-    "text": "Alex Example alex@example.edu"
+    "source": "\\textbf{\\Huge \\scshape Alex Example} \\\\ alex@example.com",
+    "text": "Alex Example alex@example.com"
   },
   "sections": {
     "education": [
@@ -28,11 +28,19 @@
             "entryType": "education",
             "position": 0,
             "fields": {
-              "title": {
+              "topLeft": {
                 "source": "Example State University",
                 "text": "Example State University"
               },
-              "dates": {
+              "topRight": {
+                "source": "Springfield, ST",
+                "text": "Springfield, ST"
+              },
+              "bottomLeft": {
+                "source": "Bachelor of Science in Computer Science",
+                "text": "Bachelor of Science in Computer Science"
+              },
+              "bottomRight": {
                 "source": "Aug. 2023 -- May 2027",
                 "text": "Aug. 2023 – May 2027"
               }
@@ -66,17 +74,21 @@
             "entryType": "role",
             "position": 0,
             "fields": {
-              "title": {
+              "topLeft": {
                 "source": "Software Intern",
                 "text": "Software Intern"
               },
-              "organization": {
+              "topRight": {
+                "source": "May 2025 -- Aug. 2025",
+                "text": "May 2025 – Aug. 2025"
+              },
+              "bottomLeft": {
                 "source": "Sample Labs",
                 "text": "Sample Labs"
               },
-              "dates": {
-                "source": "May 2025 -- Aug. 2025",
-                "text": "May 2025 – Aug. 2025"
+              "bottomRight": {
+                "source": "Remote",
+                "text": "Remote"
               }
             },
             "bullets": [
@@ -111,11 +123,11 @@
                 "parentEntryId": "doc1.0005",
                 "position": 1,
                 "fields": {
-                  "title": {
+                  "left": {
                     "source": "Lead Intern",
                     "text": "Lead Intern"
                   },
-                  "dates": {
+                  "right": {
                     "source": "Aug. 2025",
                     "text": "Aug. 2025"
                   }
@@ -162,11 +174,11 @@
             "entryType": "project",
             "position": 0,
             "fields": {
-              "title": {
+              "left": {
                 "source": "\\textbf{Gradebook} $|$ \\emph{Flask}",
                 "text": "Gradebook | Flask"
               },
-              "dates": {
+              "right": {
                 "source": "2024",
                 "text": "2024"
               }

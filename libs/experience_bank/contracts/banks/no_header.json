@@ -1,0 +1,114 @@
+{
+ "docId": "sample-no-header",
+ "status": "parsed",
+ "header": null,
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-no-header",
+    "itemType": "Section",
+    "itemId": "sample-no-header.0001",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-no-header",
+      "itemType": "Entry",
+      "itemId": "sample-no-header.0002",
+      "sectionId": "sample-no-header.0001",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern",
+        "text": "Software Engineering Intern"
+       },
+       "topRight": {
+        "source": "May 2025 -- Aug. 2025",
+        "text": "May 2025 – Aug. 2025"
+       },
+       "bottomLeft": {
+        "source": "Sample Labs",
+        "text": "Sample Labs"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-no-header",
+        "itemType": "Bullet",
+        "itemId": "sample-no-header.0003",
+        "sectionId": "sample-no-header.0001",
+        "entryId": "sample-no-header.0002",
+        "position": 0,
+        "source": "Cut report generation time by 40\\% by caching \\textbf{SQL} queries",
+        "text": "Cut report generation time by 40% by caching SQL queries"
+       },
+       {
+        "docId": "sample-no-header",
+        "itemType": "Bullet",
+        "itemId": "sample-no-header.0004",
+        "sectionId": "sample-no-header.0001",
+        "entryId": "sample-no-header.0002",
+        "position": 1,
+        "source": "Wrote unit tests for the R\\&D data pipeline in \\emph{Python}",
+        "text": "Wrote unit tests for the R&D data pipeline in Python"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "sample-no-header",
+      "itemType": "Entry",
+      "itemId": "sample-no-header.0005",
+      "sectionId": "sample-no-header.0001",
+      "entryType": "role",
+      "position": 1,
+      "fields": {
+       "topLeft": {
+        "source": "Teaching Assistant",
+        "text": "Teaching Assistant"
+       },
+       "topRight": {
+        "source": "Jan. 2024 -- Present",
+        "text": "Jan. 2024 – Present"
+       },
+       "bottomLeft": {
+        "source": "Example State University",
+        "text": "Example State University"
+       },
+       "bottomRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-no-header",
+        "itemType": "Bullet",
+        "itemId": "sample-no-header.0006",
+        "sectionId": "sample-no-header.0001",
+        "entryId": "sample-no-header.0005",
+        "position": 0,
+        "source": "Held weekly office hours for 120 students in data structures",
+        "text": "Held weekly office hours for 120 students in data structures"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": []
+}

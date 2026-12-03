@@ -30,7 +30,7 @@ Acceptance criteria:
 3. The template uses only packages included in the Renderer image (T07). Jake's Resume needs `latexsym`, `fullpage`, `titlesec`, `marvosym`, `color`, `verbatim`, `enumitem`, `hyperref`, `fancyhdr`, `babel` (English), `tabularx`, and `glyphtounicode.tex`.
 4. A sample bank renders to a PDF with no LaTeX errors.
 5. **Done first:** the Renderer's container image (TeX with only the packages the template needs) compiles the clean EB-T08 sample inside the Lambda runtime, with only `/tmp` writable (`TEXMFVAR`, `TEXMFCACHE`, and the output directory under `/tmp`). The image size, the compile time, and the cold-start time are written in `architecture.md`. If any of them is a problem, a `Proposed` decision is recorded before more delivery work is built. If the group accepts SYS-Q06, a throwaway version of this test runs before Phase 2 and its results are recorded early.
-Status: Planned
+Status: In Progress (2026-12-02, branch `DEL-T01-resume-template`, stacked on `EB-T05-replace-bank`). Criteria 1 to 3 are built in `services/renderer/template.py` and tested in `services/renderer/test_template.py`. Criteria 4 and 5 need a TeX compile inside the Renderer's Lambda container: Docker Desktop is installed on Ryan Fusco's machine but isn't running, and there's no local TeX. By this task's own rule, no further delivery work is built until criterion 5's measurements are recorded.
 
 ### DEL-T02: Sanitize source and compile safely
 Depends on: DEL-002, DEL-023, EB-009, EB-012, EB-023, EB-T01

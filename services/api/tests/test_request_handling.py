@@ -6,19 +6,50 @@ deployed request takes, including how the authorizer's claims arrive.
 """
 import json
 import os
-import sys
 import logging
 import unittest
 from unittest.mock import patch
 
 from froop_api import routes
-from handler import handler
+from froop_api.deps import get_profile_store
+from handler import app
+
+from tests.helpers import OTHER_SUB, SUB, invoke
 
 # Keep test output readable. `assertLogs` still captures every record.
 logging.getLogger("froop.api").handlers = [logging.NullHandler()]
 
-SUB = "11111111-2222-3333-4444-555555555555"
-OTHER_SUB = "99999999-8888-7777-6666-000000000000"
+ME = {
+    "profile": {"email": "student@example.edu"},
+    "settings": {"deliveryMode": "daily", "titleIncludes": ["intern"], "titleExcludes": [], "locationIncludes": []},
+}
+
+
+class FakeProfileStore:
+    """Stands in for the real store here. WEB-T05's own tests use the real one."""
+
+    def __init__(self):
+        self.subs = []
+
+    def get_or_create(self, sub):
+        self.subs.append(sub)
+        return ME
+
+    def replace_settings(self, sub, settings):
+        self.subs.append(sub)
+        return ME
+
+
+FAKE_STORE = FakeProfileStore()
+
+
+def setUpModule():
+    app.dependency_overrides[get_profile_store] = lambda: FAKE_STORE
+
+
+def tearDownModule():
+    app.dependency_overrides.pop(get_profile_store, None)
+
 
 # (method, path, valid JSON body or None) for every signed-in route.
 ROUTES = [
@@ -42,43 +73,8 @@ ROUTES = [
 ]
 
 
-def invoke(method, path, *, sub=None, body=None, query="", headers=None, raw_body=None):
-    """Send one API Gateway payload-2.0 event through the Lambda handler."""
-    all_headers = {"content-type": "application/json", "host": "api.test"}
-    all_headers.update({k.lower(): v for k, v in (headers or {}).items()})
-    request_context = {
-        "accountId": "000000000000",
-        "apiId": "test",
-        "domainName": "api.test",
-        "http": {
-            "method": method,
-            "path": path,
-            "protocol": "HTTP/1.1",
-            "sourceIp": "127.0.0.1",
-            "userAgent": "unittest",
-        },
-        "requestId": "test-request",
-        "routeKey": "$default",
-        "stage": "$default",
-        "timeEpoch": 0,
-    }
-    if sub is not None:
-        request_context["authorizer"] = {"jwt": {"claims": {"sub": sub}, "scopes": []}}
-    if raw_body is None and body is not None:
-        raw_body = json.dumps(body)
-    event = {
-        "version": "2.0",
-        "routeKey": "$default",
-        "rawPath": path,
-        "rawQueryString": query,
-        "headers": all_headers,
-        "requestContext": request_context,
-        "body": raw_body,
-        "isBase64Encoded": False,
-    }
-    result = handler(event, object())
-    payload = json.loads(result["body"]) if result.get("body") else None
-    return result["statusCode"], payload
+# Routes whose handlers are still placeholders. `/me` is built (WEB-T05).
+STUB_ROUTES = [route for route in ROUTES if route[1] != "/me"]
 
 
 def assert_error_shape(test, payload):
@@ -95,15 +91,25 @@ class Criterion1Health(unittest.TestCase):
         self.assertEqual(payload, {"status": "ok"})
 
     def test_health_reads_nothing(self):
-        # The service holds no AWS client at all, so there is nothing to read with.
-        invoke("GET", "/health")
-        self.assertNotIn("boto3", sys.modules)
-        self.assertNotIn("botocore", sys.modules)
+        # Health never asks for a store, so it can't reach the table or a bucket.
+        def no_store():
+            raise AssertionError("GET /health must not build a store")
+
+        with patch.dict(app.dependency_overrides, {get_profile_store: no_store}):
+            status, _ = invoke("GET", "/health")
+        self.assertEqual(status, 200)
 
 
 class Criterion2RoutesAndSignIn(unittest.TestCase):
-    def test_every_route_exists(self):
+    def test_built_routes_answer(self):
         for method, path, body in ROUTES:
+            if (method, path, body) not in STUB_ROUTES:
+                with self.subTest(route=f"{method} {path}"):
+                    status, payload = invoke(method, path, sub=SUB, body=body)
+                    self.assertEqual((status, payload), (200, ME))
+
+    def test_every_other_route_exists(self):
+        for method, path, body in STUB_ROUTES:
             with self.subTest(route=f"{method} {path}"):
                 status, payload = invoke(method, path, sub=SUB, body=body)
                 # 501 means "registered, handler not built yet". 404 would mean missing.
@@ -166,8 +172,14 @@ class Criterion2RoutesAndSignIn(unittest.TestCase):
 
 
 class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
+    def test_a_built_handler_receives_the_claims_sub(self):
+        FAKE_STORE.subs.clear()
+        invoke("GET", "/me", sub=SUB, query=f"sub={OTHER_SUB}")
+        invoke("PUT", "/me", sub=SUB, body=ROUTES[1][2])
+        self.assertEqual(FAKE_STORE.subs, [SUB, SUB])
+
     def test_handler_receives_the_claims_sub(self):
-        for method, path, body in ROUTES:
+        for method, path, body in STUB_ROUTES:
             with self.subTest(route=f"{method} {path}"):
                 with patch.object(routes, "not_built", return_value={}) as handler_body:
                     invoke(method, path, sub=SUB, body=body)
@@ -229,7 +241,7 @@ class Criterion4ErrorShape(unittest.TestCase):
         secret = "database password hunter2 at /var/task/froop_api/routes.py"
         with patch.object(routes, "not_built", side_effect=RuntimeError(secret)):
             with self.assertLogs("froop.api", level="INFO") as logs:
-                status, payload = invoke("GET", "/me", sub=SUB)
+                status, payload = invoke("GET", "/matches", sub=SUB)
         self.assertEqual(status, 500)
         self.assertEqual(payload, {"error": {"code": "internal_error", "message": "Something went wrong."}})
         text = json.dumps(payload) + "\n".join(logs.output)
@@ -336,27 +348,27 @@ class Criterion7DevClaims(unittest.TestCase):
     def test_dev_header_is_ignored_when_the_setting_is_off(self):
         with patch.dict(os.environ, {}, clear=False):
             os.environ.pop("FROOP_DEV_AUTH", None)
-            status, _ = invoke("GET", "/me", headers=self.HEADERS)
+            status, _ = invoke("GET", "/matches", headers=self.HEADERS)
         self.assertEqual(status, 401)
 
     def test_dev_header_works_when_the_setting_is_on(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
             with patch.object(routes, "not_built", return_value={}) as handler_body:
-                status, _ = invoke("GET", "/me", headers=self.HEADERS)
+                status, _ = invoke("GET", "/matches", headers=self.HEADERS)
         self.assertEqual(status, 200)
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_setting_on_without_the_header_is_still_401(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
-            status, _ = invoke("GET", "/me")
+            status, _ = invoke("GET", "/matches")
         self.assertEqual(status, 401)
 
     def test_setting_is_ignored_inside_lambda(self):
         env = {"FROOP_DEV_AUTH": "1", "AWS_LAMBDA_FUNCTION_NAME": "froop-dev-api"}
         with patch.dict(os.environ, env):
-            status, _ = invoke("GET", "/me", headers=self.HEADERS)
+            status, _ = invoke("GET", "/matches", headers=self.HEADERS)
         self.assertEqual(status, 401)
 
     def test_other_values_of_the_setting_do_not_enable_it(self):
@@ -364,14 +376,14 @@ class Criterion7DevClaims(unittest.TestCase):
             with self.subTest(value=value):
                 with patch.dict(os.environ, {"FROOP_DEV_AUTH": value}):
                     os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
-                    status, _ = invoke("GET", "/me", headers=self.HEADERS)
+                    status, _ = invoke("GET", "/matches", headers=self.HEADERS)
                 self.assertEqual(status, 401)
 
     def test_authorizer_claims_win_over_the_dev_header(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
             with patch.object(routes, "not_built", return_value={}) as handler_body:
-                invoke("GET", "/me", sub=SUB, headers={"x-froop-dev-sub": OTHER_SUB})
+                invoke("GET", "/matches", sub=SUB, headers={"x-froop-dev-sub": OTHER_SUB})
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
 

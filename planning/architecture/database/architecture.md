@@ -302,6 +302,12 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   - **Ryan Fusco agrees (2026-11-23).** EB-019 is amended to match, and DB-I02 above now uses `uploadExpiresAt`.
   - **Graham Cohick agrees (2026-11-23).** Resolved: all three owners agree.
   - Reasoning: DB-T01 selects expiresAt as the table TTL attribute, while EB-019/DB-I02 reuse that name for the link deadline. [DynamoDB TTL documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-how-to.html) specifies one attribute name for deletion eligibility. Luke agrees to the proposed separation; Ryan and Graham must confirm it before the shared schema is changed.
+- **DB-Q11: The matches index holds no posting title, company, or location.** Raised by Graham Cohick (2026-12-03) while reviewing DB-T01 (PR #12). GSI3 projects `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey` (`infra/modules/data/table.json`). The matches feed, `GET /matches` (WEB-I01, DB-AP08), also returns each match's `title`, `company`, and `location`. Those live inside `postingSnapshot`, and an index can project only top-level attributes, so the feed can't get them from GSI3. Two options:
+  1. **Top-level copies.** The Matcher also writes `title`, `company`, and `location` as top-level attributes when it creates a match, and GSI3 projects them. One index query serves a page of the feed.
+  2. **Base-table read.** The API queries GSI3 for a page, then reads those matches from the base table (one `BatchGetItem` of up to 100 keys) for the three fields. No schema change, but a second request for every page, and it reads whole match items, snapshots included.
+  - **Graham Cohick's recommendation:** option 1. It adds three small strings to each match and keeps the feed to one query. Changing a GSI's projection later means deleting and recreating the index, so it's cheapest to settle before OPS-T04 first deploys the table. If it isn't settled by then, WEB-T08 uses option 2.
+  - Owner: Luke Campbell (writes Match items), Ryan Fusco (coordinator; `table.json`)
+  - Blocks: nothing. WEB-T08 can be built either way; the answer decides which read it uses.
 
 ### DB-I04 amendment B: Jobicy discovery (JDM-Q07 / JDM-T12)
 Status: Proposed for shared adoption. Luke authorized implementation on 2026-11-29;
@@ -412,5 +418,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
+| DB-Q11 | this file | Luke Campbell and Ryan Fusco: decide whether a match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
 | JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

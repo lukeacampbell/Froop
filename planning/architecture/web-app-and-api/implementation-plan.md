@@ -34,7 +34,7 @@ Acceptance criteria:
 5. A JSON body with a field the endpoint doesn't define is rejected with 400.
 6. Logs are JSON and include the route, the status, and `sub`. A test that sends a token, an email address, and resume text through each route finds none of them in the log output.
 7. Test claims for local development can be supplied only when a development setting is on. With that setting off, as in every deployed environment, a request without authorizer claims gets 401.
-Status: In Progress (2026-12-02; early start agreed by all three owners in `planning/AGENTS.md`). Implemented in `services/api/` on branch `WEB-T01-api-request-handling`, with 31 unit tests passing locally. Not Done: no CI workflow runs for `services/api/` yet (OPS-005, OPS-T06).
+Status: In Progress. Built and merged to `main` in PR #7 (2026-12-03, approved by Ryan Fusco): `services/api/`, with 31 unit tests passing locally. Not Done: its tests haven't run in CI yet. `ci.yml` (OPS-T06, PR #11) will run them.
 Implementation notes (2026-12-02), for Graham Cohick to confirm:
 - **Three routes are left out:** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. Criterion 2 says every route in WEB-001, but WEB-015 and JDM-I01 amendment A remove these three for the fixed Jobicy feed. A test checks that they answer 404. Graham Cohick marked WEB-015 Accepted and in effect on 2026-12-02, and criterion 2 and WEB-001 now say so.
 - **Routes whose handlers aren't built answer 501 `not_implemented`.** That status isn't in WEB-I01. It disappears as WEB-T05 to WEB-T10 build each handler.
@@ -52,7 +52,7 @@ Acceptance criteria:
 3. Self sign-up is controlled by one variable for each environment, and it is off by default. With it off, the hosted UI offers no sign-up and a sign-up request is refused. With it on, a new student can sign up.
 4. Callback and sign-out URLs come from a variable for each environment. Localhost is allowed in dev and not in prod.
 5. The module outputs the user pool ID, the client ID, and the hosted UI domain, for the API's authorizer and the dashboard's build.
-Status: In Progress (2026-12-02). Written in `infra/modules/app/` on branch `WEB-T02-cognito-sign-in`: `terraform validate` is clean and 11 Terraform tests pass against a mocked AWS provider. Not Done: nothing has been applied, so no user pool exists, and no environment calls the module yet.
+Status: In Progress. Built and merged to `main` in PR #9 (2026-12-03, approved by Ryan Fusco): the Cognito part of `infra/modules/app/`, with 11 Terraform tests passing locally against a mocked provider. Not Done: nothing has been applied, so no user pool exists; no environment calls the module yet; and CI doesn't run this module's tests.
 Implementation notes (2026-12-02), for Graham Cohick to confirm:
 - **Not wired into `infra/envs/dev`.** That folder is shared, OPS-T03 hasn't built the environment, and the one root there today is the Jobicy worker's (JDM-Q10). Adding the `module "app"` block is a change every owner reviews.
 - **Tested against a mocked provider only.** The tests check the configuration Terraform would send. Whether Cognito accepts it, and criterion 3's "a sign-up request is refused", can only be confirmed once it is applied to the dev account.
@@ -168,9 +168,8 @@ Acceptance criteria:
 7. The API's address and the Cognito settings come from build settings. None is written in the source.
 8. The dashboard is built with Vite, React, and TypeScript, and signs in with `oidc-client-ts` (WEB-014). It has no router library and doesn't use Amplify.
 9. The types for every WEB-I01 request and response are generated with `openapi-typescript` from the API's OpenAPI schema, never written by hand (WEB-014 amendment).
-Status: In Progress (2026-12-02). Implemented in `web/` on branch `WEB-T11-dashboard-shell`, with 44 unit tests passing locally, a clean type-check, and a production build. Not Done: no CI workflow runs for `web/` yet (OPS-005, WEB-T16), and sign-in hasn't been tried against a real Cognito user pool, which doesn't exist until WEB-T02.
+Status: In Progress. Built and merged to `main` in PR #8 (2026-12-03): `web/`, with 44 unit tests passing locally, a clean type-check, and a production build. Ryan Fusco added a fix before merging: sign-in now finishes once when React's StrictMode starts the page twice. Not Done: no CI workflow runs for `web/` yet (WEB-T16), and sign-in hasn't been tried against a real Cognito user pool.
 Implementation notes (2026-12-02), for Graham Cohick to confirm:
-- **Built on WEB-T01's branch.** Criterion 9 needs the API's OpenAPI schema, and `services/api/` isn't on `main` until WEB-T01's pull request merges.
 - **The generated types cover requests but few responses yet.** WEB-T01's handlers are placeholders with no response shapes, so `GET /me`'s response is untyped until WEB-T05. Regenerating the types is part of each later API task.
 - **A small script was added to the API folder,** `services/api/dump_openapi.py`, which prints the schema for `npm run generate:types`.
 - **Tokens are kept in `sessionStorage`,** so they are gone when the tab closes. The token is not renewed silently: when it expires, the next API call answers 401 and the student signs in again.

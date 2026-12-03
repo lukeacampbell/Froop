@@ -20,6 +20,7 @@ This plan builds the design in `architecture.md`: decisions WEB-001 to WEB-014 (
 | Waiting on | Tasks it blocks |
 |---|---|
 | DB-I04 amendment A (regeneration): Luke Campbell | T10, and through it T12 and T14 |
+| The first-subscription backlog question on JDM-I01 amendment A, and the Source record seed (JDM-T13): Luke Campbell | T07, and through it T13 |
 
 ## API foundations
 
@@ -27,13 +28,19 @@ This plan builds the design in `architecture.md`: decisions WEB-001 to WEB-014 (
 Depends on: WEB-001, WEB-005
 Acceptance criteria:
 1. `GET /health` returns 200 without a token and reads nothing from the table or S3.
-2. Every other route in WEB-001 exists. A request that arrives without the authorizer's `sub` claim gets 401, and the handler for that route does not run.
+2. Every other route in WEB-001, as amended by WEB-015, exists. A request that arrives without the authorizer's `sub` claim gets 401, and the handler for that route does not run.
 3. A handler receives the user's `sub` only from the authorizer's claims. A `sub` supplied in the path, query, or body is never used as the user.
 4. Every error response is `{"error": {"code", "message"}}` with status 400, 401, 404, 409, or 429. An unhandled exception returns 500 with no stack trace or internal detail in the body.
 5. A JSON body with a field the endpoint doesn't define is rejected with 400.
 6. Logs are JSON and include the route, the status, and `sub`. A test that sends a token, an email address, and resume text through each route finds none of them in the log output.
 7. Test claims for local development can be supplied only when a development setting is on. With that setting off, as in every deployed environment, a request without authorizer claims gets 401.
-Status: Planned
+Status: In Progress (2026-12-02; early start agreed by all three owners in `planning/AGENTS.md`). Implemented in `services/api/` on branch `WEB-T01-api-request-handling`, with 31 unit tests passing locally. Not Done: no CI workflow runs for `services/api/` yet (OPS-005, OPS-T06).
+Implementation notes (2026-12-02), for Graham Cohick to confirm:
+- **Three routes are left out:** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. Criterion 2 says every route in WEB-001, but WEB-015 and JDM-I01 amendment A remove these three for the fixed Jobicy feed. A test checks that they answer 404. Graham Cohick marked WEB-015 Accepted and in effect on 2026-12-02, and criterion 2 and WEB-001 now say so.
+- **Routes whose handlers aren't built answer 501 `not_implemented`.** That status isn't in WEB-I01. It disappears as WEB-T05 to WEB-T10 build each handler.
+- **Sign-in is checked before the body is read.** FastAPI parses a JSON body before its dependencies run, so a request with no claims and a malformed body would otherwise get 400. A custom route class checks first, and a test covers it.
+- **The local test-claims setting** is the environment variable `FROOP_DEV_AUTH=1` with an `x-froop-dev-sub` header. It is ignored whenever `AWS_LAMBDA_FUNCTION_NAME` is set (criterion 7, WEB-005).
+- **Not in this task:** the Dockerfile and image (WEB-T03, OPS-T05), and any AWS call.
 
 ## Infrastructure
 
@@ -91,16 +98,17 @@ Acceptance criteria:
 5. The API reads and deletes the bank only through the bank package. No code in the API queries experience items directly.
 Status: Planned (after EB-T01 and EB-T02)
 
-### WEB-T07: Sources, subscriptions, and refresh
-Depends on: WEB-T01, JDM-I01, JDM-009, DB-I04, DB-T01, DB-T02
-Acceptance criteria:
-1. `GET /sources` returns every catalog source and only the caller's private sources, each marked with whether the caller is subscribed.
-2. `POST /sources` accepts a board token or board URL that passes the shared validation in JDM-I01, and returns 201. Anything else is rejected with 400 and nothing is written. Adding the same board twice returns 409.
-3. `DELETE /sources/{sourceId}` deletes the caller's own private source and their subscription to it, and returns 204. For a catalog source, or another student's private source, it returns 404 and changes nothing.
-4. `POST /subscriptions/{sourceId}` returns 201 for a catalog source or the caller's own private source, 409 when already subscribed, and 404 for another student's private source. `DELETE` returns 204 whether or not the caller was subscribed.
-5. `POST /sources/{sourceId}/refresh` returns 202 and records the request before sending anything to a queue. Within the cooldown it returns 429 with `retryAfterSeconds`. Two requests at once start one refresh.
-6. Source IDs have the forms in JDM-009. A private source ID that encodes another student's `sub` gives no access to that student's source: ownership is read from the stored record.
-Status: Blocked (JDM-I01 is being changed for the Jobicy feed; WEB-015 and JDM-Q12 are Proposed. The criteria below describe the Greenhouse design and will be rewritten.)
+### WEB-T07: Sources and subscriptions
+Depends on: WEB-T01, WEB-015, JDM-I01 amendment A, DB-I04 amendment B revision 2, DB-T01, DB-T02
+Acceptance criteria (rewritten 2026-12-02 for the fixed Jobicy feed, WEB-015):
+1. `GET /sources` returns `catalog` with the one feed, `jobicy.engineering`, and an empty `private`. The feed is marked with whether the caller is subscribed, and carries `lastSuccessAt` and `lastErrorCode`.
+2. The feed and its health are read from the Source record (`SOURCE#jobicy.engineering` / `META`). The API never reads the feed's `DISCOVERY` item.
+3. `POST /subscriptions/jobicy.engineering` writes the caller's Subscription item with a conditional write and returns 201. A second request returns 409 and writes nothing.
+4. `DELETE /subscriptions/jobicy.engineering` removes the caller's Subscription item and returns 204, whether or not the caller was subscribed.
+5. Either request with any other `sourceId` returns 404 and writes nothing.
+6. `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh` return 404.
+7. One student's request never reads or changes another student's Subscription item.
+Status: Blocked (JDM-I01 amendment A doesn't yet say which side creates the backlog work on a first subscription, which decides whether this task writes Work items; and the Source record isn't seeded until JDM-T13)
 
 ### WEB-T08: Matches feed and one match (`GET /matches`, `GET /matches/{postingKey}`)
 Depends on: WEB-T01, WEB-T04, WEB-006, WEB-007, DB-I03, DB-I04, DEL-I01, DB-T01, DB-T02
@@ -167,12 +175,12 @@ Status: Blocked (WEB-T10)
 
 ### WEB-T13: Sources screen
 Depends on: WEB-T11, WEB-T07
-Acceptance criteria:
-1. The screen lists catalog sources and the student's private sources separately, with each one's subscription state, last successful check, and last error.
-2. The student can subscribe and unsubscribe, and the list shows the new state without a page reload.
-3. The student can add a private board by token or URL. A 400 or 409 from the API is shown as a message next to the form.
-4. The student can delete a private board, after confirming.
-5. Refresh shows that a check was requested. On 429 it shows how long to wait.
+Acceptance criteria (rewritten 2026-12-02 for the fixed Jobicy feed, WEB-015):
+1. The screen shows the one feed with its name, whether the student is subscribed, when it was last checked, and its last error if there is one.
+2. The screen says that listings come from Jobicy.
+3. The student can subscribe and unsubscribe, and the screen shows the new state without a page reload.
+4. A 409 from subscribing is shown as "already subscribed", not as an error.
+5. The screen has no way to add a board, delete a source, or refresh.
 Status: Blocked (WEB-T07)
 
 ### WEB-T14: Matches and Match screens

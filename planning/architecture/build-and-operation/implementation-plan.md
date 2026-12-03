@@ -167,7 +167,18 @@ Acceptance criteria:
 7. **Quotas checked early:** Lambda concurrent executions (new accounts often start at 10, which breaks reserved concurrency and SQS scaling; request an increase if so) and Bedrock tokens per minute for the configured models.
 8. **Manual service setup:** Bedrock model access in `us-east-1` (Anthropic models may need a one-time use-case form) for the parser's small Claude Haiku model (EB-024) and the Matcher's model, with each one's model ID and price per token written in the runbook, and the SES sender and demo recipients verified (OPS-008, OPS-015).
 9. **Data responsibility:** the account holder receives data-deletion requests and follows the runbook's manual deletion steps (WEB-012).
-Status: In Progress (2026-12-02; account setup only, which is not application code, so it starts before Phase 2). Done: the `froop-developers` group and its two policies. Next: the account password policy, the two users, MFA on the admin user, a request for a higher Lambda concurrency quota (the account's limit is 10), S3 account-level Block Public Access, and a check of credits (criterion 2).
+Status: In Progress (2026-12-02; account setup only, which is not application code, so it starts before Phase 2).
+- **Done (2026-12-02):**
+  - the `froop-developers` group and its two policies
+  - an account password policy: at least 14 characters, all four character types, and no reuse of the last 5
+  - users `graham-cohick` and `luke-campbell`, each with a temporary password that must be changed at first sign-in
+  - a request to raise Lambda concurrent executions from 10 to 1000 (criterion 7; pending with AWS)
+  - an earlier course's resources in the account are switched off: its CI user's access key is inactive, and its Lambda can't run (reserved concurrency 0). Nothing was deleted.
+- **Next:**
+  - MFA on the admin user, then its CLI moves to `aws login` and its access key is deactivated
+  - S3 account-level Block Public Access
+  - the credits check (criterion 2)
+  - Bedrock model access (criterion 8)
 
 ### OPS-T12: Tear down after the course
 Depends on: OPS-T11

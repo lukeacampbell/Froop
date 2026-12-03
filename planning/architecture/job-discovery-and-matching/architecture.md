@@ -580,6 +580,7 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
+| DB-Q11 | `database/architecture.md` | Luke Campbell: say whether the Matcher will also write `title`, `company`, and `location` as top-level attributes on a match, so the matches feed can read them from GSI3. |
 | WEB-015 | `web-app-and-api/architecture.md` | Luke Campbell: Graham Cohick answered JDM-Q08 (2026-12-02). Amend JDM-I01 for the one fixed feed, and accept or change the first-matches rule (last 7 days, newest 25). |
 | DB-I05 amendment A | `database/architecture.md` | Luke Campbell: as a co-owner and reader, accept the new default title filter (`intern`, `junior`, `entry`, `new grad`, `graduate`). |
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |

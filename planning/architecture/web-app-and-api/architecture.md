@@ -214,7 +214,7 @@ Reviewed 2026-11-18 for Graham Cohick, against the Initial Architecture above an
 Graham Cohick accepted WEB-001 to WEB-011 on 2026-11-18, after going through the Architecture Review findings they come from. Where part of a decision depends on another owner's answer, the decision says which part and which question.
 
 ### WEB-001: The revised endpoint list
-Status: Accepted (Graham Cohick, 2026-11-18)
+Status: Accepted (Graham Cohick, 2026-11-18). Amended by WEB-015 (2026-12-02): `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh` in the table below aren't built in this version.
 Date: 2026-11-18
 Context: Review item 1. The RFC's API table (p.5–6) no longer matches EB-001, EB-002, JDM-001, DEL-008, and DEL-014. Answers the API part of EB-Q10 and the endpoint part of DEL-Q12.
 Decision: The public API is the list below. Every endpoint except `GET /health` requires sign-in.
@@ -361,7 +361,7 @@ Consequences:
 - The limits are proposed in DB-I05 (20 terms of up to 60 characters in each list), for Luke Campbell to agree (JDM-Q01).
 
 ### WEB-009: The dashboard has five screens
-Status: Accepted (Graham Cohick, 2026-11-18)
+Status: Accepted (Graham Cohick, 2026-11-18). Amended by WEB-015 (2026-12-02): the Sources screen shows the one Jobicy feed and its subscribe toggle, with no add, delete, or refresh.
 Date: 2026-11-18
 Context: Review item 12. The RFC doesn't describe the dashboard beyond "browse all matches" (p.1).
 Decision: The dashboard is these screens and nothing else:
@@ -451,7 +451,7 @@ Consequences:
 **Amended 2026-11-24 (Graham Cohick):** the dashboard's TypeScript types for WEB-I01 aren't written by hand. They're generated with `openapi-typescript` from the OpenAPI schema the FastAPI app produces, and CI fails if the committed types differ from freshly generated ones. A change to the API that the dashboard doesn't handle then fails the build. This adds one development dependency.
 
 ### WEB-015: Sources are one fixed Jobicy feed in this version
-Status: Proposed. Accepted by: Graham Cohick (2026-12-02). It takes effect when the group agrees the Jobicy switch (JDM-Q12, waiting for Ryan Fusco) and Luke Campbell amends JDM-I01 for the fixed feed.
+Status: Accepted (Graham Cohick, 2026-12-02), and in effect. Both conditions it waited on are met: all three owners agreed the Jobicy switch (JDM-Q12), and Luke Campbell amended JDM-I01 for the fixed feed (JDM-I01 amendment A, merged in PR #6). WEB-001, WEB-I01, WEB-009, WEB-T07, and WEB-T13 are updated to match.
 Date: 2026-12-02
 Context: Answers JDM-Q08. Luke Campbell's JDM-013 replaces the deployed Greenhouse catalog and student-added boards with one shared feed, `jobicy.engineering`. WEB-001, WEB-I01, WEB-009, WEB-T07, and WEB-T13 were written for many catalog boards plus private boards (JDM-I01, JDM-009).
 Decision:
@@ -492,11 +492,9 @@ Contract: the endpoints in WEB-001, with these shapes. Parts marked *(pending)* 
   - `status` is `none`, `awaiting_file`, `pending`, `parsed`, `parsed_with_unclassified`, `failed`, or `expired` (EB-I03 `upload_status`, EB-019), and `reason` is set when it failed. It describes the student's latest upload, which may not be the bank shown: a new upload replaces the bank only once it parses.
   - `bank` is what EB-I03 `get_bank` returns: the header, then items grouped by section, each with `source` and `text`. It is absent when there is no bank.
 - **`DELETE /experience`** → 204. Deleting when there is no bank also returns 204.
-- **`GET /sources`** → `{catalog: [source], private: [source]}`, where a source is `{sourceId, displayName, boardToken, visibility, subscribed, lastSuccessAt, lastErrorCode}` (JDM-I01). `private` holds only the student's own.
-- **`POST /sources`** takes `{board}`, a Greenhouse board token or board URL, and returns 201 with the source. Invalid board: 400. Already added: 409. Adding a board doesn't subscribe to it. The dashboard follows with a subscribe call *(validation rules: JDM-I01)*.
-- **`DELETE /sources/{sourceId}`** → 204. Only the student's own private sources. It also removes the student's subscription to that source.
-- **`POST /sources/{sourceId}/refresh`** → 202. Too soon: 429 with `retryAfterSeconds` *(cooldown: JDM-I01)*.
-- **`POST /subscriptions/{sourceId}`** → 201. Already subscribed: 409. **`DELETE`** → 204, also when not subscribed.
+- **`GET /sources`** → `{catalog: [source], private: []}`, where a source is `{sourceId, displayName, provider, visibility, subscribed, lastSuccessAt, lastErrorCode}`. `catalog` holds the one feed, `jobicy.engineering`, and `private` is always empty. `lastSuccessAt` and `lastErrorCode` come from the feed's Source record (WEB-015, JDM-I01 amendment A; amended 2026-12-02).
+- **Not in this version (WEB-015):** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. They answer 404.
+- **`POST /subscriptions/{sourceId}`** → 201. Already subscribed: 409. A `sourceId` other than `jobicy.engineering`: 404. **`DELETE`** → 204, also when not subscribed.
 - **`GET /matches?limit=&cursor=`** → `{items: [{postingKey, title, company, location, createdAt, appliedAt, renderStatus}], nextCursor}`. `limit` defaults to 25, with a maximum of 100. `nextCursor` is absent on the last page (WEB-006).
 - **`GET /matches/{postingKey}`** → `{postingKey, posting: {title, company, location, applyUrl, description}, createdAt, appliedAt, renderStatus, renderReason, notifyStatus, resume, earlierResumes}`.
   - `posting` is the match's own copy of the posting (DB-Q05).
@@ -505,7 +503,7 @@ Contract: the endpoints in WEB-001, with these shapes. Parts marked *(pending)* 
 - **`PUT /matches/{postingKey}/applied`** → `{appliedAt}`. Repeating it keeps the first time. **`DELETE`** → 204 (DB-Q06).
 - **`POST /matches/{postingKey}/regenerate`** needs an `Idempotency-Key` header holding a UUID, and returns 202 with `{requestId}`. Missing or invalid key: 400. The same key again for the same match: the same 202 and `requestId`. A different key while one is running: 409 with code `regeneration_in_progress`. A key already used for another match: 409 (JDM-I05, WEB-013). The match's resume still rendering: 409 with code `render_in_progress` (DB-I04 amendment A; added 2026-11-23, Graham Cohick).
 
-In paths, `sourceId` is `gh.{boardToken}` or `private.{ownerKey}.gh.{boardToken}`, and `postingKey` is `gh.{boardToken}.{jobPostId}` (JDM-008, JDM-009). The dashboard still treats both as opaque.
+In paths, `sourceId` is `jobicy.engineering` and `postingKey` is `jobicy.{id}` (JDM-013, WEB-015). The dashboard still treats both as opaque.
 Accepted by: Graham Cohick (2026-11-23, provider; the dashboard, its consumer, is in this area).
 
 #### WEB-I02: Student identity

@@ -36,6 +36,10 @@ variable "notifier_image_uri" {
 variable "render_queue_arn" { type = string }
 variable "render_dead_letter_queue_name" { type = string }
 
+# The render queue's visibility timeout, from the same module that creates the queue (JDM-T10).
+# The Renderer's event source mapping checks it is at least six times the Renderer's timeout.
+variable "render_queue_visibility_timeout_seconds" { type = number }
+
 variable "ses_sender_address" {
   type = string
   validation {

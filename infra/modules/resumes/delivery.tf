@@ -79,6 +79,16 @@ resource "aws_lambda_event_source_mapping" "render" {
   batch_size              = 1
   function_response_types = ["ReportBatchItemFailures"]
   scaling_config { maximum_concurrency = var.render_max_concurrency }
+
+  lifecycle {
+    # AWS: an SQS event source's visibility timeout should be at least six times the
+    # function's timeout, or a message can reappear while its render is still running
+    # (Luke Campbell's PR #27 review). The queue is JDM-T10's; this only checks it.
+    precondition {
+      condition     = var.render_queue_visibility_timeout_seconds >= 6 * local.renderer_timeout
+      error_message = "The render queue's visibility timeout must be at least 6 times the Renderer's timeout (${local.renderer_timeout} s), so at least ${6 * local.renderer_timeout} s."
+    }
+  }
 }
 
 # --- The Notifier ---------------------------------------------------------------------

@@ -330,15 +330,78 @@ def test_6_overlapping_runs_never_split_a_students_digest(env):
     assert all(match_of(env, k)["notifyStatus"] == "sent" for k in keys)
 
 
-def test_6_at_most_100_matches_go_in_one_email(env, monkeypatch):
+def test_6_at_most_99_matches_go_in_one_email(env, monkeypatch):
     import digest
+    assert digest.MAX_PER_EMAIL == 99  # plus the DigestSend item: one 100-item transaction
     monkeypatch.setattr(digest, "MAX_PER_EMAIL", 2)
     keys = [add_match(env, n, created=DAILY_SEND - timedelta(hours=10 - n)) for n in (1, 2, 3)]
     counts, ses = env["run"]()
     assert len(ses.sent) == 1 and counts["sent"] == 2 and counts["next_send"] == 1
     assert [match_of(env, k)["notifyStatus"] for k in keys] == ["sent", "sent", "pending"]  # oldest first
-    counts, ses = env["run"]()  # a repeated or later run sends the one that waited
-    assert len(ses.sent) == 1 and counts["sent"] == 1
+    counts, ses = env["run"]()  # a retry of the same window finds only the overflow: still one email per window
+    assert ses.sent == [] and counts["lost_claim"] == 1
+    env["state"]["now"] = DAILY_SEND + timedelta(days=1, seconds=20)
+    counts, ses = env["run"](scheduled=DAILY_SEND + timedelta(days=1))  # the next send picks it up
+    assert len(ses.sent) == 1 and counts["sent"] == 1 and match_of(env, keys[2])["notifyStatus"] == "sent"
+
+
+# One email per student, mode, and window, even when two runs select different matches (DEL-027,
+# Luke Campbell's second PR #26 review): the index lags, or a match renders after the first run.
+
+def test_6_runs_with_disjoint_selections_send_one_email_per_window(env, monkeypatch):
+    import digest
+    first, second = add_match(env, 1), add_match(env, 2)
+    client, real_transact, real_query = env["table"].meta.client, env["table"].meta.client.transact_write_items, digest._query
+    other = {"ses": Ses(), "ran": False}
+
+    def lagging_index_misses(key):
+        return lambda table, bucket: (k for k in real_query(table, bucket) if not k["SK"].endswith(key))
+
+    def run_b_first(**kwargs):  # run A sees only match 1; before it claims, run B (seeing only match 2) runs
+        if not other["ran"]:
+            other["ran"] = True
+            client.transact_write_items = real_transact
+            monkeypatch.setattr(digest, "_query", lagging_index_misses(first))
+            env["run"](ses=other["ses"])
+        return real_transact(**kwargs)
+
+    monkeypatch.setattr(digest, "_query", lagging_index_misses(second))
+    client.transact_write_items = run_b_first
+    try:
+        counts, ses = env["run"]()
+    finally:
+        client.transact_write_items = real_transact
+    assert len(ses.sent) + len(other["ses"].sent) == 1 and counts["lost_claim"] == 1
+    assert (match_of(env, second)["notifyStatus"], match_of(env, first)["notifyStatus"]) == ("sent", "pending")
+
+    monkeypatch.setattr(digest, "_query", real_query)
+    env["state"]["now"] = DAILY_SEND + timedelta(days=1, seconds=20)
+    counts, ses = env["run"](scheduled=DAILY_SEND + timedelta(days=1))  # the one that lost goes next send
+    assert len(ses.sent) == 1 and match_of(env, first)["notifyStatus"] == "sent"
+
+
+def test_6_a_match_rendered_after_the_windows_email_waits_for_the_next_send(env):
+    add_match(env, 1)
+    _, ses = env["run"]()
+    late = add_match(env, 2)  # rendered after the run, still in this window's bucket
+    counts, again = env["run"]()  # a retry of the same window
+    assert len(ses.sent) == 1 and again.sent == [] and match_of(env, late)["notifyStatus"] == "pending"
+    env["state"]["now"] = DAILY_SEND + timedelta(days=1, seconds=20)
+    _, later = env["run"](scheduled=DAILY_SEND + timedelta(days=1))
+    assert len(later.sent) == 1 and match_of(env, late)["notifyStatus"] == "sent"
+
+
+def test_6_the_window_claim_is_kept_8_days_then_expires(env):
+    add_match(env, 1)
+    add_match(env, 2, sub=SAM, mode="hourly", created=HOURLY_SEND - timedelta(minutes=30))
+    env["run"]()
+    env["state"]["now"] = HOURLY_SEND + timedelta(seconds=20)
+    env["run"](mode="hourly", scheduled=HOURLY_SEND)
+    daily = env["table"].get_item(Key=froop_keys.digest_send(ALEX, "daily", "2027-01-15"))["Item"]
+    hourly = env["table"].get_item(Key=froop_keys.digest_send(SAM, "hourly", "2027-01-15T15"))["Item"]
+    assert (daily["itemType"], daily["mode"], daily["window"], int(daily["matches"])) == ("DigestSend", "daily", "2027-01-15", 1)
+    assert int(daily["expiresAt"]) == int((DAILY_SEND + timedelta(days=8)).timestamp())
+    assert hourly["window"] == "2027-01-15T15" and int(hourly["expiresAt"]) == int((HOURLY_SEND + timedelta(days=8)).timestamp())
 
 
 # Criterion 7: stuck in `sending` over 15 minutes -> failed, unmarked, not sent ------------------------------------------------

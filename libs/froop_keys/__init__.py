@@ -1,16 +1,21 @@
-"""JDM-T12 additive discovery keys; shared adoption tracked in JDM-Q07."""
-SOURCE_ID = "jobicy.engineering"
+"""Froop's shared DynamoDB key builders (DB-T02). Import keys from here; never format them by hand."""
+from .items import ITEM_TYPES, MAX_ITEM_BYTES, check_item, item_size
+from .keys import *  # noqa: F401,F403
+from .keys import JOBICY_SOURCE_ID, discovery_checkpoint, jobicy_posting_key, posting
 
-
-def discovery_checkpoint():
-    return {"PK": f"SOURCE#{SOURCE_ID}", "SK": "DISCOVERY"}
+# Names the merged Jobicy worker (JDM-T12) already imports.
+SOURCE_ID = JOBICY_SOURCE_ID
 
 
 def jobicy_posting(job_id):
-    if type(job_id) is not int or job_id <= 0:
-        raise ValueError("Jobicy ID must be a positive integer")
-    return {"PK": f"POSTING#jobicy.{job_id}", "SK": "META"}
+    """`POSTING#jobicy.{id}` / `META` (JDM-T12)."""
+    return posting(jobicy_posting_key(job_id))
 
 
 def pending_discovery(posting_key):
-    return {"GSI1PK": f"DISCOVERY#{SOURCE_ID}#PENDING", "GSI1SK": f"POSTING#{posting_key}"}
+    """Revision 1's sparse GSI1 pending marker, still used by services/scraper.
+
+    Revision 2 replaces it with `pending_discovery_item` (a separate
+    `PENDING#` item). JDM-T13 moves the worker over, then this is removed.
+    """
+    return {"GSI1PK": f"DISCOVERY#{JOBICY_SOURCE_ID}#PENDING", "GSI1SK": f"POSTING#{posting_key}"}

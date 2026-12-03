@@ -5,7 +5,7 @@ import sys
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, Response
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .errors import ApiError, error_body
@@ -26,6 +26,20 @@ def _log(**fields):
     logger.info(json.dumps({"component": "api", **fields}))
 
 
+PREFLIGHT_PATH = "/{path:path}"
+
+
+def _route_label(request: Request) -> str:
+    """The route template for the log, never the path the client sent."""
+    path = getattr(request.scope.get("route"), "path", None)
+    if path is None:
+        return "unmatched"
+    if path == PREFLIGHT_PATH:
+        # The preflight catch-all also half-matches any unknown path with another method.
+        return "preflight" if request.method == "OPTIONS" else "unmatched"
+    return path
+
+
 def create_app() -> FastAPI:
     # No docs or schema routes: `GET /health` is the only route without sign-in.
     app = FastAPI(title="Froop API", docs_url=None, redoc_url=None, openapi_url=None)
@@ -34,6 +48,12 @@ def create_app() -> FastAPI:
     def health():
         # Reads nothing: no table, no bucket, no secret.
         return {"status": "ok"}
+
+    @app.options(PREFLIGHT_PATH, include_in_schema=False)
+    def preflight():
+        # A browser's CORS preflight carries no token (WEB-T03). API Gateway adds the
+        # CORS headers; this only answers, and returns nothing about any route.
+        return Response(status_code=204)
 
     app.include_router(router)
 
@@ -64,10 +84,9 @@ def create_app() -> FastAPI:
         except Exception as exc:  # noqa: BLE001 - the last line of defense
             _log(event="unhandled_exception", errorType=type(exc).__name__)
             response = JSONResponse(error_body("internal_error", "Something went wrong."), status_code=500)
-        route = request.scope.get("route")
         _log(
             method=request.method,
-            route=getattr(route, "path", "unmatched"),
+            route=_route_label(request),
             status=response.status_code,
             sub=getattr(request.state, "sub", None),
         )

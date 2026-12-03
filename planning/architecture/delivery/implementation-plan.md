@@ -66,6 +66,7 @@ Acceptance criteria:
 6. Instant or digest is decided by the match's own `deliveryMode` (DB-I04, DB-I05), never the student's current settings. For an instant-mode `new_match`, after the delivery state is written, it invokes the Notifier asynchronously with `{schemaVersion: 1, mode: "instant", sub, postingKey, generation}` (DEL-021). A failed invoke is logged and doesn't fail the render. A `regenerate` request never invokes the Notifier.
 7. Logs carry `sub`, `postingKey`, and `generation`, and never contain resume text.
 Status: In Progress (2026-12-03, branch `DEL-T04-renderer-lambda`, stacked on `DEL-T03-fit-one-page`). All seven criteria are built in `services/renderer/handler.py` and tested in `services/renderer/test_handler.py`, with rendering faked. One end-to-end test renders a real one-page PDF inside the Renderer image. The image's entry point is now `handler.lambda_handler`. Settings: `TABLE_NAME`, `RESUMES_BUCKET`, `NOTIFIER_FUNCTION_NAME`, plus DEL-T02 and DEL-T03's. A render that can't compile or fit is marked `failed` and isn't retried; a missing match is retried. Wiring the queue, the role, and the image is DEL-T07. It's Done when CI runs the tests (OPS-T06).
+Revised 2026-12-03 for Luke Campbell's PR #24 review: the PDF is written with S3's conditional create (`IfNoneMatch="*"`) instead of a check then a write, so two deliveries of one generation can't overwrite each other. A refused write (`PreconditionFailed`) is a duplicate and still finishes the delivery state; `ConditionalRequestConflict` (another write still in progress) is raised, so SQS retries.
 
 ### DEL-T05: Instant emails, sent at most once
 Depends on: DEL-T04, DEL-004, DEL-018, DEL-021, DEL-022, DB-I03, DB-I05, OPS-008
@@ -77,6 +78,7 @@ Acceptance criteria:
 4. A recipient that isn't verified in the SES sandbox ends as `failed`, with the SES reason recorded.
 5. The Notifier sends only when the match is `rendered`, its `generation` equals the invoke's, and `notifyStatus` is `pending`. A repeated invoke sends nothing (DEL-021).
 Status: In Progress (2026-12-03, branch `DEL-T05-instant-emails`, stacked on `DEL-T04-renderer-lambda`). All six criteria are built in `services/notifier/handler.py` and `services/notifier/email_content.py`, and tested in `services/notifier/test_instant.py` with moto SES. The PDF and the Profile address are read before the email is claimed, so a failure there is retried; after the claim, a crash leaves `sending` (DEL-022). Rejections are recorded in `notifyReason` and the email reads the snapshot's scraper field names, both Proposed in DEL-025. Settings: `TABLE_NAME`, `RESUMES_BUCKET`, `SES_SENDER_ADDRESS`. Digest events are rejected until DEL-T06. It's Done when CI runs the tests (OPS-T06).
+Revised 2026-12-03 for Luke Campbell's PR #25 review: the Notifier's SES client makes one attempt per send (`total_max_attempts=1`, `ses_client()` in `handler.py`). The `sending` claim stops a second run, but the SDK's own retries happened inside one run, so an email SES accepted whose response was lost could be sent twice. The digest (DEL-T06) uses the same client.
 
 ### DEL-T06: Digest schedules and digest emails
 Depends on: DEL-T05, DEL-011, DEL-019, DEL-020, DB-I01, DB-I03
@@ -89,6 +91,7 @@ Acceptance criteria:
 6. A run repeated for the same send sends nothing twice.
 7. A marked match found in `sending` for more than 15 minutes is marked `failed`, loses its mark, and isn't sent (DEL-018, DEL-022).
 Status: In Progress (2026-12-03, branch `DEL-T06-digest-emails`, stacked on `DEL-T05-instant-emails`). All seven criteria are built in `services/notifier/digest.py`, `signing.py`, and `email_content.py`, and tested in `services/notifier/test_digest.py` (signed links are verified against the test key). Criterion 1's two schedules are defined in `infra/modules/resumes/digest_schedules.json`; DEL-T07 provisions them. Each run serves the window of the schedule's `scheduledTime`. Settings and the link format are Proposed in DEL-026. It's Done when CI runs the tests (OPS-T06).
+Revised 2026-12-03 for Luke Campbell's PR #26 review, Proposed for Ryan Fusco to confirm: a run claims all of one student's matches for an email in one DynamoDB transaction (all or none) instead of one at a time, so two overlapping runs of a window can't each email part of a student's digest. The loser claims nothing and sends nothing for that student. A match the winner didn't see stays `pending` for the next run. A transaction holds at most 100 items, so one email lists at most 100 matches, oldest first, and the rest wait for the next send. No new item type was needed. The digest also uses the single-attempt SES client from DEL-T05.
 
 ## Infrastructure
 

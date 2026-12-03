@@ -385,3 +385,59 @@ def test_store_bank_rejects_unknown_status(env):
     doc = bank.create_upload(ALEX)["docId"]
     with pytest.raises(ValueError):
         bank.store_bank(ALEX, doc, [], status="done")
+
+
+# Luke Campbell's second PR #20 review: a crash after `parsed`, before the pointer switch ------------
+
+def parser_run(bank, doc, owner):
+    """What the EB-T07 handler does with one S3 event: claim, bank, and release on failure."""
+    claim = bank.mark_file_arrived(ALEX, doc, owner=owner)
+    if not claim:
+        return None
+    try:
+        return bank.store_bank(ALEX, doc, sample_items(doc), claim=claim)
+    except Exception:
+        bank.release_claim(ALEX, doc, claim)
+        raise
+
+
+def test_2_a_retry_finishes_a_publication_that_crashed_after_parsed(env):
+    bank, table, clock = env
+    seed_bank(table, ALEX, "old", uploaded_at="2000-01-01T00:00:00.000000Z")
+    doc = new_upload(bank, clock)
+    real_switch = bank._switch_pointer
+    bank._switch_pointer = lambda *a: (_ for _ in ()).throw(RuntimeError("killed before the switch"))
+    with pytest.raises(RuntimeError):
+        parser_run(bank, doc, "request-1")
+    bank._switch_pointer = real_switch
+    assert bank.upload_status(ALEX, doc) == {"status": "parsed", "docId": doc, "isCurrentBank": False}
+
+    assert parser_run(bank, doc, "request-1") is None  # the retried event: nothing left to parse
+    assert bank.upload_status(ALEX, doc)["isCurrentBank"] is True
+    assert bank_ids(bank) == (doc, {doc})
+    assert {i["docId"] for i in store.all_item_keys(table, ALEX)} == {doc}  # the old bank cleaned up
+
+
+def test_2_finishing_an_old_publication_never_replaces_a_newer_bank(env):
+    bank, table, clock = env
+    older = new_upload(bank, clock, at=NOW)
+    newer = new_upload(bank, clock, at=NOW + 10)
+    real_switch = bank._switch_pointer
+    bank._switch_pointer = lambda *a: (_ for _ in ()).throw(RuntimeError("killed before the switch"))
+    with pytest.raises(RuntimeError):
+        parser_run(bank, older, "request-old")
+    bank._switch_pointer = real_switch
+    assert parser_run(bank, newer, "request-new") is True
+
+    assert parser_run(bank, older, "request-old") is None  # the older upload's retry
+    assert bank_ids(bank) == (newer, {newer})
+    assert {i["docId"] for i in store.all_item_keys(table, ALEX)} == {newer}
+
+
+def test_2_a_retry_after_a_finished_publication_changes_nothing(env):
+    bank, table, clock = env
+    doc = new_upload(bank, clock)
+    assert parser_run(bank, doc, "request-1") is True
+    before = sorted(str(i) for i in table.scan()["Items"])
+    assert parser_run(bank, doc, "request-1") is None
+    assert sorted(str(i) for i in table.scan()["Items"]) == before

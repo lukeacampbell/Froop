@@ -5,6 +5,8 @@ Use `ExperienceBank.from_env()` inside a Lambda.
 """
 import os
 import time
+import uuid
+from datetime import datetime, timezone
 from decimal import Decimal
 
 import boto3
@@ -13,6 +15,9 @@ from . import store
 
 STATUSES = ("none", "awaiting_file", "pending", "parsed", "parsed_with_unclassified", "failed", "expired")
 DEFAULT_PENDING_TIMEOUT_SECONDS = 600  # EB-021: a setting, default 10 minutes
+UPLOAD_LINK_SECONDS = 15 * 60  # EB-018
+UPLOAD_CONTENT_TYPE = "application/x-tex"  # EB-001, EB-018
+MAX_UPLOAD_BYTES = 1024 * 1024  # EB-018: 1 byte to 1 MB
 
 
 class ExperienceBank:
@@ -27,6 +32,34 @@ class ExperienceBank:
         table = boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"])
         timeout = int(os.environ.get("UPLOAD_PENDING_TIMEOUT_SECONDS", DEFAULT_PENDING_TIMEOUT_SECONDS))
         return cls(table, boto3.client("s3"), os.environ["UPLOADS_BUCKET"], pending_timeout_seconds=timeout)
+
+    # --- Uploading (EB-T02) ----------------------------------------------------------------
+
+    def create_upload(self, sub, regenerate=False):
+        """Issue a docId and a presigned POST for one .tex file (EB-018, EB-019).
+
+        Writes the upload record (`awaiting_file`, `uploadExpiresAt`, `regenerate`)
+        with no TTL attribute (DB-Q10). It doesn't touch the current bank: only a
+        successful parse switches the pointer (EB-008). Returns
+        `{docId, url, fields, expiresAt}`, with `expiresAt` as ISO 8601 UTC.
+        """
+        if type(regenerate) is not bool:
+            raise ValueError("regenerate must be true or false")
+        doc_id = uuid.uuid4().hex
+        key = store.upload_object_key(sub, doc_id)
+        now = self.clock()
+        store.put(self.table, {
+            **store.upload_key(sub, doc_id), "itemType": "Upload", "docId": doc_id, "status": "awaiting_file",
+            "uploadedAt": _iso(now, micro=True), "uploadExpiresAt": int(now) + UPLOAD_LINK_SECONDS,
+            "regenerate": regenerate,
+        }, ConditionExpression="attribute_not_exists(PK)")
+        post = self.s3.generate_presigned_post(
+            Bucket=self.uploads_bucket, Key=key,
+            Fields={"Content-Type": UPLOAD_CONTENT_TYPE},
+            Conditions=[{"Content-Type": UPLOAD_CONTENT_TYPE}, ["content-length-range", 1, MAX_UPLOAD_BYTES]],
+            ExpiresIn=UPLOAD_LINK_SECONDS)
+        return {"docId": doc_id, "url": post["url"], "fields": post["fields"],
+                "expiresAt": _iso(int(now) + UPLOAD_LINK_SECONDS)}
 
     # --- Reading ------------------------------------------------------------------------
 
@@ -106,6 +139,11 @@ class ExperienceBank:
 
 
 # --- Shaping items for readers ------------------------------------------------------------
+
+def _iso(epoch, micro=False):
+    moment = datetime.fromtimestamp(epoch, timezone.utc)
+    return moment.strftime("%Y-%m-%dT%H:%M:%S.%fZ" if micro else "%Y-%m-%dT%H:%M:%SZ")
+
 
 _INTERNAL = ("PK", "SK", "GSI1PK", "GSI1SK", "GSI2PK", "GSI2SK", "GSI3PK", "GSI3SK", "expiresAt")
 

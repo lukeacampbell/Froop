@@ -134,3 +134,13 @@ Acceptance criteria:
 5. A retried S3 event for an upload already processed changes nothing.
 6. The parser's asynchronous on-failure destination is an SQS dead-letter queue, covered by the "DLQ depth above 0" alarm (EB-021). Its maximum asynchronous retry attempts is 1, a setting (EB-025).
 Status: Planned (after EB-T05 and EB-T06)
+
+### EB-T09: Keep `%` in link addresses when deriving `text`
+Depends on: EB-T04, EB-023 amendment A
+Found 2026-12-03, while fixing Luke Campbell's PR #22 review, where the Renderer's sanitizer had the same bug. The dashboard and the Matcher both read `text`, so today they see a link with a raw `%` cut short, or an `\href` with no label.
+Acceptance criteria:
+1. In `text`, `\url{https://example.com/a%20b}` becomes `https://example.com/a%20b`, and `\href{https://example.com/a%20b}{My doc} and more` becomes `My doc and more`.
+2. A `%` anywhere else still starts a comment: in an `\href` label, after a link on the same line, and before a link (which comments the link out).
+3. `source` doesn't change, only `text`. Every EB-T08 sample still matches its expected output, and one new sample has a raw `%` in a link address.
+4. One helper in `libs/experience_bank` decides which `%` starts a comment, for both this rule and the Renderer's sanitizer, replacing the copy in `services/renderer/sanitize.py`, so the two can't drift apart.
+Status: Planned (EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03)

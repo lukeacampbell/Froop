@@ -43,7 +43,7 @@ Acceptance criteria:
 3. Every item carries `itemType`. A test fails if code writes an `itemType` that isn't in the Item Types table.
 4. A helper checks an item's serialized size against the 300 KiB ceiling before it's written.
 5. Every area's code imports these builders rather than formatting keys itself. Experience items are still written only through the experience-bank package (EB-010), which uses these builders internally.
-Status: Planned (the regeneration keys wait on DB-I04 amendment A)
+Status: In Progress (2026-12-02, branch `DB-T02-key-builders`). Criteria 1 to 5 are built and tested in `libs/froop_keys/test_keys.py`. The regeneration keys still wait on DB-I04 amendment A. It's Done when CI runs the tests (OPS-T06).
 
 ### DB-T03: Test every access pattern
 Depends on: DB-T01, DB-T02

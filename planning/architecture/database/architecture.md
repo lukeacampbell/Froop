@@ -109,14 +109,16 @@ The item types listed in RFC p.5. Rows follow their defining contracts; only the
 |---|---|---|---|---|---|
 | Profile | `USER#{sub}` | `PROFILE` | web-app-and-api | delivery (email address) | DB-I05 |
 | Settings | `USER#{sub}` | `SETTINGS` | web-app-and-api | job-discovery-and-matching, delivery | DB-I05 |
-| Experience (uploads, roles, bullets, skills) | `USER#{sub}` | `DOC#…` | experience-bank | experience-bank only. Other areas go through its package, EB-I03 (EB-010). | DB-I02 |
+| Experience (`itemType` `Upload`, `Section`, `Entry`, `Bullet`, `SkillCategory`, `Skill`, `UnclassifiedSection`, `HeaderBlock`, `CurrentUpload`; experience-bank may rename them before its first write, and the registry follows) | `USER#{sub}` | `DOC#…` | experience-bank | experience-bank only. Other areas go through its package, EB-I03 (EB-010). | DB-I02 |
 | Subscription | `USER#{sub}` | `SUB#{sourceId}` | web-app-and-api (DB-I04, answers DB-Q03) | job-discovery-and-matching, web-app-and-api | DB-Q01 |
 | Match | `USER#{sub}` | `MATCH#{postingKey}` | job-discovery-and-matching (including the digest mark, DEL-011), plus delivery state from delivery and the applied flag from web-app-and-api (DB-Q06) | web-app-and-api, delivery | DB-Q01, DB-I03 |
 | Source | `SOURCE#{id}` | `META` | catalog seed (catalog sources), web-app-and-api (private sources), job-discovery-and-matching (polling fields only) (DB-I04, answers DB-Q03) | job-discovery-and-matching, web-app-and-api | DB-Q01 |
 | Posting | `POSTING#{postingKey}` | `META` | job-discovery-and-matching | delivery, web-app-and-api | DB-Q01 |
-| Cost counter (platform hourly and daily; per-user hourly as `USER#{sub}` / `COST#HOUR#…`, DB-I04) | `COST#HOUR#{UTC-hour}`, `COST#DAY#{UTC-date}` | `META` | job-discovery-and-matching, experience-bank (EB-017, through JDM-I04) | job-discovery-and-matching, experience-bank | DB-Q01 |
+| Cost counter (`CostCounter`: platform hourly and daily; per-user hourly as `USER#{sub}` / `COST#HOUR#…`, DB-I04) | `COST#HOUR#{UTC-hour}`, `COST#DAY#{UTC-date}` | `META` | job-discovery-and-matching, experience-bank (EB-017, through JDM-I04) | job-discovery-and-matching, experience-bank | DB-Q01 |
 | Work | USER#{sub} | WORK#{workId} | job-discovery-and-matching | JDM workers | DB-I04 |
-| Dispatcher checkpoint | SYSTEM#JDM | DISPATCH#{passType} | job-discovery-and-matching | dispatcher | DB-I04 |
+| *Dispatcher checkpoint (superseded for Jobicy, 2026-12-02: no dispatcher)* | SYSTEM#JDM | DISPATCH#{passType} | job-discovery-and-matching | dispatcher | DB-I04 |
+| Discovery checkpoint (`DiscoveryCheckpoint`) | `SOURCE#{sourceId}` | `DISCOVERY` | job-discovery-and-matching (scraper) | scraper | DB-I04 amendment B |
+| Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | job-discovery-and-matching (scraper) | Matcher | DB-I04 amendment B revision 2 |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
 | Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
 

@@ -109,6 +109,22 @@ def test_1_links_keep_their_fragment_and_percent_encoding(source, expected):
     assert sanitize_source(source) == expected
 
 
+@pytest.mark.parametrize("source,expected", [
+    # Luke Campbell's second PR #22 review: a raw % in a link address isn't a comment.
+    (r"\url{https://example.com/a%20b}", r"\url{https://example.com/a\%20b}"),
+    (r"\href{https://example.com/a%20b}{My doc} and more",
+     r"\href{https://example.com/a\%20b}{My doc} and more"),
+    (r"\href {https://x.com/%7Euser#top}{Home}", r"\href{https://x.com/\%7Euser\#top}{Home}"),
+    # A real comment is still removed, after a link or in its label.
+    ("\\url{https://x.com/a%20b} % my site\nNext", "\\url{https://x.com/a\\%20b} \nNext"),
+    ("\\href{https://x.com}{Site % note\n} done", "\\href{https://x.com}{Site \n} done"),
+    # A link written inside a comment stays a comment.
+    ("Text % \\href{https://x.com/a%20b}{hidden}\nMore", "Text \nMore"),
+])
+def test_1_a_raw_percent_in_a_link_address_is_kept(source, expected):
+    assert sanitize_source(source) == expected
+
+
 def test_1_unknown_environments_lose_their_markers_but_keep_text():
     assert sanitize_source(r"\begin{verbatim}keep me\end{verbatim}").split() == ["keep", "me"]
 

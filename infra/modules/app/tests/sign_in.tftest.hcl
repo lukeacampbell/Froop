@@ -5,12 +5,43 @@ mock_provider "aws" {
   mock_data "aws_region" {
     defaults = { region = "us-east-1" }
   }
+  # Realistic ARNs, because the provider checks their format even when mocked.
+  mock_resource "aws_iam_role" {
+    defaults = { arn = "arn:aws:iam::123456789012:role/froop-dev-api" }
+  }
+  mock_resource "aws_cloudwatch_log_group" {
+    defaults = { arn = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/froop-dev-api" }
+  }
+  mock_resource "aws_lambda_function" {
+    defaults = {
+      arn        = "arn:aws:lambda:us-east-1:123456789012:function:froop-dev-api"
+      invoke_arn = "arn:aws:apigateway:us-east-1:lambda:path/2015-03-31/functions/arn:aws:lambda:us-east-1:123456789012:function:froop-dev-api/invocations"
+    }
+  }
+  mock_resource "aws_apigatewayv2_api" {
+    defaults = {
+      execution_arn = "arn:aws:execute-api:us-east-1:123456789012:abc123"
+      api_endpoint  = "https://abc123.execute-api.us-east-1.amazonaws.com"
+    }
+  }
 }
 
 variables {
   hosted_ui_domain_prefix = "froop-dev-example"
   callback_urls           = ["https://dashboard.example.test/"]
   sign_out_urls           = ["https://dashboard.example.test/"]
+
+  # Required by the rest of the module (WEB-T03). Not under test here.
+  api_image_uri          = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  cors_allowed_origins   = ["https://dashboard.example.test"]
+  table_name             = "froop-dev"
+  table_arn              = "arn:aws:dynamodb:us-east-1:123456789012:table/froop-dev"
+  uploads_bucket_name    = "froop-dev-uploads"
+  uploads_bucket_arn     = "arn:aws:s3:::froop-dev-uploads"
+  resumes_bucket_name    = "froop-dev-resumes"
+  resumes_bucket_arn     = "arn:aws:s3:::froop-dev-resumes"
+  signing_key_secret_arn = "arn:aws:secretsmanager:us-east-1:123456789012:secret:froop-dev-signing-key-AbCdEf"
+  alarm_topic_arn        = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
 }
 
 # Criterion 1: a user pool, a hosted UI domain, and one public app client limited to

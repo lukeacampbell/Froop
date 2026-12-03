@@ -451,10 +451,12 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
 
 - **OPS-Q12: Which AWS account hosts Froop, and how do teammates get access?** OPS-013 deploys one environment, and OPS-T02 bootstraps it, but no account was named.
   - *Ryan Fusco's answer (2026-11-23): Froop runs in Ryan Fusco's AWS account. How Graham Cohick and Luke Campbell get access (IAM users, roles, or SSO) will be worked out later. The instructor meeting (MQ-2026-11-19-01, on credits) may still change this.*
+  - *Ryan Fusco's answer (2026-12-02): teammates get IAM users with MFA required, and use the CLI through `aws login`, with no access keys (OPS-T11 criterion 3). Credits aren't pooled (OPS-Q13), so the account stays Ryan Fusco's.*
   - Owner: Ryan Fusco (account); group (teammate access)
   - Blocks: OPS-T02 (bootstrap needs the account), and teammates running deploys or the runbook
 - **OPS-Q13: Should Froop use Bedrock from a second account, to spread the cost across our credits?** The instructor pointed to Bedrock's cross-account model sharing and cross-account invocation (MQ-2026-11-19-01). Froop runs in Ryan Fusco's account (OPS-Q12), and Bedrock is its main usage-priced cost (OPS-002).
   - Not yet answered. Using it would mean an IAM role in the second account that Froop's Lambdas assume to call Bedrock, and the cost caps (OPS-002, JDM-I04) would still count every call.
+  - *Ryan Fusco's proposed answer (2026-12-02): no. Pooling credits across accounts is more setup than it saves for this version. Bedrock runs in Ryan Fusco's account, inside the existing caps (OPS-002, OPS-010). Graham Cohick and Luke Campbell need to agree.*
   - Owner: group
   - Blocks: nothing yet; it may change OPS-T11 and the parser and Matcher IAM roles
 - **OPS-Q07: Are the RFC-derived Requirements Intake rows right?** Luke Campbell and Graham Cohick need to confirm the rows for their areas.

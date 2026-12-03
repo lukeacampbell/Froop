@@ -1,0 +1,12 @@
+# Repository-wide Python settings (OPS-T01). Each service still pins its own
+# runtime in its Dockerfile (public.ecr.aws/lambda/python:3.12).
+[project]
+name = "froop"
+version = "0.0.0"
+requires-python = ">=3.12,<3.13"
+
+[tool.pytest.ini_options]
+# Shared packages in libs/ are importable from every test, like PYTHONPATH=libs.
+pythonpath = ["libs"]
+python_files = ["test_*.py"]
+addopts = "-q"

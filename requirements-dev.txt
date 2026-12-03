@@ -1,0 +1,4 @@
+# Unit-test tools for every folder (OPS-T01, OPS-T06 criterion 5).
+pytest==8.3.4
+boto3==1.44.14
+moto[dynamodb,s3,sqs]==5.2.6

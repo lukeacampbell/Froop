@@ -42,7 +42,8 @@ def bank_ids(bank):
 def test_1_arrival_moves_awaiting_file_to_pending(env):
     bank, _, _ = env
     doc = bank.create_upload(ALEX)["docId"]
-    assert bank.mark_file_arrived(ALEX, doc) is True
+    claim = bank.mark_file_arrived(ALEX, doc)
+    assert isinstance(claim, str) and claim
     assert bank.upload_status(ALEX, doc)["status"] == "pending"
 
 
@@ -133,6 +134,150 @@ def test_2_a_retry_after_a_crash_finishes_the_switch(env):
     assert bank.store_bank(ALEX, doc, sample_items(doc)) is True
     assert bank.store_bank(ALEX, doc, sample_items(doc)) is True  # and repeating is harmless
     assert bank_ids(bank) == (doc, {doc})
+
+
+# Luke Campbell's PR #20 review, finding 1: cleanup never deletes a newer upload ---------------------
+
+def test_2_an_older_cleanup_never_deletes_a_newer_upload_in_flight(env):
+    """A's cleanup runs after B wrote its items but before B switched the pointer."""
+    bank, table, clock = env
+    a = new_upload(bank, clock, at=NOW)
+    b = new_upload(bank, clock, at=NOW + 10)
+    bank.mark_file_arrived(ALEX, a)
+    assert bank.store_bank(ALEX, a, sample_items(a)) is True
+    bank.mark_file_arrived(ALEX, b)
+    real_switch = bank._switch_pointer
+
+    def a_cleans_up_first(*args):
+        bank.clean_up_replaced(ALEX)  # A's delayed cleanup, pointer still on A
+        return real_switch(*args)
+
+    bank._switch_pointer = a_cleans_up_first
+    assert bank.store_bank(ALEX, b, sample_items(b)) is True
+    del bank._switch_pointer
+    assert bank_ids(bank) == (b, {b})
+    assert len(list(store.doc_items(table, ALEX, b))) == len(sample_items(b))
+    assert {i["docId"] for i in store.all_item_keys(table, ALEX)} == {b}
+
+
+def test_2_a_newer_upload_that_isnt_current_yet_keeps_its_items(env):
+    bank, table, clock = env
+    a = new_upload(bank, clock, at=NOW)
+    b = new_upload(bank, clock, at=NOW + 10)
+    bank.mark_file_arrived(ALEX, a)
+    bank.mark_file_arrived(ALEX, b)
+    for item in sample_items(b):  # B is partway through writing
+        store.put(table, {**store.item_key(ALEX, item["itemId"]), "docId": b, **item})
+    assert bank.store_bank(ALEX, a, sample_items(a)) is True
+    assert len(list(store.doc_items(table, ALEX, b))) == len(sample_items(b))
+
+
+def test_2_items_with_no_upload_record_are_cleaned_up(env):
+    bank, table, clock = env
+    seed_bank(table, ALEX, "orphan", current=False)
+    table.delete_item(Key=store.upload_key(ALEX, "orphan"))
+    doc = new_upload(bank, clock)
+    bank.mark_file_arrived(ALEX, doc)
+    assert bank.store_bank(ALEX, doc, sample_items(doc)) is True
+    assert {i["docId"] for i in store.all_item_keys(table, ALEX)} == {doc}
+
+
+# Luke Campbell's PR #20 review, finding 2: a claimed upload can be recovered ------------------------
+
+def test_1_a_run_that_dies_right_after_its_claim_is_recovered_once_the_claim_runs_out(env):
+    bank, _, clock = env
+    doc = new_upload(bank, clock)
+    assert bank.mark_file_arrived(ALEX, doc)  # then the run dies
+    assert bank.mark_file_arrived(ALEX, doc) is False  # a duplicate event while the claim is live
+    clock["now"] += bank.claim_seconds + 1
+    claim = bank.mark_file_arrived(ALEX, doc)
+    assert claim
+    assert bank.store_bank(ALEX, doc, sample_items(doc), claim=claim) is True
+    assert bank_ids(bank) == (doc, {doc})
+
+
+def test_1_the_retry_of_a_killed_run_takes_its_own_claim_back_at_once(env):
+    bank, _, clock = env
+    doc = new_upload(bank, clock)
+    assert bank.mark_file_arrived(ALEX, doc, owner="request-1") == "request-1"
+    clock["now"] += 30  # killed well before the claim runs out
+    assert bank.mark_file_arrived(ALEX, doc, owner="request-2") is False  # another event
+    assert bank.mark_file_arrived(ALEX, doc, owner="request-1") == "request-1"  # its own retry
+
+
+def test_1_a_released_claim_can_be_taken_at_once(env):
+    bank, _, clock = env
+    doc = new_upload(bank, clock)
+    first = bank.mark_file_arrived(ALEX, doc)
+    assert bank.release_claim(ALEX, doc, first) is True
+    assert bank.release_claim(ALEX, doc, "someone-else") is False
+    second = bank.mark_file_arrived(ALEX, doc)
+    assert second and second != first
+
+
+def test_1_retaking_a_claim_keeps_when_the_upload_became_pending(env):
+    bank, table, clock = env
+    doc = new_upload(bank, clock)
+    bank.mark_file_arrived(ALEX, doc)
+    clock["now"] += bank.claim_seconds + 1
+    bank.mark_file_arrived(ALEX, doc)
+    record = table.get_item(Key=store.upload_key(ALEX, doc))["Item"]
+    assert record["pendingSince"] == NOW  # the EB-021 timeout still counts from the first claim
+
+
+def test_2_a_run_that_dies_while_writing_items_is_finished_by_its_retry(env):
+    bank, table, clock = env
+    seed_bank(table, ALEX, "old", uploaded_at="2000-01-01T00:00:00.000000Z")
+    doc = new_upload(bank, clock)
+    first = bank.mark_file_arrived(ALEX, doc, owner="request-1")
+    items = sample_items(doc)
+    for item in items[: len(items) // 2]:  # half the items, then the run is killed
+        store.put(table, {**store.item_key(ALEX, item["itemId"]), "docId": doc, **item})
+    retry = bank.mark_file_arrived(ALEX, doc, owner="request-1")
+    assert retry == first
+    assert bank.store_bank(ALEX, doc, items, claim=retry) is True
+    assert bank_ids(bank) == (doc, {doc})
+    assert len(list(store.doc_items(table, ALEX, doc))) == len(items)
+    assert {i["docId"] for i in store.all_item_keys(table, ALEX)} == {doc}
+
+
+def test_2_a_run_whose_claim_was_taken_over_publishes_nothing(env):
+    bank, table, clock = env
+    doc = new_upload(bank, clock)
+    stale = bank.mark_file_arrived(ALEX, doc)
+    clock["now"] += bank.claim_seconds + 1
+    fresh = bank.mark_file_arrived(ALEX, doc)
+    assert bank.store_bank(ALEX, doc, sample_items(doc), claim=stale) is False
+    assert bank.current_doc_id(ALEX) is None
+    assert bank.upload_status(ALEX, doc)["status"] == "pending"
+    assert bank.store_bank(ALEX, doc, sample_items(doc), claim=fresh) is True
+
+
+def test_2_a_run_that_loses_its_claim_while_writing_publishes_nothing(env):
+    bank, table, clock = env
+    doc = new_upload(bank, clock)
+    stale = bank.mark_file_arrived(ALEX, doc)
+    real_writer = table.batch_writer
+
+    def taken_over_while_writing(*args, **kwargs):
+        clock["now"] += bank.claim_seconds + 1
+        bank.mark_file_arrived(ALEX, doc)  # another run takes over
+        return real_writer(*args, **kwargs)
+
+    bank.table = type("T", (), {"__getattr__": lambda self, n: getattr(table, n),
+                                 "batch_writer": staticmethod(taken_over_while_writing)})()
+    assert bank.store_bank(ALEX, doc, sample_items(doc), claim=stale) is False
+    bank.table = table
+    assert bank.upload_status(ALEX, doc)["status"] == "pending"
+    assert bank.current_doc_id(ALEX) is None
+
+
+def test_2_a_run_that_finds_the_parse_already_finished_still_switches(env):
+    bank, _, clock = env
+    doc = new_upload(bank, clock)
+    bank.mark_file_arrived(ALEX, doc)
+    assert bank.store_bank(ALEX, doc, sample_items(doc)) is True
+    assert bank.store_bank(ALEX, doc, sample_items(doc)) is True
 
 
 # Criterion 3: a reader sees the whole old bank or the whole new one ---------------------------------
@@ -232,7 +377,7 @@ def test_6_a_file_at_the_last_second_is_accepted(env):
     bank, _, clock = env
     doc = bank.create_upload(ALEX)["docId"]
     clock["now"] = NOW + 900
-    assert bank.mark_file_arrived(ALEX, doc) is True
+    assert bank.mark_file_arrived(ALEX, doc)
 
 
 def test_store_bank_rejects_unknown_status(env):

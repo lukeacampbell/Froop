@@ -143,6 +143,49 @@ def test_5_an_async_retry_with_the_same_request_id_takes_its_claim_back(env):
     assert env["run"](key, owner="req-1") == "parsed"
 
 
+def crash_before_the_pointer_switch(bank, monkeypatch):
+    """The run dies after the upload is `parsed` but before the bank becomes current."""
+    real = bank._switch_pointer
+
+    def crash_once(*args, **kwargs):
+        monkeypatch.setattr(bank, "_switch_pointer", real)
+        raise RuntimeError("Lambda timed out before the pointer switch")
+
+    monkeypatch.setattr(bank, "_switch_pointer", crash_once)
+
+
+def test_5_a_retry_after_a_crash_mid_publish_publishes_the_bank(env, monkeypatch):
+    """Luke Campbell's second PR #20 review: the retried S3 event finishes the publication."""
+    key = env["upload"]("clean")
+    crash_before_the_pointer_switch(env["bank"], monkeypatch)
+    with pytest.raises(RuntimeError):
+        env["run"](key, owner="req-1")
+    assert env["bank"].upload_status(ALEX, "doc1")["status"] == "parsed"
+    assert env["bank"].current_doc_id(ALEX) is None  # parsed, but never published
+    assert env["run"](key, owner="req-1") == "not_claimed"  # Lambda's one retry (EB-025)
+    assert env["bank"].current_doc_id(ALEX) == "doc1" and env["bank"].get_bank(ALEX)["docId"] == "doc1"
+    assert len(env["classified"]) == 1  # the retry published without parsing again
+
+
+def test_5_an_older_uploads_retry_never_replaces_a_newer_bank(env, monkeypatch):
+    old_key = env["upload"]("clean", doc="doc1")
+    crash_before_the_pointer_switch(env["bank"], monkeypatch)
+    with pytest.raises(RuntimeError):
+        env["run"](old_key, owner="req-1")
+    new_key = env["upload"]("clean", doc="doc2")  # issued later
+    assert env["run"](new_key, owner="req-2") == "parsed"
+    assert env["run"](old_key, owner="req-1") == "not_claimed"
+    assert env["bank"].current_doc_id(ALEX) == "doc2"
+
+
+def test_5_a_retry_after_a_finished_publication_changes_nothing(env):
+    key = env["upload"]("clean")
+    assert env["run"](key, owner="req-1") == "parsed"
+    before = env["table"].scan()["Items"]
+    assert env["run"](key, owner="req-1") == "not_claimed"
+    assert env["table"].scan()["Items"] == before
+
+
 # The Lambda entry point, and no Bedrock call without the reservation package -------------------------------------------
 
 def test_lambda_handler_reads_s3_records(env, monkeypatch):

@@ -404,7 +404,7 @@ its corrective code PR.
   - *A posting whose `pubDate` can't be parsed doesn't fail its page, because a whole-page failure would repeat every hour until the message reaches the dead-letter queue. Store it with `publishedAt` set from `firstSeenAt`, mark it `publishedAtSource=firstSeen`, and log a warning (no posting content in the log).*
 - *Source META: the worker creates it with a conditional put if it's missing, then only ever updates its health fields (`lastSuccessAt`, `lastErrorCode`). No manual seed step is needed.*
 - *Pending items, retention, daily refresh, eligibility, `posting_expired`, and attribution in the snapshot: accepted as written.*
-- *Waiting for: Graham Cohick (eligibility rule and complete schema).*
+- *Graham Cohick accepts revision 2 (2026-12-02, PR #6 approval), including the eligibility rule and the complete schema. Luke Campbell, Ryan Fusco (with his conditions above), and Graham Cohick have now each recorded acceptance; the Status line is the coordinator's to update.*
 
 **DB-T03 criterion 1: Accepted by Luke Campbell (2026-12-02).** Use Moto for repeatable access-pattern tests without a separate local database process. Real GSI definitions and conditional/transaction behavior must be exercised; this does not claim live AWS validation or mark DB-T03 complete.
 
@@ -415,4 +415,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
-| JDM-Q09 revision 2 | this file; JDM-015 | Graham and Ryan: confirm the revised source/health, pending-item, publishedAt-index and retention/eligibility contract before the code correction. Their revision 1 reviews are preserved above and at JDM-Q09. |
+| JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

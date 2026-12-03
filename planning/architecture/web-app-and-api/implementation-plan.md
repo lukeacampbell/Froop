@@ -33,7 +33,13 @@ Acceptance criteria:
 5. A JSON body with a field the endpoint doesn't define is rejected with 400.
 6. Logs are JSON and include the route, the status, and `sub`. A test that sends a token, an email address, and resume text through each route finds none of them in the log output.
 7. Test claims for local development can be supplied only when a development setting is on. With that setting off, as in every deployed environment, a request without authorizer claims gets 401.
-Status: Planned
+Status: In Progress (2026-12-02; early start agreed by all three owners in `planning/AGENTS.md`). Implemented in `services/api/` on branch `WEB-T01-api-request-handling`, with 31 unit tests passing locally. Not Done: no CI workflow runs for `services/api/` yet (OPS-005, OPS-T06).
+Implementation notes (2026-12-02), for Graham Cohick to confirm:
+- **Three routes are left out:** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. Criterion 2 says every route in WEB-001, but WEB-015 and JDM-I01 amendment A remove these three for the fixed Jobicy feed. A test checks that they answer 404. WEB-015 is still marked Proposed, so criterion 2 and WEB-001 need updating to match once it's marked in effect.
+- **Routes whose handlers aren't built answer 501 `not_implemented`.** That status isn't in WEB-I01. It disappears as WEB-T05 to WEB-T10 build each handler.
+- **Sign-in is checked before the body is read.** FastAPI parses a JSON body before its dependencies run, so a request with no claims and a malformed body would otherwise get 400. A custom route class checks first, and a test covers it.
+- **The local test-claims setting** is the environment variable `FROOP_DEV_AUTH=1` with an `x-froop-dev-sub` header. It is ignored whenever `AWS_LAMBDA_FUNCTION_NAME` is set (criterion 7, WEB-005).
+- **Not in this task:** the Dockerfile and image (WEB-T03, OPS-T05), and any AWS call.
 
 ## Infrastructure
 

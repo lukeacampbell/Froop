@@ -12,7 +12,7 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 Delivery gives a student a finished one-page resume for every job match, and tells them about it in the way they've chosen.
 
 ## Status
-Project phase: 1. Architecture Planning
+Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
 Last reviewed: 2026-11-24
 

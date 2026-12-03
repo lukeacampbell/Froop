@@ -24,14 +24,11 @@ Order of authority: Accepted decisions > approved plans > Architecture Review > 
 
 The current phase is marked **(current)** in the table in `planning/AGENTS.md`. Only a human changes it.
 
-- **In Phase 1 (Architecture Planning),** no application code, test code, project scaffolding, or dependencies are added. The folders in the Code Map don't exist yet. OPS-T01 creates them in Phase 2.
+- **The project is in Phase 2 (Implementation)** as of 2026-12-02, agreed by all three owners. Build any task whose status is `Planned`. A `Blocked` task waits until the item blocking it is `Accepted` (the per-task gate in `planning/AGENTS.md`).
 - **Early starts:** a task listed under "Early Starts" in `planning/AGENTS.md` may be implemented before Phase 2, under the Phase 2 rules, for that task alone. A task counts only once all three owners have recorded their agreement in its row.
-- **In Phase 2 (Implementation),** code is written only for tasks in an `implementation-plan.md`, and only once the task's status is `Planned` and the group has confirmed the move to Phase 2.
+- **In Phase 2 (Implementation),** code is written only for tasks in an `implementation-plan.md`, and only once the task's status is `Planned`.
 
-**Scoped implementation exception:** Luke authorized JDM-T01 (2026-11-23),
-JDM-T11 (2026-11-27) and JDM-T12 (2026-11-29). Their implementation folders now
-exist. This does not advance unrelated areas to Phase 2 or accept cross-owner
-Jobicy changes; those remain tracked in JDM-Q07 and DB-I04 amendment B.
+Luke Campbell's earlier scoped approvals (JDM-T01, JDM-T11, JDM-T12) are now covered by Phase 2. Their cross-owner Jobicy contracts are still tracked in JDM-Q07 and DB-I04 amendment B.
 
 ## Code Map
 

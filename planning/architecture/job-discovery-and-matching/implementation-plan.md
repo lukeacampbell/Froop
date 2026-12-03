@@ -178,3 +178,13 @@ Jobicy suite has 32 tests; prior 53-test results covered the formerly combined t
 JDM-Q08/Q09/Q10/Q11/Q12 make the previously generic Q07 review concrete for API,
 database, operations, delivery and shared scope owners. Their approval is pending;
 no new user subscription/matching or delivery implementation is claimed.
+
+### JDM-T13: Reconcile Jobicy with the reviewed shared contracts
+Depends on: JDM-I01 amendment A, DB-I04 amendment B revision 2, JDM-Q10
+Status: Blocked (shared revisions need consumer/owner confirmation; no new early start granted)
+Acceptance criteria:
+1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.
+2. Enforce retention/eligibility and at-most-daily sighting refresh; queries paginate and filter before the 25-match enrollment limit.
+3. Consolidate dev state with the platform owner, remove reserved concurrency, preserve event-source limits, and require account-owner deployment approval.
+4. Exercise index queries, transactional rollback, retries, expiry and source health in the existing test suite; document migration of revision 1 data before deployment.
+5. Track subscription/backfill consumer work with Graham and Ryan; do not mark the email/PDF product complete when discovery alone passes.

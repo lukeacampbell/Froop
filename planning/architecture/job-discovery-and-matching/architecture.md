@@ -70,7 +70,7 @@ Keep it in step with this file (see "Keeping Area Diagrams Current" in `planning
 Decision authority: JDM-001 records Luke's explicit instruction. The remaining choices are concrete recommendations made under Luke's request to use best judgment, kept Proposed where implementation or another owner's contract still needs agreement. The 2026-11-18 urgent-question pass records Luke’s decisions under his explicit request to answer assigned questions using best judgment. Ryan’s recorded acceptances are preserved; no agreement is attributed to Graham.
 
 ### JDM-001: Discover jobs only through the Greenhouse Job Board API
-Status: Accepted (Luke Campbell, explicit scope instruction, 2026-11-18)
+Status: Superseded for deployed discovery by JDM-013 (2026-12-02); the original 2026-11-18 acceptance remains historical and the local Greenhouse tools remain separate.
 Date: 2026-11-18
 Context: Luke requested Greenhouse only to simplify the project.
 Decision: Use the public Job Board API, not Harvest. Fetch `GET https://boards-api.greenhouse.io/v1/boards/{board_token}/jobs?content=true`. GET access requires no authentication. Accept a board token or a recognized Greenhouse board URL; extract a validated token, then construct the API URL on the fixed host. Do not fetch arbitrary submitted URLs or follow redirects to arbitrary hosts. The provider supplies post IDs and descriptions. No browser or LLM is needed to extract listings.
@@ -183,7 +183,7 @@ Consequences: This is a planning checkpoint, not a scheduled automation or appro
 
 ### JDM-013: Use a shared Jobicy feed for deployed discovery
 
-- Status: Accepted for Luke's discovery scope (2026-11-27, explicit user implementation request). Cross-area amendments remain Proposed under JDM-Q07; no other owner's acceptance is implied.
+- Status: Accepted for deployed provider scope (2026-12-02). Luke confirms the scope here; Graham and Ryan's existing dated JDM-Q12 answers below provide the group agreement. Schema and deployment amendments remain Proposed under JDM-Q09/Q10.
 - Supersedes: JDM-001's deployed provider choice. Greenhouse adapter/catalog remain local tools. Existing cross-area contracts remain unchanged until amended.
 - Decision: one public engineering feed, hourly fresh passes away from minute zero, complete cursor traversal, durable ID deduplication, quiet initial baseline. Keep original Jobicy links and attribution. No paid credentials.
 - Reasoning: request volume follows feed pages, not 7,363 company boards or individual users. This reduces discovery work without claiming a measured AWS bill or complete employer coverage.
@@ -212,6 +212,56 @@ acceptance is claimed.
 - Boundaries: no live apply, shared table/bootstrap replacement, matcher, or
   notification send. DB-I04 amendment B defines the concrete proposed fields.
 
+### JDM-015: Luke's decisions on the Jobicy follow-ups (2026-12-02)
+Status: Proposed shared contracts; Accepted by: Luke Campbell (2026-12-02).
+
+Luke Campbell authorized making these decisions using best judgment. His agreement
+is recorded here; no additional acceptance is attributed to another owner. JDM-Q12
+scope agreement is already recorded below. The exact database/operations revisions
+remain Proposed until their other owners confirm them.
+
+- **JDM-Q08 / WEB-015:** accept one fixed catalog feed and explicit opt-in through
+  subscriptions. No private-board or refresh endpoints. Accept a new subscriber's
+  last seven days of postings, newest 25 *after* their filters; use normalized UTC
+  **publishedAt**, not firstSeenAt. Reason: a late import must not make an old job
+  look newly published. Retried enrollment does not recreate matches. Baseline
+  discovery stays quiet; enrollment backfill is a separate operation.
+- **Delivery choice:** accept dashboard + next digest for initial backfill, with no
+  instant backlog burst. Keep the shared default daily as DB-I05 specifies, while
+  preserving the existing user-selectable instant mode for genuinely new matches.
+  Ask Ryan to confirm backfill routing for an instant-mode user before implementing
+  it; this does not change the render payload or silently rewrite their Settings.
+- **Student defaults:** accept DB-I05 amendment A's five title terms for newly
+  created Settings only. Reason: internship-only defaults unnecessarily suppress
+  junior roles. Existing literal-substring matching is unchanged; the defaults
+  are not a proof of SWE/entry-level suitability and remain user-editable.
+- **JDM-Q09:** select separate PendingDiscovery items, created transactionally
+  with new post IDs, so GSI1 can index every posting by publication time. Add the
+  feed's Source META seed and 30-day rolling posting retention; preserve no TTL
+  for pending work. Expiry is retention, never evidence of employer closure.
+  Explicit provider-aware eligibility replaces the old active-field assumption.
+  DB-I04 amendment B revision 2 in database/architecture.md is the proposed contract. Ryan must
+  confirm the publication-time choice; Graham must confirm the eligibility rule.
+- **JDM-Q10:** use one shared dev state key, `froop/dev/terraform.tfstate`; remove
+  reserved concurrency while retaining event-source maximum 2 and fenced leases;
+  require Ryan's approval on the protected froop-dev environment before deployment.
+  Reason: avoid overlapping states and new-account reservation failures. Record
+  the manual workflow as temporary until OPS-T06 absorbs its checks and deploys.
+  No AWS application or schedule enablement is authorized by these decisions.
+- **JDM-Q11:** accept copying attribution/applyUrl into the immutable match snapshot,
+  with Ryan's recorded Jobicy labeling. Reason: a digest must not depend on a
+  posting still existing. Preserve requestId/generation and at-most-once delivery.
+- **JDM-Q12:** confirm the recorded shared remote-only Jobicy scope and controlled
+  demo. No EC2/Playwright in this version; it remains a future coverage alternative.
+- **EB-Q14:** choose a versioned price table and pure upper-bound conversion helper
+  in the shared reservation package. Both callers use the same model/region/version
+  entry; missing pricing fails closed and integer micro-USD rounds upward.
+
+Implementation order after the shared contract is agreed: amend DB/key/retention
+behavior and tests; amend dev deployment configuration; then implement subscription
+backfill and per-user matching work, followed by budget/ranking/render handoff.
+The already merged implementation does not yet implement these revisions.
+
 ## Interfaces
 
 ### Provides
@@ -221,6 +271,26 @@ Status: Accepted
 Consumers: web-app-and-api
 Contract: Shared source validation accepts a token matching `[A-Za-z0-9_-]{1,128}` or HTTPS board URL on `boards.greenhouse.io` / `job-boards.greenhouse.io` with a single token path. Reject arbitrary hosts, credentials, ports, extra paths and unsupported providers; token input handles boards not covered by the URL parser. Catalog/private IDs follow Accepted JDM-009; this overrides the old JDM-002 spellings. API derives `sub` from JWT, writes sources/subscriptions (DB-I04), and authorizes catalog access or private-source ownership. Refresh persists `nextPollAt=now` subject to cooldown before best-effort queue send, so dispatcher recovers failed sends. Deletion disables future work; unsubscribe does not delete historical matches. 400 invalid source, 404 missing/not owned, 409 duplicate, 429 cooldown. Returns source state and `lastSuccessAt`/`lastErrorCode`; errors contain no resume data. Subscription creation takes effect by the next successful poll.
 Accepted by: Luke Campbell (2026-11-18, provider), Graham Cohick (2026-11-19, consumer: web-app-and-api, including the JDM-009 ID format).
+
+#### JDM-I01 amendment A: Fixed Jobicy feed and enrollment
+Status: Proposed final contract; accepted by Luke Campbell (2026-12-02).
+Graham's WEB-015 agrees the direction; final timestamp/health behavior below and
+backfill routing require consumer confirmation. The old Greenhouse contract above
+is historical for this deployed provider and is not permission to implement its
+private-board endpoints.
+- GET /sources returns one catalog source jobicy.engineering; private is empty.
+- Subscribe/unsubscribe uses the authenticated user's existing subscription path;
+  no automatic enrollment, private-source create/delete or manual-refresh routes.
+- META contains display/provider fields plus lastSuccessAt/lastErrorCode copied by
+  the worker; the API need not expose DISCOVERY cursors or lease fields.
+- On first subscription, select unexpired provider-eligible jobs published in the
+  previous seven days, newest 25 passing filters, ordered by canonical UTC
+  publishedAt and postingKey. Keep paging until 25 matches or the window ends;
+  do not select 25 before filtering. Create durable idempotent per-user work.
+- Initial backlog appears in the dashboard/next digest; new discoveries obey the
+  user's configured delivery mode. Ryan confirms instant-user backfill routing
+  before implementation. Unsubscribe stops new work, not historical matches.
+- DB-I04 amendment B revision 2 supplies the required catalog/postings queries.
 
 #### JDM-I02: Internal work queues
 Status: Proposed
@@ -287,8 +357,8 @@ Jobicy. The shared text converter has no provider dependency.
 | JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
 | JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; Ryan accepts with conditions (2026-12-02), waiting for Graham and for Luke to make conditions 1 to 3 |
 | JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; Ryan accepts with conditions (2026-12-02), waiting for Graham and for Luke to make conditions 1 to 3 |
-| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Rendering/email integration; answered by Ryan (2026-12-02), waiting for Luke to add `attribution` to the match copy |
-| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Shared scope/demo signoff; Graham and Ryan agree (2026-12-02), waiting for Luke to update JDM-001/JDM-013, SYS-Q04 and the revised RFC |
+| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Answered by Ryan; Luke included attribution in proposed DB-I04 amendment B revision 2; implementation pending |
+| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Scope agreed; Luke updated JDM-001/JDM-013, SYS-Q04 and the revised RFC (2026-12-02); shared implementation contracts remain pending |
 
 **JDM-Q08 - API, settings and enrollment.** Graham: the deployed source proposal
 changes from many `gh.{boardToken}` or private sources to `jobicy.engineering`.
@@ -310,6 +380,11 @@ No source UI, enrollment, matching consumer or default-setting change has shippe
 - *Default delivery mode: stays `daily`. He was not asked to change it, and SES is still in the sandbox (OPS-008).*
 - *A newly subscribed student: match the feed's last 7 days, limited to the newest 25 postings that pass the student's filters. Show them in the dashboard and the next digest, never as a burst of instant emails. This is Luke Campbell's to accept and build.*
 - *Still needed from Luke Campbell: amend JDM-I01 for the fixed feed, so WEB-T07 and WEB-T13 have a contract to build against.*
+
+Luke's response (2026-12-02): accept WEB-015's opt-in model and newest-25
+filtered onboarding, as specified in JDM-015 / JDM-I01 amendment A. Please confirm
+publication-time ordering and META health fields; delivery backfill routing remains
+pending Ryan. Luke accepts the default-title amendment at DB-I05 amendment A.
 
 **JDM-Q09 - Shared schema and recovery.** All owners: review DB-I04 amendment B
 against `libs/froop_keys` and `services/scraper/dynamo_discovery.py`. It adds
@@ -366,6 +441,10 @@ remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
 - *Nothing can be deployed until OPS-T02, OPS-T04, and OPS-T11 create the table, ECR repository, SNS topic, permissions boundary, state bucket, and OIDC role in Ryan's account (OPS-Q12). That's an ordering fact, not a defect.*
 - *Waiting for: Graham Cohick (operations co-owner), and Luke Campbell to make conditions 1 to 3.*
 
+Luke's response to Q09/Q10 (2026-12-02): see JDM-015, DB-I04 amendment B
+revision 2, and the OPS review addendum. These select one contract while explicitly
+preserving the remaining Graham/Ryan confirmations. Code changes come afterward.
+
 **JDM-Q11 - Delivery compatibility.** Ryan: Jobicy posting identities are
 `jobicy.{numericId}`; keep the existing requestId/generation, bank-ID and render
 payload rules. Free applyUrl is a Jobicy listing page, not the employer ATS link.
@@ -413,6 +492,10 @@ collector. Shared scope acceptance and browser/EC2 expansion are not implied.
   - *mark JDM-001 superseded by JDM-013 for the deployed provider*
   - *move JDM-013 from "Accepted for Luke's scope" to Accepted, citing this agreement*
   - *update SYS-Q04 and the revised RFC's Summary, Goals, and Demo Plan with the wording above*
+
+**Scope close-out (2026-12-02):** JDM-Q12's scope/demo agreement is reconciled
+in JDM-013, SYS-Q04 and the revised RFC. Database and operations adoption are still
+pending separately. Luke accepts Ryan's attribution-in-snapshot requirement.
 
 **Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
 
@@ -470,6 +553,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | WEB-015 | `web-app-and-api/architecture.md` | Luke Campbell: Graham Cohick answered JDM-Q08 (2026-12-02). Amend JDM-I01 for the one fixed feed, and accept or change the first-matches rule (last 7 days, newest 25). |
 | DB-I05 amendment A | `database/architecture.md` | Luke Campbell: as a co-owner and reader, accept the new default title filter (`intern`, `junior`, `entry`, `new grad`, `graduate`). |
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |
-| EB-Q14 | `experience-bank/architecture.md` | Luke Campbell: say where Bedrock model prices live; the proposal is a price table per model in the reservation package (JDM-T05) (2026-11-24). |
-| SYS-Q06 | `planning/architecture/AGENTS.md` | Luke Campbell: agree or disagree that the TeX test may run before Phase 2, outside the repository (Ryan Fusco and Graham Cohick agree, 2026-11-24). |
 | Repository `AGENTS.md` | `AGENTS.md` at the repository root | Luke Campbell: check the Code Map rows for this area's folders, and add a Phase 2 block to this area's `AGENTS.md` like the ones in the other areas (added 2026-11-23). |

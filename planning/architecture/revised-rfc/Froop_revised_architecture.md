@@ -5,7 +5,7 @@
 | Status | Revised. It reflects Accepted decisions only. |
 | Based on | `architecture/inputs/Froop_inital_architecture.pdf` (RFC 0001, last updated 2026-11-03) |
 | Repository | https://github.com/lukeacampbell/Froop |
-| Last updated | 2026-11-30 |
+| Last updated | 2026-12-02 |
 
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
 
@@ -39,6 +39,7 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 | 2026-11-17 | DEL-016: Certifications and Publications are possible, and every other section is excluded | Summary |
 | 2026-11-17 | DEL-014: Which matches regenerate after a new upload | Summary |
 | 2026-11-18 | DEL-009: Version resume PDFs by generation | Data Model |
+| 2026-12-02 | JDM-013 / JDM-Q12 / SYS-Q04 | Agreed deployed Jobicy Summary, Goals and Demo; shared implementation amendments still pending |
 | 2026-11-18 | JDM-001: Greenhouse-only discovery | Architecture diagram, AWS Services, API source constraint, Risks, Alternatives; shared Summary/Goals/Demo marked pending SYS-Q04 |
 | 2026-11-18 | WEB-001: The revised endpoint list | API |
 | 2026-11-18 | WEB-002: Sign in with the authorization code flow and PKCE, and send the access token | Security |
@@ -84,13 +85,13 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 
 Shared platform/database ownership is confirmed (SYS-Q01/02): Ryan coordinates; Ryan, Graham and Luke share decision authority. The detailed area owners are listed in `planning/architecture/AGENTS.md`.
 
-> **Current discovery scope (JDM-013):** Jobicy shared engineering feed for intended deployment; Greenhouse retained locally. The earlier shared Greenhouse contracts below are pending JDM-Q07 amendments, not a deployed Jobicy integration. Historical agreement: Greenhouse only. All owners agree to the shared scope/demo wording (SYS-Q04). JDM-006/007/008/009 and JDM-I03/I04 record accepted cost, delivery, identity and filter behavior. Regeneration intake JDM-I05 and its JDM-011 clarification are Accepted. Other proposals, including the DB-I04 regeneration amendment, remain pending.
+> **Current discovery scope (JDM-013, SYS-Q04; agreed 2026-12-02):** deployed discovery uses Jobicy; Greenhouse remains local. The feed covers remote jobs with publication delay and a seven-day window. The first global pass is quiet. Shared database/API/operations amendments remain pending JDM-Q07; scope agreement does not mean the end-to-end integration is implemented.
 
 ## Summary
 
 Froop finds new internship and job postings and builds a tailored one-page resume for each match from the student's own words.
 - **Upload:** students upload their complete resume or CV as a single LaTeX (`.tex`) file. The Jake's Resume template is fully supported. Froop splits the file by section into an experience bank of verbatim bullets, roles, and skills, plus the resume's header. A new upload replaces the bank. The student chooses whether to regenerate resumes for existing matches whose postings are still active and that they haven't applied to. Any single match can also be regenerated from the dashboard.
-- **Discovery (shared wording pending JDM-Q07):** on a schedule, Froop checks a curated catalog of Greenhouse boards and public Greenhouse boards a student adds privately. Listings come from the Job Board API.
+- **Discovery:** on an hourly schedule, Froop checks the shared Jobicy engineering feed. Students explicitly subscribe. This version has no student-added private boards.
 - **Tailoring:** for each match, an AI model ranks the student's bullets and skills without editing a word. Froop fits the highest-ranked ones onto a one-page LaTeX resume. Every resume has the student's header, Education, and Experience. It adds Projects and Technical Skills whenever they fit, and Awards, Certifications, or Publications if there's still room. Leadership and any other section are never included.
 - **Results:**
   - Students get the PDF attached to an instant email, or as links in an hourly or daily digest.
@@ -104,8 +105,8 @@ Internship postings are spread across hundreds of job boards, and tailoring a re
 
 ### Goals
 
-- **Goal 1 (pending JDM-Q07):** Repeatedly discover the same Greenhouse post, including through catalog and private references to the same board, without duplicate postings or user matches.
-- **Goal 2 (pending JDM-Q07):** Discover postings from the Greenhouse catalog and a user-added Greenhouse board.
+- **Goal 1:** repeat discovery and retry the same Jobicy posting without duplicate postings, user matches, or emails.
+- **Goal 2:** explicitly subscribe to the Jobicy feed and receive matches that pass the student's filters.
 - **Goal 3:** Upload a LaTeX resume and see it split into bullets that match the original text exactly.
 - **Goal 4:** Get a one-page PDF resume for each job match.
 
@@ -274,10 +275,10 @@ Each module creates its own Lambdas, queues, roles, and alarms.
 Recorded video.
 
 1. Sign up and upload a LaTeX resume. The parsed bullets match the original text word for word.
-2. *(Pending JDM-Q07)* Add a Greenhouse board privately and trigger a refresh. Show postings from that board and the catalog.
-3. Refresh again, including catalog/private references to the same board. Show one posting and one match per provider job ID, with no duplicate email.
+2. Show the quiet initial feed baseline, then explicitly subscribe to Jobicy and demonstrate filtered matching. Subscription backfill details await the shared contract.
+3. Introduce a controlled new posting ID through a dev-only fixture using the same persistence path, then retry it. Show one posting, one user match and no duplicate email. The fixture is not a deployed ingestion endpoint.
 4. Open the match email and its attached PDF. Every line matches a bullet in the bank, and the resume fits on one page.
-5. *(Pending JDM-Q07)* Configure an invalid Greenhouse board token in the demo, show the source failure alarm, and show other boards continuing to update.
+5. Simulate malformed feed data or a timeout. Show the checkpoint stays unchanged, the failure is observable, and a corrected retry resumes safely.
 
 ## Risks and Open Questions
 

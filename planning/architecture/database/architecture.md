@@ -328,6 +328,10 @@ Ryan/Graham acceptance is not implied. Existing contracts are not renamed/remove
   the first complete traversal. No automatic retention/reset migration.
 Implementation: libs/froop_keys, services/scraper/dynamo_discovery.py.
 
+Review by Graham Cohick (2026-12-02): not accepted yet. Three gaps: no Source META record for the feed, no index for querying recent postings, and no `expiresAt` or `active` on postings. The detail is in his reply under JDM-Q09 in `job-discovery-and-matching/architecture.md`, next to Ryan Fusco's answer, whose conditions cover the same gaps. Waiting for: Luke Campbell to amend.
+
+Luke response (2026-12-02): the proposed revision below addresses these gaps; final shared acceptance and implementation remain pending.
+
 Revision 1 above is historical implementation context; the proposed revision below supersedes its pending-index layout only after shared acceptance.
 
 ### DB-I04 amendment B: Jobicy discovery, revision 2 (2026-12-02)
@@ -399,5 +403,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 |---|---|---|
 | DB-I05 amendment A | this file | Ryan: confirm the five-term default; Graham and Luke have recorded agreement. |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
-| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | Graham Cohick: review DB-I04 amendment B (Ryan Fusco answered 2026-12-02, accepting with three conditions). Luke Campbell: make conditions 1 to 3 at JDM-Q09. |
-| JDM-Q09 revision 2 | this file; JDM-015 | Graham and Ryan: confirm the revised source/health, pending-item, publishedAt-index and retention/eligibility contract before the code correction. |
+| JDM-Q09 revision 2 | this file; JDM-015 | Graham and Ryan: confirm the revised source/health, pending-item, publishedAt-index and retention/eligibility contract before the code correction. Their revision 1 reviews are preserved above and at JDM-Q09. |

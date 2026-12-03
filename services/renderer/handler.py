@@ -6,8 +6,10 @@ For each SQS message:
    a request this match already finished.
 3. Skip with `bank_replaced` if the upload isn't current or an item is missing (DEL-003).
 4. Fit and render (DEL-T03), store the PDF under its generation (DEL-009), then
-   update the match with writes conditional on `generation` (DB-I03).
-5. For an instant-mode new match, invoke the Notifier asynchronously (DEL-021).
+   update the match with writes conditional on `generation` (DB-I03) and on this
+   request not having finished already: the first finishing write wins.
+5. For an instant-mode new match, invoke the Notifier asynchronously (DEL-021), only
+   from the delivery whose `rendered` write won.
 Logs carry sub, postingKey, and generation only: never resume text (OPS-I04).
 """
 import json
@@ -52,26 +54,31 @@ def process_message(message, *, bank, table, s3, resumes_bucket, notifier, notif
     if generation == current and match.get("requestId") == request_id and match.get("renderStatus") in FINISHED:
         return done("dropped_repeat")
 
+    def finish(status, **fields):
+        """The terminal write. Returns None if it won, or the outcome to report if another delivery got there first."""
+        if _update(table, sub, posting_key, generation, request_id, status, **fields):
+            return None
+        latest = table.get_item(Key=froop_keys.match(sub, posting_key), ConsistentRead=True).get("Item") or {}
+        return "dropped_stale" if int(latest.get("generation", 0)) != generation else "dropped_repeat"
+
     if bank.current_doc_id(sub) != message["docId"] or bank.get_items(sub, _ranked_ids(message))["missing"]:
-        _update(table, sub, posting_key, generation, request_id, "skipped", reason="bank_replaced")
-        return done("skipped", reason="bank_replaced")
+        return done(finish("skipped", reason="bank_replaced") or "skipped", reason="bank_replaced")
     resume_bank = bank.get_bank(sub)
     if resume_bank["docId"] != message["docId"]:  # replaced between the check and the read
-        _update(table, sub, posting_key, generation, request_id, "skipped", reason="bank_replaced")
-        return done("skipped", reason="bank_replaced")
+        return done(finish("skipped", reason="bank_replaced") or "skipped", reason="bank_replaced")
 
     try:
         pdf = render_fn(resume_bank, message)
     except Exception as err:  # a resume that can't compile or fit won't on a retry either
         reason = getattr(err, "reason", None) or type(err).__name__
-        _update(table, sub, posting_key, generation, request_id, "failed", reason=reason)
-        return done("failed", reason=reason)
+        return done(finish("failed", reason=reason) or "failed", reason=reason)
 
     key = pdf_key(sub, posting_key, generation)
     _create_once(s3, resumes_bucket, key, pdf)
     new_match = message["reason"] == "new_match"
-    if not _update(table, sub, posting_key, generation, request_id, "rendered", pdf_key=key, new_match=new_match):
-        return done("dropped_stale")
+    lost = finish("rendered", pdf_key=key, new_match=new_match)
+    if lost:  # another delivery finished this request first, and only it notifies
+        return done(lost)
 
     if new_match and match.get("deliveryMode") == "instant":
         try:
@@ -149,9 +156,18 @@ def _create_once(s3, bucket, key, pdf):
 
 
 def _update(table, sub, posting_key, generation, request_id, status, *, reason=None, pdf_key=None, new_match=False):
-    """Write the delivery state, only if the match is still at this generation (DB-I03, DEL-017)."""
+    """Write a terminal delivery state. Returns False if the write lost.
+
+    It's conditional on the match still being at this generation (DB-I03, DEL-017) and
+    on this request not having finished already. Two deliveries of one request can both
+    start while it's pending (SQS delivers at least once): the first terminal write wins,
+    and a later `failed` can't replace `rendered` (Luke Campbell's PR #24 review). A newer
+    request at the same generation can't exist: whoever admits a request raises the
+    generation (DB-I04 amendment A), so the previous request's finished state is replaced.
+    """
     names = {"#status": "renderStatus"}
-    values = {":status": status, ":request": request_id, ":generation": generation}
+    values = {":status": status, ":request": request_id, ":generation": generation,
+              ":rendered": "rendered", ":skipped": "skipped", ":failed": "failed"}
     sets = ["#status = :status", "requestId = :request"]
     if reason:
         sets.append("renderReason = :reason")
@@ -165,7 +181,9 @@ def _update(table, sub, posting_key, generation, request_id, status, *, reason=N
         values[":pending"] = "pending"
     try:
         table.update_item(Key=froop_keys.match(sub, posting_key), UpdateExpression="SET " + ", ".join(sets),
-                          ConditionExpression="generation = :generation", ExpressionAttributeNames=names,
+                          ConditionExpression="generation = :generation AND NOT (requestId = :request AND "
+                                              "#status IN (:rendered, :skipped, :failed))",
+                          ExpressionAttributeNames=names,
                           ExpressionAttributeValues=values)
     except table.meta.client.exceptions.ConditionalCheckFailedException:
         return False

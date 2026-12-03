@@ -450,6 +450,8 @@ Consequences:
 
 **Amended 2026-11-24 (Graham Cohick):** the dashboard's TypeScript types for WEB-I01 aren't written by hand. They're generated with `openapi-typescript` from the OpenAPI schema the FastAPI app produces, and CI fails if the committed types differ from freshly generated ones. A change to the API that the dashboard doesn't handle then fails the build. This adds one development dependency.
 
+**Amended 2026-12-02 (Graham Cohick):** the dashboard's unit tests use Vitest, with jsdom for a browser environment and React Testing Library to render screens. These are development dependencies only and don't ship to students. Found while building WEB-T11: TypeScript stays on version 5, because `openapi-typescript` 7 doesn't run on TypeScript 7, and Vite stays on version 7 to match the test runner.
+
 ### WEB-015: Sources are one fixed Jobicy feed in this version
 Status: Accepted (Graham Cohick, 2026-12-02), and in effect. Both conditions it waited on are met: all three owners agreed the Jobicy switch (JDM-Q12), and Luke Campbell amended JDM-I01 for the fixed feed (JDM-I01 amendment A, merged in PR #6). WEB-001, WEB-I01, WEB-009, WEB-T07, and WEB-T13 are updated to match.
 Date: 2026-12-02

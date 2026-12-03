@@ -285,8 +285,8 @@ Jobicy. The shared text converter has no provider dependency.
 | Request | Owner / reviewer | Existing contract affected | Concrete requested change | Blocks / status |
 |---|---|---|---|---|
 | JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
-| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; awaiting shared review |
-| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; awaiting shared review |
+| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; Ryan accepts with conditions (2026-12-02), waiting for Graham and for Luke to make conditions 1 to 3 |
+| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; Ryan accepts with conditions (2026-12-02), waiting for Graham and for Luke to make conditions 1 to 3 |
 | JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Rendering/email integration; answered by Ryan (2026-12-02), waiting for Luke to add `attribution` to the match copy |
 | JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Shared scope/demo signoff; Graham and Ryan agree (2026-12-02), waiting for Luke to update JDM-001/JDM-013, SYS-Q04 and the revised RFC |
 
@@ -325,6 +325,20 @@ The future consumer must paginate, reread base state, persist per-user work, the
 acknowledge/remove the index. This consumer is not implemented. Please review the
 additive key helper and Moto coverage rather than treating DB-T02/T03 as complete.
 
+*Ryan Fusco's answer (2026-12-02), as a database co-owner. He accepts DB-I04 amendment B once conditions 1 to 3 are made. Items 4 to 8 are follow-ups that can come with the Matcher (JDM-T02/T03). He reviewed `libs/froop_keys`, `services/scraper/dynamo_discovery.py`, and its tests; all 32 scraper tests pass. The core write path is sound: a whole page is checked before anything is written, writes are fenced transactions, the checkpoint advances only after the writes, a replayed page only updates `lastSeenAt`, and IAM is limited to the feed's keys.*
+- *Condition 1: pending work is its own item, not a GSI1 marker on the Posting. A Posting has only one GSI1 key. The base DB-I04 uses it to list a source's postings, and Graham Cohick's first-matches rule for new subscribers (JDM-Q08: last 7 days, newest 25) needs that listing.*
+  - *Pending work: `PK=SOURCE#jobicy.engineering`, `SK=PENDING#{postingKey}`, `itemType=PendingDiscovery`, written in the same transaction as the new Posting. The Matcher queries `begins_with(SK, "PENDING#")` and deletes each item only after it has saved the per-user work. A replay still creates nothing for a posting that already exists.*
+  - *Posting GSI1: `GSI1PK=SOURCE#jobicy.engineering#POSTINGS`, `GSI1SK={firstSeenAt}#{postingKey}`, so the Matcher can read the newest postings of the last 7 days.*
+  - *Pending items have no TTL, like other pending work (DB-I04).*
+- *Condition 2: postings get retention. Set `expiresAt = lastSeenAt + 30 days` (epoch seconds, the table's TTL attribute) when the posting is written and whenever `lastSeenAt` is refreshed. A job stays in the feed for at most 7 days, so it can't expire while it's listed. This is data retention, not a claim that the job closed, so "absence isn't closure" still holds. Matches keep their own copy (DB-Q05).*
+- *Condition 3: write down the Matcher's rule in place of `active`. A Jobicy posting can be matched when it has a pending item, or when it falls in the new-subscriber window, and only while `expiresAt` is in the future. Readers never infer `active` for this provider.*
+- *Follow-up 4: the match copy (`postingSnapshot`) carries `attribution` alongside the apply URL (JDM-Q11).*
+- *Follow-up 5: seed the `SOURCE#jobicy.engineering` / `META` record (OPS-T10 runbook or a conditional put by the worker), with `provider=jobicy`, `visibility=catalog`, and `displayName`, so `GET /sources` can list it (WEB-015). Say which item the API reads for "last checked": `lastSuccessAt` on the `DISCOVERY` item, or a copy on META.*
+- *Follow-up 6: refresh `lastSeenAt` (and `expiresAt`) at most once a day per posting, not on every hourly pass. Today every pass rewrites about 250 postings in transactions. Cost is roughly $1 a month at an assumed ~5 KB per item (not measured); a daily refresh makes it negligible.*
+- *Follow-up 7: store `publishedAt` as ISO 8601 UTC, so it sorts and compares reliably.*
+- *Follow-up 8: tests create GSI1 and query the pending items. Record in DB-T02 that `libs/froop_keys` is its package, with the Jobicy builders kept.*
+- *Waiting for: Graham Cohick (database co-owner), and Luke Campbell to make conditions 1 to 3.*
+
 **JDM-Q10 - Operations and deployment.** All owners: review the exact module and
 runbook in `infra/README.md`. The implementation uses one hourly tick at minute 17
 UTC, SQS retry/DLQ and continuation messages, a 120s/256MB container worker,
@@ -340,6 +354,17 @@ review permissions/CODEOWNERS, account quota, bootstrap and the default-disabled
 schedule before enabling. Review runtime polling/write/log costs; no AWS savings
 or live deployment result has been measured. Container build and cloud smoke test
 remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
+
+*Ryan Fusco's answer (2026-12-02), as an operations co-owner. He accepts the ingestion module and `discovery.yml` as an interim rollout once conditions 1 to 3 are made. Items 4 to 7 are follow-ups before the schedule is turned on. What's sound: IAM is scoped per role and by key, the deploy runs by hand from `main` only, through the protected `froop-dev` environment with an immutable image digest, the DLQ and errors have alarms, and the schedule ships disabled. Runtime cost is close to zero: about 720 invocations a month is inside Lambda's free tier, and there's no VPC, Bedrock, or SES.*
+- *Condition 1: one dev state key. `infra/envs/dev` is the shared dev environment (OPS-T03), but `discovery.yml` applies it with its own key, `froop/dev/discovery.tfstate`. When `deploy.yml` applies the same folder under another key, two state files would claim the same resources. Use the single dev key OPS-T03 will use (for example `froop/dev/terraform.tfstate`) before the first apply, and OPS-T03 adds to the same `main.tf`.*
+- *Condition 2: remove `reserved_concurrent_executions = 2`. New accounts often have a concurrency limit of 10 (OPS-T11 criterion 7), and Lambda won't reserve concurrency when that would leave less than its minimum unreserved pool, so the apply would fail in Ryan's account. The event source's `maximum_concurrency = 2` and the lease already cap the worker.*
+- *Condition 3: record the manual deploy as a temporary exception to OPS-I01 (Accepted: pushes to `main` deploy dev automatically). `discovery.yml` stays until OPS-T06 builds `ci.yml` and `deploy.yml`. Then its checks move into `ci.yml`, and its deploy job is deleted.*
+- *Follow-up 4: amend OPS-I05 to what was built: no dispatcher for this feed, an hourly schedule at minute 17, and a 120-second scraper timeout (OPS-I05 says 60).*
+- *Follow-up 5: make settings Terraform variables: log retention (`log_retention_days`, OPS-015), the lease, and the interval.*
+- *Follow-up 6: logs include `sourceId`, and `postingKey` for new postings, and the worker emits the "postings found" EMF metric (OPS-I04).*
+- *Follow-up 7: the handler checks that the lease outlasts the function's actual timeout (from `context` at start), not just that it's at least 180 seconds. Otherwise a later timeout increase would let two workers run at once.*
+- *Nothing can be deployed until OPS-T02, OPS-T04, and OPS-T11 create the table, ECR repository, SNS topic, permissions boundary, state bucket, and OIDC role in Ryan's account (OPS-Q12). That's an ordering fact, not a defect.*
+- *Waiting for: Graham Cohick (operations co-owner), and Luke Campbell to make conditions 1 to 3.*
 
 **JDM-Q11 - Delivery compatibility.** Ryan: Jobicy posting identities are
 `jobicy.{numericId}`; keep the existing requestId/generation, bank-ID and render

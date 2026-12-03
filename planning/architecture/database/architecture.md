@@ -337,4 +337,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | DB-I05 amendment A | this file | Ryan Fusco and Luke Campbell: accept or challenge the new default title filter (Graham Cohick has accepted). |
 | DB-T03 criterion 1 | `implementation-plan.md` | Luke Campbell: accept testing access patterns with `moto` instead of DynamoDB Local (2026-11-23). |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
-| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | All owners: review checkpoint/key helper, Jobicy posting fields, pending GSI1/acknowledgement, provider-aware availability and retention; reconcile DB-T02/T03 before deployment. |
+| JDM-Q09 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01); DB-I04 amendment B here | Graham Cohick: review DB-I04 amendment B (Ryan Fusco answered 2026-12-02, accepting with three conditions). Luke Campbell: make conditions 1 to 3 at JDM-Q09. |

@@ -1,11 +1,27 @@
 # Froop Bedrock budget
 
-JDM-T05 implements JDM-I04. Construct a Budget with a low-level DynamoDB client,
-the shared table name, caps in whole micro-USD, a caller name, region, model ID,
-and a configured pricing version. Pricing maps (region, model ID) pairs to
-ModelPrice(input_per_1000, output_per_1000), with both prices in integer
-micro-USD per 1,000 tokens. Supply verified model rates from the deployment
-configuration. The library ships no rates.
+JDM-T05 implements JDM-I04. Both the parser and Matcher construct their runtime budget with
+`budget_from_env(dynamodb_client, caller, model_id)`. Use a low-level DynamoDB
+client in the Bedrock region and the same deployment configuration for both callers.
+The DynamoDB client's region must match the `BEDROCK_PRICING` region key
+(`us-east-1` under OPS-006).
+
+| Environment variable | Value |
+| --- | --- |
+| TABLE_NAME | Shared DynamoDB table |
+| COST_CAP_USER_PER_HOUR, COST_CAP_PLATFORM_PER_HOUR, COST_CAP_PLATFORM_PER_DAY | Nonnegative integers in micro-USD. One dollar is 1000000 micro-USD. |
+| BEDROCK_PRICING_VERSION | Expected rate table release, pinned independently of the supplied table |
+| BEDROCK_PRICING | JSON with a version and rates by AWS region and exact model ID |
+
+Example pricing JSON with synthetic rates for tests:
+
+```json
+{"version":"fixture","regions":{"us-east-1":{"test-model":{"input_per_1000":125,"output_per_1000":500}}}}
+```
+
+Supply verified positive integer micro-USD rates per 1000 tokens in production.
+A missing model, region, or expected version, or a mismatched version, raises
+`PriceUnknown` at estimation time. An invalid configuration fails before a call.
 
 1. Call budget.estimate_micro_usd(model_id, input_tokens, max_output_tokens).
    Catch the package's PriceUnknown and report blocked_configuration if the

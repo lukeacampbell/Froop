@@ -162,6 +162,12 @@ def digest_mark_gsi2(mode, now, sub, created_at, posting_key):
             "GSI2SK": f"{_check(sub, _SUB, 'sub')}#{created_at}#{_check(posting_key, _SAFE_KEY, 'posting key')}"}
 
 
+def digest_send(sub, mode, window):
+    """One student's digest email for one send window (DEL-027, Proposed). Created once, so a
+    second run of the window sends that student nothing; its matches wait for the next send."""
+    return {"PK": user_pk(sub), "SK": f"DIGESTSEND#{digest_bucket_gsi2pk(mode, window).removeprefix('DIGEST#')}"}
+
+
 # --- Work and budget (DB-I04) -------------------------------------------------------
 
 def work(sub, work_id):

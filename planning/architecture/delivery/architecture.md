@@ -504,6 +504,36 @@ Consequences:
 - DB-I03 gains one optional attribute. The API may show it next to `notifyStatus`.
 - If the Matcher's snapshot uses other names, the Notifier changes with it (`services/notifier/email_content.py`, `posting_fields`).
 
+### DEL-026: How a digest run is triggered, and what it needs to sign links
+Status: Accepted (found by Ryan Fusco's agent while building DEL-T06, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner), Graham Cohick (2026-12-03, the CloudFront `resume/` behavior, WEB-007).
+Date: 2026-12-03
+Context: DEL-019 and DEL-020 fix the send times, but not what a schedule passes to the Notifier, and DEL-004 and OPS-014 don't name the settings for signing a digest link.
+Decision:
+- **Schedule input:** each EventBridge Scheduler schedule sends `{schemaVersion: 1, mode: "hourly" | "daily", scheduledTime: <aws.scheduler.scheduled-time>}`. The run serves the window of `scheduledTime`, not of the clock, so a late or retried run reads the same buckets. Both schedules are defined once in `infra/modules/resumes/digest_schedules.json`, which DEL-T07's Terraform reads with `jsondecode(file(...))` and the unit tests check.
+- **Signed links:** `https://{RESUME_LINK_DOMAIN}/{pdfKey}`, a canned-policy CloudFront URL. This assumes the distribution serves the resumes bucket's `resume/` prefix at the same path behind signed URLs (WEB-007, Graham Cohick's CloudFront module).
+- **Settings:** `SIGNING_KEY_SECRET_ARN`, `CLOUDFRONT_KEY_PAIR_ID` (OPS-014), `RESUME_LINK_DOMAIN`, and `DIGEST_LINK_TTL_SECONDS` (604800, the 7 days in DEL-T06), plus T05's `TABLE_NAME`, `RESUMES_BUCKET`, and `SES_SENDER_ADDRESS`.
+- **More `notifyReason` values** (DEL-025): `signing_key_unavailable` (OPS-014: a missing key fails those matches visibly) and `stuck_sending` (DEL-018's 15-minute sweep).
+- **The Notifier image needs `cryptography`** to sign with RSA. That's for DEL-T07.
+Consequences:
+- If the CloudFront path for resumes differs, only `RESUME_LINK_DOMAIN` or the path in `services/notifier/signing.py` changes.
+
+### DEL-027: One digest email per student, mode, and window, claimed with a `DigestSend` item
+Status: Proposed (found by Ryan Fusco's agent while fixing Luke Campbell's second PR #26 review, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner). Waiting for: Luke Campbell and Graham Cohick (a new item type in the shared table, DB-I01, and its key builder in `libs/froop_keys`, DB-T02).
+Date: 2026-12-03
+Context: DEL-011 sends one digest per student per window, and DEL-018 makes a repeated run send nothing twice. Claiming all of a student's matches in one transaction (PR #26) stops two runs that select some of the same matches. It doesn't stop two runs that select different ones: GSI2 is eventually consistent, and a retry of a window can find overflow matches or ones rendered after the first run. Each would send its own email for the same window.
+Decision:
+- **New item type `DigestSend`:** `PK=USER#{sub}`, `SK=DIGESTSEND#{mode}#{window}`, where `window` is the UTC hour (`hourly`) or date (`daily`) of the send, as in the GSI2 digest buckets. Attributes: `mode`, `window`, `claimedAt`, `matches` (a count), and `expiresAt` (the send time plus 8 days, removed by the table's TTL). The key builder is `froop_keys.digest_send(sub, mode, window)`. Written and read only by delivery (the Notifier).
+- **Claim:** the transaction that moves a student's matches from `pending` to `sending` also creates that student's `DigestSend` item, conditional on it not existing. One transaction, all or none, so only one run per student, mode, and window sends an email.
+- **A run that loses** sends nothing for that student. Its matches stay `pending` in their buckets, and the next window's run, which looks back over the earlier buckets (DEL-T06 criterion 2), sends them. So overflow and late matches go out one send later, never in a second email for the same window.
+- **Size:** the claim item takes one of the transaction's 100 items, so one email lists at most 99 matches.
+- **Permissions:** the Notifier's role needs `dynamodb:PutItem` on `USER#*` keys (DEL-T07).
+Alternatives:
+- An attribute on the student's Profile or Settings item. Rejected: those belong to web-app-and-api (DB-I05), and a window history doesn't fit on one item.
+- A per-run lock. Rejected: a lock is released after the run, so a retry of the window could send a second email.
+Consequences:
+- DB-I01's item types gain `DigestSend` (`libs/froop_keys/items.py`). The item is small and expires, so it adds no lasting storage.
+- The Notifier's tests cover runs with disjoint selections, a match rendered after the window's email, and overflow (`services/notifier/test_digest.py`).
+
 ### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
 Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.
 - **TeX:** Amazon Linux 2023 has no TeX packages, so a build stage installs TeX Live 2026 from CTAN: the `basic` scheme plus `preprint` (fullpage), `titlesec`, `marvosym`, and `enumitem`. Everything else the template needs is in the basic scheme. pdfTeX 1.40.29.

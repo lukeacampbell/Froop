@@ -1,3 +1,4 @@
+import json
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timedelta, timezone
 from threading import Barrier, Lock
@@ -9,7 +10,7 @@ from botocore.exceptions import ClientError, ReadTimeoutError
 from moto import mock_aws
 
 import froop_keys as keys
-from froop_budget import Budget, Caps, ModelPrice, PriceUnknown, Pricing
+from froop_budget import Budget, Caps, ModelPrice, PriceUnknown, Pricing, budget_from_env
 from froop_keys.testing import create_table
 
 
@@ -223,3 +224,60 @@ def test_concurrent_same_attempt_authorizes_only_one_caller(db):
         first, second = [pool.submit(reserve) for _ in range(2)]
         assert sorted([first.result(timeout=10), second.result(timeout=10)]) == ["already_reserved", "reserved"]
     assert list(totals(db).values()) == [40, 40, 40]
+
+def test_shared_config_for_parser_and_matcher(db, monkeypatch):
+    client, table = db
+    config = {"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 125, "output_per_1000": 500}}}}
+    for key, value in {
+        "TABLE_NAME": table, "BEDROCK_PRICING": json.dumps(config), "BEDROCK_PRICING_VERSION": VERSION,
+        "COST_CAP_USER_PER_HOUR": "20", "COST_CAP_PLATFORM_PER_HOUR": "30", "COST_CAP_PLATFORM_PER_DAY": "40",
+    }.items():
+        monkeypatch.setenv(key, value)
+    start = NOW.replace(hour=10)
+    parser = budget_from_env(client, "parser", MODEL)
+    matcher = budget_from_env(client, "matcher", MODEL)
+    assert parser.estimate_micro_usd(MODEL, 80, 20) == matcher.estimate_micro_usd(MODEL, 80, 20) == 20
+    assert parser.reserve("alice", "p", 20, start)["status"] == "reserved"
+    assert matcher.reserve("alice", "m", 1, start)["status"] == "deferred"
+    assert matcher.reserve("bob", "m", 11, start)["status"] == "deferred"
+    assert matcher.reserve("bob", "m", 10, start)["status"] == "reserved"
+    assert matcher.reserve("bob", "later", 11, start + timedelta(hours=1))["status"] == "deferred"
+
+    for pin in ("older", ""):
+        monkeypatch.setenv("BEDROCK_PRICING_VERSION", pin)
+        stale = budget_from_env(client, "parser", MODEL)
+        with pytest.raises(PriceUnknown):
+            stale.estimate_micro_usd(MODEL, 1, 1)
+        assert stale.reserve("alice", "stale", 1, NOW)["status"] == "blocked_configuration"
+
+
+def test_pricing_snapshot_is_immutable():
+    rates = {(REGION, MODEL): ModelPrice(1, 2)}
+    pricing = Pricing(VERSION, rates)
+    rates.clear()
+    assert pricing.models[REGION, MODEL] == ModelPrice(1, 2)
+    with pytest.raises(TypeError):
+        pricing.models[REGION, MODEL] = ModelPrice(2, 3)
+
+
+@pytest.mark.parametrize("raw_pricing", [
+    "{not-json",
+    "[]",
+    json.dumps({"version": VERSION, "regions": "bad"}),
+    json.dumps({"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 125, "output_per_1000": 500, "extra": 1}}}}),
+    json.dumps({"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 1.5, "output_per_1000": 500}}}}),
+    json.dumps({"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 0, "output_per_1000": 500}}}}),
+])
+def test_malformed_pricing_fails_closed_without_crashing(db, monkeypatch, caplog, raw_pricing):
+    client, table = db
+    for key, value in {
+        "TABLE_NAME": table, "BEDROCK_PRICING": raw_pricing, "BEDROCK_PRICING_VERSION": VERSION,
+        "COST_CAP_USER_PER_HOUR": "20", "COST_CAP_PLATFORM_PER_HOUR": "30", "COST_CAP_PLATFORM_PER_DAY": "40",
+    }.items():
+        monkeypatch.setenv(key, value)
+    configured = budget_from_env(client, "parser", MODEL)
+    with pytest.raises(PriceUnknown):
+        configured.estimate_micro_usd(MODEL, 1, 1)
+    assert configured.reserve("alice", "bad-pricing", 1, NOW) == {"status": "blocked_configuration"}
+    assert "invalid_bedrock_pricing" in caplog.text
+    assert "input_per_1000" not in caplog.text

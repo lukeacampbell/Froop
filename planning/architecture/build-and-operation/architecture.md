@@ -420,10 +420,17 @@ Contract:
 - Dispatcher, scraper and Matcher small container-image Lambdas; no browser dependency. One dispatcher schedule every 15 minutes, source poll interval default one hour; manual cooldown five minutes. Digest schedules are separate delivery resources.
 - SQS scrape/match/render with DLQs; JDM produces render messages, delivery consumes. Start batch size 1, bounded receives 5, Lambda timeout 60 seconds for dispatcher/scraper and 120 seconds for Matcher, visibility 720 seconds; configure and validate these together. Values are implementation defaults, not load targets. Workers checkpoint before timeout; a large source cannot silently omit later jobs/subscribers.
 - Table permissions scoped by operation: API configuration writes; dispatcher source/work/checkpoint reads and conditional updates plus enqueue; scraper HTTP egress to fixed Greenhouse API, posting/work writes and match enqueue; Matcher bank-package access, matches/work/cost transactions, render enqueue and configured Bedrock model invocation. Only authorized API commands can initiate user actions. No Greenhouse secret and no Bedrock permission for scraper.
-- Config: table and queue names, poll/cooldown/lease limits, HTTP/response limits, ranking token limits/model ID/pricing version, cost caps, and work recovery page limits. No hardcoded model prices. OPS-I01 runtime configuration for JDM-T05: both callers receive the same BEDROCK_PRICING JSON (version and regions keyed by model ID, with input_per_1000 and output_per_1000 in micro-USD) and an independently pinned BEDROCK_PRICING_VERSION. Terraform converts the dollar caps to integer micro-USD for COST_CAP_USER_PER_HOUR, COST_CAP_PLATFORM_PER_HOUR, and COST_CAP_PLATFORM_PER_DAY.
+- Config: table and queue names, poll/cooldown/lease limits, HTTP/response limits, ranking token limits/model ID/pricing version, cost caps, and work recovery page limits. No hardcoded model prices.
 - Metrics/alarms: poll failures, DLQ depth, oldest pending work, budget deferral, invalid model output and estimated/actual AI cost; retain JSON correlation IDs without resume text, job bodies or raw prompts.
 - Provision GSI3 and work/reservation schemas only after DB-I04 acceptance. Keep GSI1/GSI2; proposed LSI1 removal requires DB agreement before table deployment.
 Accepted by: Ryan Fusco (2026-11-19), Graham Cohick (2026-11-19). Luke Campbell confirms acceptance (2026-11-21).
+
+#### OPS-I05 amendment A: Runtime configuration for JDM-T05
+Status: Proposed. Proposed by: Luke Campbell (2026-12-03). Waiting for: Ryan Fusco (offered acceptance in PR #38), Graham Cohick, Luke Campbell.
+Consumers: job-discovery-and-matching, experience-bank, build-and-operation
+Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Every field OPS-I05 already defines is unchanged.
+- Both callers (the parser and Matcher) receive the same `BEDROCK_PRICING` JSON (version and regions keyed by model ID, with `input_per_1000` and `output_per_1000` in micro-USD) and an independently pinned `BEDROCK_PRICING_VERSION`.
+- Terraform converts the dollar caps to integer micro-USD for `COST_CAP_USER_PER_HOUR`, `COST_CAP_PLATFORM_PER_HOUR`, and `COST_CAP_PLATFORM_PER_DAY`.
 
 ### Consumes
 - **The table design:** DB-I01 from `database`.

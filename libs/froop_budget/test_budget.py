@@ -258,3 +258,26 @@ def test_pricing_snapshot_is_immutable():
     assert pricing.models[REGION, MODEL] == ModelPrice(1, 2)
     with pytest.raises(TypeError):
         pricing.models[REGION, MODEL] = ModelPrice(2, 3)
+
+
+@pytest.mark.parametrize("raw_pricing", [
+    "{not-json",
+    "[]",
+    json.dumps({"version": VERSION, "regions": "bad"}),
+    json.dumps({"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 125, "output_per_1000": 500, "extra": 1}}}}),
+    json.dumps({"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 1.5, "output_per_1000": 500}}}}),
+    json.dumps({"version": VERSION, "regions": {REGION: {MODEL: {"input_per_1000": 0, "output_per_1000": 500}}}}),
+])
+def test_malformed_pricing_fails_closed_without_crashing(db, monkeypatch, caplog, raw_pricing):
+    client, table = db
+    for key, value in {
+        "TABLE_NAME": table, "BEDROCK_PRICING": raw_pricing, "BEDROCK_PRICING_VERSION": VERSION,
+        "COST_CAP_USER_PER_HOUR": "20", "COST_CAP_PLATFORM_PER_HOUR": "30", "COST_CAP_PLATFORM_PER_DAY": "40",
+    }.items():
+        monkeypatch.setenv(key, value)
+    configured = budget_from_env(client, "parser", MODEL)
+    with pytest.raises(PriceUnknown):
+        configured.estimate_micro_usd(MODEL, 1, 1)
+    assert configured.reserve("alice", "bad-pricing", 1, NOW) == {"status": "blocked_configuration"}
+    assert "invalid_bedrock_pricing" in caplog.text
+    assert "input_per_1000" not in caplog.text

@@ -1,3 +1,10 @@
+# OPS-T03: the dev environment (OPS-013: the only one deployed). It composes every
+# module from one state (froop/dev/terraform.tfstate, OPS-001):
+#   data, ops        always
+#   app              once the API image and the signing key's public half exist
+#   ingestion        once the scraper image exists (JDM-T12)
+#   resumes          added when its pull requests (DEL-T07, EB-T07) merge
+# Deploys go through CI only (OPS-T11 criterion 4); see infra/bootstrap/README.md.
 terraform {
   required_version = ">= 1.10, < 2.0"
   backend "s3" {}
@@ -8,46 +15,84 @@ terraform {
     }
   }
 }
-variable "aws_region" {
-  type    = string
-  default = "us-east-1"
-}
-variable "aws_account_id" {
-  type = string
-  validation {
-    condition     = can(regex("^[0-9]{12}$", var.aws_account_id))
-    error_message = "Supply the account owner's 12-digit AWS account ID."
-  }
-}
-variable "table_name" { type = string }
-variable "image_uri" { type = string }
-variable "alarm_topic_arn" { type = string }
-variable "permissions_boundary_arn" {
-  type    = string
-  default = null
-}
-variable "schedule_enabled" {
-  type    = bool
-  default = false
-}
 
 provider "aws" {
   region              = var.aws_region
   allowed_account_ids = [var.aws_account_id]
-  default_tags { tags = { Project = "Froop", Environment = "dev", Component = "discovery" } }
+  default_tags { tags = { Project = "Froop", Environment = "dev" } }
 }
 
-data "aws_dynamodb_table" "shared" { name = var.table_name }
+locals {
+  signing_public_key_pem = fileexists(var.signing_public_key_path) ? file(var.signing_public_key_path) : null
+  app_enabled            = var.api_image_uri != null && local.signing_public_key_pem != null
+
+  # Bedrock spend caps (OPS-002, OPS-010). The settings are US dollars. Modules that call
+  # Bedrock take them in this shape (the resumes module's bedrock_caps_usd), and the budget
+  # package (JDM-T05) counts whole micro-USD, so the conversion is written out once, here.
+  bedrock_caps_usd = {
+    user_hour     = var.cost_cap_user_per_hour
+    platform_hour = var.cost_cap_platform_per_hour
+    platform_day  = var.cost_cap_platform_per_day
+  }
+  bedrock_caps_micro_usd = { for name, usd in local.bedrock_caps_usd : name => floor(usd * 1000000) }
+}
+
+module "data" {
+  source                       = "../../modules/data"
+  name_prefix                  = var.name_prefix
+  table_name                   = var.table_name
+  table_deletion_protection    = var.table_deletion_protection
+  table_point_in_time_recovery = var.table_point_in_time_recovery
+  # The deployed dashboard posts uploads too, from the app module's CloudFront address.
+  # Only the bucket's CORS rule reads it, and the distribution doesn't depend on that rule.
+  upload_cors_origins = concat(var.dashboard_origins, local.app_enabled ? [module.app[0].dashboard_url] : [])
+}
+
+module "ops" {
+  source                = "../../modules/ops"
+  name_prefix           = var.name_prefix
+  alarm_email_addresses = var.alarm_email_addresses
+  monthly_budget_usd    = var.monthly_budget_usd
+  budget_alert_percents = var.budget_alert_percents
+}
+
+module "app" {
+  source                                  = "../../modules/app"
+  count                                   = local.app_enabled ? 1 : 0
+  name_prefix                             = var.name_prefix
+  hosted_ui_domain_prefix                 = var.hosted_ui_domain_prefix
+  self_sign_up_enabled                    = var.self_sign_up_enabled
+  allow_localhost_urls                    = var.allow_localhost_urls
+  callback_urls                           = var.callback_urls
+  sign_out_urls                           = var.sign_out_urls
+  api_image_uri                           = var.api_image_uri
+  cors_allowed_origins                    = var.dashboard_origins
+  api_throttle_rate                       = var.api_throttle_rate
+  api_throttle_burst                      = var.api_throttle_burst
+  table_name                              = module.data.table_name
+  table_arn                               = module.data.table_arn
+  uploads_bucket_name                     = module.data.uploads_bucket_name
+  uploads_bucket_arn                      = module.data.uploads_bucket_arn
+  resumes_bucket_name                     = module.data.resumes_bucket_name
+  resumes_bucket_arn                      = module.data.resumes_bucket_arn
+  resumes_bucket_regional_domain_name     = module.data.resumes_bucket_regional_domain_name
+  static_site_bucket_name                 = module.data.static_site_bucket_name
+  static_site_bucket_arn                  = module.data.static_site_bucket_arn
+  static_site_bucket_regional_domain_name = module.data.static_site_bucket_regional_domain_name
+  signing_key_secret_arn                  = module.data.signing_key_secret_arn
+  signing_public_key_pem                  = local.signing_public_key_pem
+  alarm_topic_arn                         = module.ops.alarm_topic_arn
+  permissions_boundary_arn                = var.permissions_boundary_arn
+}
 
 module "ingestion" {
   source                   = "../../modules/ingestion"
-  table_name               = data.aws_dynamodb_table.shared.name
-  table_arn                = data.aws_dynamodb_table.shared.arn
-  image_uri                = var.image_uri
-  alarm_topic_arn          = var.alarm_topic_arn
+  count                    = var.scraper_image_uri != null ? 1 : 0
+  name_prefix              = var.name_prefix
+  table_name               = module.data.table_name
+  table_arn                = module.data.table_arn
+  image_uri                = var.scraper_image_uri
+  alarm_topic_arn          = module.ops.alarm_topic_arn
   permissions_boundary_arn = var.permissions_boundary_arn
   schedule_enabled         = var.schedule_enabled
 }
-output "discovery_queue_url" { value = module.ingestion.queue_url }
-output "discovery_function_name" { value = module.ingestion.function_name }
-output "discovery_dead_letter_queue_url" { value = module.ingestion.dead_letter_queue_url }

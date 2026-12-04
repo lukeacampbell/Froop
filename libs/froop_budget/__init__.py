@@ -1,6 +1,7 @@
 """JDM-I04: price and reserve each Bedrock invocation before sending it."""
 
 import json
+import logging
 import os
 from collections.abc import Mapping
 from types import MappingProxyType
@@ -230,21 +231,47 @@ class Budget:
             return {"status": "deferred", "nextAttemptAt": _utc_iso(max(exhausted))}
         return None
 
+_LOGGER = logging.getLogger(__name__)
+
+
+def _load_pricing(raw):
+    """Parse BEDROCK_PRICING into an immutable snapshot, failing closed on bad config."""
+    try:
+        config = json.loads(raw)
+        if not isinstance(config, dict):
+            raise TypeError("BEDROCK_PRICING must be a JSON object")
+        regions = config.get("regions", {})
+        if not isinstance(regions, dict):
+            raise TypeError("BEDROCK_PRICING regions must be a JSON object")
+        models = {}
+        for region, rates in regions.items():
+            if not isinstance(region, str) or not isinstance(rates, dict):
+                raise TypeError("Each region entry must map model IDs to rates")
+            for model, values in rates.items():
+                if not isinstance(model, str) or not isinstance(values, dict):
+                    raise TypeError("Each model rate must be a JSON object")
+                price = ModelPrice(**values)
+                if min(price.input_per_1000, price.output_per_1000) == 0:
+                    raise ValueError("Configured Bedrock rates must be positive")
+                models[region, model] = price
+        version = config.get("version", "")
+        if not isinstance(version, str) or not version.strip():
+            version = ""
+        return Pricing(version, models)
+    except (json.JSONDecodeError, TypeError, ValueError) as err:
+        _LOGGER.error(json.dumps({
+            "component": "budget",
+            "event": "invalid_bedrock_pricing",
+            "errorType": type(err).__name__,
+        }))
+        return Pricing("", {})
+
+
 def budget_from_env(client, caller, model_id):
     """Load the shared OPS-I01 runtime configuration for one caller and model."""
     caps = Caps(*(int(os.environ[name]) for name in (
         "COST_CAP_USER_PER_HOUR", "COST_CAP_PLATFORM_PER_HOUR", "COST_CAP_PLATFORM_PER_DAY")))
-    config = json.loads(os.environ.get("BEDROCK_PRICING", "{}"))
-    models = {}
-    for region, rates in config.get("regions", {}).items():
-        for model, values in rates.items():
-            price = ModelPrice(**values)
-            if min(price.input_per_1000, price.output_per_1000) == 0:
-                raise ValueError("Configured Bedrock rates must be positive")
-            models[region, model] = price
-    version = config.get("version", "")
-    if not isinstance(version, str) or not version.strip():
-        version = ""
+    pricing = _load_pricing(os.environ.get("BEDROCK_PRICING", "{}"))
     return Budget(client, os.environ["TABLE_NAME"], caller=caller, model_id=model_id,
-                  caps=caps, region=client.meta.region_name, pricing=Pricing(version, models),
+                  caps=caps, region=client.meta.region_name, pricing=pricing,
                   pricing_version=os.environ.get("BEDROCK_PRICING_VERSION", ""))

@@ -52,7 +52,7 @@ Acceptance criteria:
 3. Self sign-up is controlled by one variable for each environment, and it is off by default. With it off, the hosted UI offers no sign-up and a sign-up request is refused. With it on, a new student can sign up.
 4. Callback and sign-out URLs come from a variable for each environment. Localhost is allowed in dev and not in prod.
 5. The module outputs the user pool ID, the client ID, and the hosted UI domain, for the API's authorizer and the dashboard's build.
-Status: In Progress. Built and merged to `main` in PR #9 (2026-12-03, approved by Ryan Fusco): the Cognito part of `infra/modules/app/`, with 11 Terraform tests passing locally against a mocked provider. Not Done: nothing has been applied, so no user pool exists; no environment calls the module yet; and CI doesn't run this module's tests.
+Status: In Progress. Merged to `main` in PR #9 (2026-12-03), and called from `infra/envs/dev` as `module "app"` since OPS-T03 (PR #37), switched on once an API image and the signing public key are supplied. Not Done: nothing has been applied, so no user pool exists, and its Terraform tests don't run in CI (`discovery.yml` tests only `envs/dev` and `modules/ingestion`).
 Implementation notes (2026-12-02), for Graham Cohick to confirm:
 - **Not wired into `infra/envs/dev`.** That folder is shared, OPS-T03 hasn't built the environment, and the one root there today is the Jobicy worker's (JDM-Q10). Adding the `module "app"` block is a change every owner reviews.
 - **Tested against a mocked provider only.** The tests check the configuration Terraform would send. Whether Cognito accepts it, and criterion 3's "a sign-up request is refused", can only be confirmed once it is applied to the dev account.
@@ -71,7 +71,7 @@ Acceptance criteria:
 4. CORS allows only the origins in a variable for each environment, and allows the `Idempotency-Key` header. A browser request from another origin is refused. In dev, the origins include the CloudFront domain and `http://localhost:5173`, so the dashboard can run locally against the dev API.
 5. The API Lambda's role grants only what this area's Requirements Intake row lists, on named resources.
 6. Alarms on API 5xx responses, API Lambda errors, and API latency send to the team's alarm topic (OPS-I04).
-Status: In Progress (2026-12-03). Written in `infra/modules/app/` (`api.tf`) and `services/api/Dockerfile` on branch `WEB-T03-api-gateway`: `terraform validate` is clean and 16 Terraform tests pass against a mocked AWS provider. Not Done: nothing has been applied, the image hasn't been built, and no environment calls the module yet.
+Status: In Progress. Merged to `main` in PR #30 (2026-12-03), with the browser preflight route added after Luke Campbell's review, and called from `infra/envs/dev` (OPS-T03). Not Done: nothing has been applied, the `api` image hasn't been built, and its Terraform tests don't run in CI.
 Implementation notes (2026-12-03), for Graham Cohick to confirm:
 - **Only access tokens pass.** An ID token from the same user pool has the right audience, so the signed-in route also requires the `openid` scope, which only an access token carries. API Gateway answers a token without the scope with 403, not the 401 criterion 1 names. A missing, expired, or wrongly issued token still gets 401.
 - **Three routes:** `GET /health` with no authorizer, `OPTIONS /{proxy+}` with no authorizer, and `$default` with the JWT authorizer for everything else. The API code decides which paths exist (WEB-T01).
@@ -90,7 +90,7 @@ Acceptance criteria:
 3. The distribution has no rule that returns `index.html` for a missing or refused file.
 4. The public half of the signing key is registered with the distribution. The private half is only in Secrets Manager.
 5. The module outputs the distribution's domain and ID, for the callback URLs, the CORS origins, and the publish step.
-Status: In Progress (2026-12-03). Written in `infra/modules/app/` (`cloudfront.tf`) on branch `WEB-T04-cloudfront`, stacked on WEB-T03: `terraform validate` is clean and 7 Terraform tests pass against a mocked AWS provider. Not Done: nothing has been applied, so no distribution exists, and no environment calls the module yet.
+Status: In Progress. Merged to `main` in PR #31 (2026-12-03) and called from `infra/envs/dev` (OPS-T03). Not Done: nothing has been applied, so no distribution exists, and its Terraform tests don't run in CI.
 Implementation notes (2026-12-03), for Graham Cohick to confirm:
 - **Criterion 2 is configuration only.** `resume/*` requires a URL signed with the key group's key, and the dashboard's files don't. That an unsigned request is really refused, and a signed one really returns the PDF, can only be confirmed against a deployed distribution with the private key in Secrets Manager (OPS-014).
 - **This module sets the bucket policies** of the static-site and resumes buckets, because each policy names the distribution. A bucket can have one policy, so OPS-T04 must not set one on those two buckets. The policy lets CloudFront read `resume/*` only; the Renderer writes through its own role.
@@ -112,7 +112,7 @@ Acceptance criteria:
 4. `PUT /me` with valid settings replaces the whole Settings item and returns the new values.
 5. `PUT /me` is rejected with 400, and changes nothing, when the delivery mode isn't `instant`, `hourly`, or `daily`; when a list has more than 20 terms; when a term is empty or longer than 60 characters after trimming; or when a list repeats a term ignoring case.
 6. One student's request never reads or writes another student's Profile or Settings.
-Status: In Progress (2026-12-03). Built in `services/api/` on branch `WEB-T05-profile-settings`, with 26 new unit tests (59 in the folder) passing locally through `scripts/run_tests.py`. Not Done until they pass in CI on the pull request.
+Status: Done (2026-12-03). Merged to `main` in PR #33. Its unit tests pass in CI: `ci.yml` ran them on `main` at commit 816d81a.
 Implementation notes (2026-12-03), for Graham Cohick to confirm:
 - **The email address comes from Cognito's `AdminGetUser`,** looked up by the caller's `sub`, so the API still never reads a token (WEB-005). The API Lambda's role gains that one action on this module's user pool, and the Lambda gets `USER_POOL_ID`. Both are added in `infra/modules/app/api.tf` in the same change. This area's Requirements Intake row in `build-and-operation/architecture.md` should gain "look up a user in the user pool".
 - **An unverified email address answers 409 `email_not_verified`** and creates nothing. No criterion covers this case. The user pool requires a verified address to sign in, so it shouldn't happen.

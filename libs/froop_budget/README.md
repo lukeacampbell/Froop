@@ -3,6 +3,8 @@
 JDM-T05 implements JDM-I04. Both the parser and Matcher construct their runtime budget with
 `budget_from_env(dynamodb_client, caller, model_id)`. Use a low-level DynamoDB
 client in the Bedrock region and the same deployment configuration for both callers.
+The DynamoDB client's region must match the `BEDROCK_PRICING` region key
+(`us-east-1` under OPS-006).
 
 | Environment variable | Value |
 | --- | --- |

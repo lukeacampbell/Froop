@@ -1,8 +1,10 @@
-# Code owners (OPS-016, OPS-T13). Proposed: in force once every owner accepts OPS-016.
+# Code owners (OPS-016, OPS-T13). In force: OPS-016 is accepted, with amendment B.
 # Mirrors the Code Map in the root AGENTS.md. The last matching line wins.
 #
-# GitHub requires approval from ANY ONE owner listed on a line. For shared paths,
-# OPS-016 also requires all three owners to approve; the person merging checks that.
+# These lines decide whose review GitHub requests. Approval from the owners listed
+# isn't required by default: a PR needs one approval from someone other than its
+# author, unless the PR, its task or decision, or a folder's owner asks for more
+# (OPS-016 amendment B). Shared paths list all three owners, so all three are asked.
 #
 # Ryan Fusco = @rfusco, Graham Cohick = @GMCohick424, Luke Campbell = @lukeacampbell
 

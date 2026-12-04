@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from froop_api import routes
-from froop_api.deps import get_profile_store
+from froop_api.deps import get_bank, get_profile_store
 from handler import app
 
 from tests.helpers import OTHER_SUB, SUB, invoke
@@ -43,12 +43,48 @@ class FakeProfileStore:
 FAKE_STORE = FakeProfileStore()
 
 
+class FakeBank:
+    """Stands in for the experience bank package here. WEB-T06's own tests use the real one."""
+
+    def __init__(self):
+        self.subs = []
+
+    def create_upload(self, sub, regenerate=False):
+        self.subs.append(sub)
+        return {"docId": "d1", "url": "https://uploads.example.test/", "fields": {"key": f"uploads/{sub}/d1.tex"},
+                "expiresAt": "2026-12-03T12:15:00Z"}
+
+    def upload_status(self, sub, doc_id=None):
+        self.subs.append(sub)
+        return {"status": "none", "docId": None}
+
+    def get_bank(self, sub):
+        return {"docId": None, "status": "none", "header": None, "sections": {}, "unclassified": []}
+
+    def delete_bank(self, sub):
+        self.subs.append(sub)
+
+
+FAKE_BANK = FakeBank()
+
+# What each built route answers when the fakes are behind it.
+BUILT = {
+    ("GET", "/me"): (200, ME),
+    ("PUT", "/me"): (200, ME),
+    ("POST", "/uploads"): None,  # a 501 for regenerate: true, checked in WEB-T06's tests
+    ("GET", "/experience"): (200, {"status": "none"}),
+    ("DELETE", "/experience"): (204, None),
+}
+
+
 def setUpModule():
     app.dependency_overrides[get_profile_store] = lambda: FAKE_STORE
+    app.dependency_overrides[get_bank] = lambda: FAKE_BANK
 
 
 def tearDownModule():
     app.dependency_overrides.pop(get_profile_store, None)
+    app.dependency_overrides.pop(get_bank, None)
 
 
 # (method, path, valid JSON body or None) for every signed-in route.
@@ -73,8 +109,9 @@ ROUTES = [
 ]
 
 
-# Routes whose handlers are still placeholders. `/me` is built (WEB-T05).
-STUB_ROUTES = [route for route in ROUTES if route[1] != "/me"]
+# Routes whose handlers are still placeholders. `/me` (WEB-T05), `/uploads`, and
+# `/experience` (WEB-T06) are built.
+STUB_ROUTES = [route for route in ROUTES if (route[0], route[1]) not in BUILT]
 
 
 def assert_error_shape(test, payload):
@@ -103,10 +140,10 @@ class Criterion1Health(unittest.TestCase):
 class Criterion2RoutesAndSignIn(unittest.TestCase):
     def test_built_routes_answer(self):
         for method, path, body in ROUTES:
-            if (method, path, body) not in STUB_ROUTES:
+            expected = BUILT.get((method, path))
+            if expected is not None:
                 with self.subTest(route=f"{method} {path}"):
-                    status, payload = invoke(method, path, sub=SUB, body=body)
-                    self.assertEqual((status, payload), (200, ME))
+                    self.assertEqual(invoke(method, path, sub=SUB, body=body), expected)
 
     def test_every_other_route_exists(self):
         for method, path, body in STUB_ROUTES:
@@ -174,9 +211,14 @@ class Criterion2RoutesAndSignIn(unittest.TestCase):
 class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
     def test_a_built_handler_receives_the_claims_sub(self):
         FAKE_STORE.subs.clear()
+        FAKE_BANK.subs.clear()
         invoke("GET", "/me", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("PUT", "/me", sub=SUB, body=ROUTES[1][2])
+        invoke("POST", "/uploads", sub=SUB, query=f"sub={OTHER_SUB}")
+        invoke("GET", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
+        invoke("DELETE", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
         self.assertEqual(FAKE_STORE.subs, [SUB, SUB])
+        self.assertEqual(FAKE_BANK.subs, [SUB, SUB, SUB])
 
     def test_handler_receives_the_claims_sub(self):
         for method, path, body in STUB_ROUTES:
@@ -285,7 +327,7 @@ class Criterion5UnknownFields(unittest.TestCase):
 
     def test_upload_body_is_optional(self):
         status, _ = invoke("POST", "/uploads", sub=SUB)
-        self.assertEqual(status, 501)
+        self.assertEqual(status, 200)
 
 
 class Criterion6Logs(unittest.TestCase):

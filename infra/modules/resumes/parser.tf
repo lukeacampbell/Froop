@@ -37,13 +37,19 @@ variable "bedrock_pricing" {
   }
 }
 
-variable "bedrock_caps_micro_usd" {
-  description = "OPS-002 and OPS-010 limits in whole micro-USD."
+variable "bedrock_pricing_version" {
+  description = "Expected rate-table release, pinned independently of the supplied BEDROCK_PRICING JSON."
+  type        = string
+  default     = ""
+}
+
+variable "bedrock_caps_usd" {
+  description = "OPS-002 and OPS-010 limits in USD, matching the dev root."
   type        = object({ user_hour = number, platform_hour = number, platform_day = number })
-  default     = { user_hour = 1000000, platform_hour = 5000000, platform_day = 1500000 }
+  default     = { user_hour = 1, platform_hour = 5, platform_day = 1.50 }
   validation {
-    condition     = alltrue([for n in values(var.bedrock_caps_micro_usd) : n >= 0 && n == floor(n)])
-    error_message = "Spend caps must be nonnegative whole micro-USD."
+    condition     = alltrue([for n in values(var.bedrock_caps_usd) : n >= 0 && n * 1000000 == floor(n * 1000000)])
+    error_message = "Spend caps must be nonnegative USD representable in whole micro-USD."
   }
 }
 
@@ -134,10 +140,11 @@ resource "aws_lambda_function" "parser" {
   memory_size   = var.parser.memory_mb
   environment {
     variables = {
+      BEDROCK_PRICING_VERSION        = var.bedrock_pricing_version
       BEDROCK_PRICING                = jsonencode(var.bedrock_pricing)
-      COST_CAP_USER_PER_HOUR         = tostring(var.bedrock_caps_micro_usd.user_hour)
-      COST_CAP_PLATFORM_PER_HOUR     = tostring(var.bedrock_caps_micro_usd.platform_hour)
-      COST_CAP_PLATFORM_PER_DAY      = tostring(var.bedrock_caps_micro_usd.platform_day)
+      COST_CAP_USER_PER_HOUR         = tostring(var.bedrock_caps_usd.user_hour * 1000000)
+      COST_CAP_PLATFORM_PER_HOUR     = tostring(var.bedrock_caps_usd.platform_hour * 1000000)
+      COST_CAP_PLATFORM_PER_DAY      = tostring(var.bedrock_caps_usd.platform_day * 1000000)
       TABLE_NAME                     = var.table_name
       UPLOADS_BUCKET                 = var.uploads_bucket_name
       BEDROCK_MODEL_PARSER_LEFTOVERS = var.bedrock_model_parser_leftovers

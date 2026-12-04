@@ -1,5 +1,9 @@
 """JDM-I04: price and reserve each Bedrock invocation before sending it."""
 
+import json
+import os
+from collections.abc import Mapping
+from types import MappingProxyType
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from uuid import uuid4
@@ -37,7 +41,10 @@ class Pricing:
     """A versioned mapping keyed by (AWS region, Bedrock model ID)."""
 
     version: str
-    models: dict[tuple[str, str], ModelPrice]
+    models: Mapping[tuple[str, str], ModelPrice]
+
+    def __post_init__(self):
+        object.__setattr__(self, "models", MappingProxyType(dict(self.models)))
 
     def estimate_micro_usd(self, region, model_id, input_tokens, output_tokens, *, version):
         if not version or version != self.version or (region, model_id) not in self.models:
@@ -222,3 +229,22 @@ class Budget:
         if exhausted:
             return {"status": "deferred", "nextAttemptAt": _utc_iso(max(exhausted))}
         return None
+
+def budget_from_env(client, caller, model_id):
+    """Load the shared OPS-I01 runtime configuration for one caller and model."""
+    caps = Caps(*(int(os.environ[name]) for name in (
+        "COST_CAP_USER_PER_HOUR", "COST_CAP_PLATFORM_PER_HOUR", "COST_CAP_PLATFORM_PER_DAY")))
+    config = json.loads(os.environ.get("BEDROCK_PRICING", "{}"))
+    models = {}
+    for region, rates in config.get("regions", {}).items():
+        for model, values in rates.items():
+            price = ModelPrice(**values)
+            if min(price.input_per_1000, price.output_per_1000) == 0:
+                raise ValueError("Configured Bedrock rates must be positive")
+            models[region, model] = price
+    version = config.get("version", "")
+    if not isinstance(version, str) or not version.strip():
+        version = ""
+    return Budget(client, os.environ["TABLE_NAME"], caller=caller, model_id=model_id,
+                  caps=caps, region=client.meta.region_name, pricing=Pricing(version, models),
+                  pricing_version=os.environ.get("BEDROCK_PRICING_VERSION", ""))

@@ -117,3 +117,22 @@ run "timeout_must_cover_bedrock" {
   }
   expect_failures = [var.parser]
 }
+
+run "shared_budget_config" {
+  command = plan
+  variables {
+    bedrock_pricing_version = "expected-release"
+    bedrock_pricing         = { version = "supplied-release", regions = {} }
+    bedrock_caps_usd        = { user_hour = 0.000001, platform_hour = 5, platform_day = 1.50 }
+  }
+  assert {
+    condition = alltrue([
+      aws_lambda_function.parser.environment[0].variables.COST_CAP_USER_PER_HOUR == "1",
+      aws_lambda_function.parser.environment[0].variables.COST_CAP_PLATFORM_PER_HOUR == "5000000",
+      aws_lambda_function.parser.environment[0].variables.COST_CAP_PLATFORM_PER_DAY == "1500000",
+      aws_lambda_function.parser.environment[0].variables.BEDROCK_PRICING_VERSION == "expected-release",
+      jsondecode(aws_lambda_function.parser.environment[0].variables.BEDROCK_PRICING).version == "supplied-release",
+    ])
+    error_message = "Convert USD to micro-USD once and pass the independent version pin unchanged."
+  }
+}

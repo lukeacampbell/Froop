@@ -237,7 +237,12 @@ def test_configured_lambda_budget_persists_reservation(env, caps, monkeypatch):
     monkeypatch.setenv("TABLE_NAME", env["table"].name)
     monkeypatch.setenv("BEDROCK_PRICING", json.dumps({"version": "fixture", "regions": {
         "us-east-1": {"m": {"input_per_1000": 2, "output_per_1000": 5}}}}))
-    budget = handler._budget_from_env("m")
+    monkeypatch.setenv("BEDROCK_PRICING_VERSION", "fixture")
+    monkeypatch.setenv("BEDROCK_MODEL_PARSER_LEFTOVERS", "m")
+    monkeypatch.setenv("UPLOADS_BUCKET", BUCKET)
+    # Capture the configured budget that the Lambda passes into the classifier.
+    monkeypatch.setattr(handler, "classify_leftovers", lambda resume, **deps: deps["budget"])
+    budget = handler._from_env()["classify"](None, ALEX)
     now = datetime.now(timezone.utc)
     amount = budget.estimate_micro_usd("m", 1000, 1000)
     assert amount == 7

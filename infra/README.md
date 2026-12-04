@@ -106,12 +106,12 @@ used. Nothing had been deployed under the old `froop/dev/discovery.tfstate` key.
 
 5. Inspect `/aws/lambda/froop-dev-scraper` logs and the checkpoint described below.
    First traversal should finish with `baselineComplete=true` and all initial
-   postings marked `baseline`. Continuations are automatic if a run hits its
+   postings saved without pending work. Continuations are automatic if a run hits its
    page/time limit. Sending the message again within the same UTC hour should
    return `busy_or_cooldown` without another feed traversal.
 6. Run the workflow again with `deploy=true`, `enable_schedule=true`. The hourly
    schedule now sends a discovery message at minute 17 UTC. After genuinely new
-   jobs arrive, their records should have `discoveryStatus=pending`.
+   jobs arrive, inspect their pending work rows under the source partition.
 
 This manually triggered deployment is a scoped rollout of JDM-T12, not a silent
 replacement for the team's future automatic main-branch deployment (OPS-005).
@@ -126,14 +126,13 @@ The pipeline has been written, but has not been pushed or executed in GitHub.
   `jobPostId`, `postingKey`, title/company/location/description, Jobicy apply URL
   and attribution, first/last-seen epoch seconds and `availability=advertised`.
   Availability is not a promise that the role is still open at application time.
-- New postings after baseline have `discoveryStatus=pending` and sparse GSI1 keys
-  `DISCOVERY#jobicy.engineering#PENDING` / `POSTING#jobicy.{id}`. A future consumer
-  queries this index, confirms the base row, creates durable per-user work, then
-  atomically acknowledges/removes the index. **That consumer is not implemented.**
-- Every write is fenced by the lease owner and expiry. Posts are persisted in
-  transactions of up to 10 plus the fence; checkpoint advancement follows all
-  chunks. A crash can leave some posts written, but replay preserves their
-  original status and never recreates an acknowledged pending index.
+- After baseline, query `PK=SOURCE#jobicy.engineering` with sort keys beginning
+  with `PENDING#`. Each PendingDiscovery row contains postingKey and createdAt
+  (epoch seconds). Matcher must persist downstream work before deleting the row.
+- The worker commits up to ten new postings and their pending rows together with
+  a lease check. It advances the checkpoint after all chunks commit. On replay,
+  existing postings keep their firstSeenAt and acknowledged work stays deleted.
+- For tables that received revision 1 writes, run the pending-work cutover below before starting Matcher.
 - First completed traversal establishes a quiet baseline. The cloud baseline
   is independent of local SQLite. No automatic import or reset is performed.
 - One fresh pass per UTC-hour bucket avoids skipping an hourly tick because of
@@ -168,6 +167,28 @@ queued work/continuations: disable the Lambda event-source mapping too if an
 immediate pause is necessary, and reconcile any console change in Terraform.
 Destroy only this discovery state when authorized; it does not delete the shared
 table, ECR repository, SNS topic or Terraform bucket. Account cleanup is separate.
+
+### Reconcile legacy Jobicy pending work
+
+Pause the old discovery writer and pending consumers and let in-flight runs finish. Keep them
+paused through verification. Run the following from the repository root with the scraper's
+Python dependencies and credentials for the intended dev table in us-east-1. Substitute
+the deployed table name for TABLE. In PowerShell, set `$env:PYTHONPATH='libs'` once and run each command starting at `python`.
+
+```sh
+PYTHONPATH=libs python services/scraper/reconcile_pending.py --table TABLE
+PYTHONPATH=libs python services/scraper/reconcile_pending.py --table TABLE --apply
+PYTHONPATH=libs python services/scraper/reconcile_pending.py --table TABLE
+```
+
+The first and last commands count legacy markers without writing. Each pass makes one
+paginated, strongly consistent base-table scan, so its read cost scales with the full
+table size. This avoids relying on an eventually consistent index to declare the cutover
+complete. Apply requires conditional DynamoDB updates on the legacy posting and pending
+row. Each transaction preserves the posting, removes its old marker, and creates or
+retains the matching pending row. A conflicting row causes the transaction to fail.
+After interruption, rerun apply. Previously committed conversions are skipped. Once
+the final pass reports zero legacy markers, use the revision 2 writer and consumer.
 
 ## Local validation
 

@@ -181,7 +181,7 @@ no new user subscription/matching or delivery implementation is claimed.
 
 ### JDM-T13: Reconcile Jobicy with the reviewed shared contracts
 Depends on: JDM-I01 amendment A, DB-I04 amendment B revision 2, JDM-Q10
-Status: Blocked (shared revisions need consumer/owner confirmation; no new early start granted)
+Status: In Progress (2026-12-04). The reviewed schema and enrollment contracts are accepted. Start with the JDM-Q10 concurrency correction. Persistence, retention, migration and backfill work remain open.
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.
 2. Enforce retention/eligibility and at-most-daily sighting refresh; queries paginate and filter before the 25-match enrollment limit.

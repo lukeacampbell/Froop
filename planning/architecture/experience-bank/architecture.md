@@ -466,7 +466,7 @@ Decision:
   - a 20-second timeout for each call (`PARSER_BEDROCK_TIMEOUT_SECONDS`)
 
   A section over a limit is stored as `unclassified` without a call.
-- **The reservation** is a worst-case cost: the estimated input tokens (characters ÷ 3, rounded up, covering the prompt and the section) and `PARSER_MAX_OUTPUT_TOKENS`, each multiplied by the model's price and passed to JDM-I04 as `upperBoundMicroUsd` (EB-017, OPS-006). The prices come from one price table per model ID in the reservation package, so the parser and the Matcher can't disagree (pending EB-Q14). A Bedrock error or timeout leaves the section `unclassified`, and the reservation isn't refunded (EB-017).
+- **The reservation** is a worst-case cost: the estimated input tokens (characters ÷ 3, rounded up, covering the prompt and the section; *replaced by amendment A below*) and `PARSER_MAX_OUTPUT_TOKENS`, each multiplied by the model's price and passed to JDM-I04 as `upperBoundMicroUsd` (EB-017, OPS-006). The prices come from one price table per model ID in the reservation package, so the parser and the Matcher can't disagree (pending EB-Q14). A Bedrock error or timeout leaves the section `unclassified`, and the reservation isn't refunded (EB-017).
 - **The model** is `BEDROCK_MODEL_PARSER_LEFTOVERS` (OPS-006): the cheapest suitable model on Bedrock, because the task is classification and copying. *(Amended 2026-12-03 by Ryan Fusco: the cheapest option, and it doesn't need to be an Anthropic model.)* It's **Amazon Nova Micro**, through its US inference profile `us.amazon.nova-micro-v1:0`: $0.035 per million input tokens and $0.14 per million output tokens in us-east-1 (AWS Price List, 2026-12-03). It's an Amazon model, so model access needs no Marketplace subscription or use-case form, and it supports Converse with a forced tool. Gemma 3 4B is slightly cheaper on output, but its forced-tool support on Converse wasn't confirmed.
   - **Changing the model is configuration only:** set `bedrock_model_parser_leftovers` in the dev environment's `tfvars` to another model or inference-profile ID, and add its prices to the reservation package's price table (EB-Q14; until then the reservation fails closed as `blocked_configuration`). Terraform passes the ID to the parser as `BEDROCK_MODEL_PARSER_LEFTOVERS`, and the parser's IAM permission follows it (`infra/modules/resumes/parser.tf` grants that model and, for a profile, its foundation model). No code changes.
   - **What a replacement must support:** the Converse API with tool use and a forced `toolChoice`, and temperature 0. Converse is the same call for every model that supports it, so nothing else in the parser depends on the provider.
@@ -479,6 +479,11 @@ Consequences:
 - EB-T06's criteria follow this decision.
 - With up to 3 calls of 20 seconds each, the parser Lambda's timeout must be at least 90 seconds. EB-025 sets it to 120.
 - OPS-T03 gains the four settings.
+
+**EB-024 amendment A: the input bound counts the whole request in UTF-8 bytes.** Accepted by: Ryan Fusco (2026-12-03, experience-bank owner). Raised by Luke Campbell's PR #28 review.
+- *Problem:* characters ÷ 3 counted only the prompt and the section. It left out the tool definition and its JSON schema, which Converse also sends, and it undercounts text that takes more than one token per three characters, such as short sections and non-ASCII scripts. So a reservation could be smaller than the call's real cost.
+- *Rule:* the input bound is the UTF-8 byte count of everything the model reads in the Converse request (the system prompt, the message, and `toolConfig` with its schema), serialized as JSON, plus `PARSER_REQUEST_OVERHEAD_TOKENS` (default 1,000) for the provider's own message framing and tool-use instructions. A byte-level tokenizer makes at most one token per byte, so this bounds the tokens for any model and any script. JSON punctuation only adds margin. The reservation and the call are built from the same request (`_converse_args` in `services/parser/classify.py`), so what's counted is what's sent.
+- *Cost:* the largest section allowed (6,000 characters, at most 4 bytes each) bounds to under 30,000 input tokens. With Nova Micro that's well under one cent per call, inside the OPS-002 caps.
 
 ### EB-025: The parser Lambda retries once, with a 120-second timeout and 512 MB
 Status: Accepted (Ryan Fusco, 2026-11-24)
@@ -510,13 +515,13 @@ Consequences:
 - EB-T03 criterion 2 and EB-T04 criterion 1 change. EB-T08 gains a sample with dangerous commands only in its preamble, which must parse.
 
 ### EB-027: How classified leftovers are stored, how the status says why some weren't, and the budget calls the parser makes
-Status: Proposed. Accepted by: Ryan Fusco (2026-12-03, experience-bank owner, recorded in [PR #28](https://github.com/lukeacampbell/Froop/pull/28)), Luke Campbell (2026-12-03, JDM-T05 provider and Matcher owner). Waiting for: Graham Cohick (upload status, EB-I01).
+Status: Accepted. Accepted by: Ryan Fusco (2026-12-03, experience-bank owner, recorded in [PR #28](https://github.com/lukeacampbell/Froop/pull/28)), Luke Campbell (2026-12-03, JDM-T05 provider and Matcher owner), and Graham Cohick (upload status, EB-I01; in-person acceptance reported by Luke Campbell on 2026-12-03).
 Date: 2026-12-03
 Context: EB-024 fixes what Bedrock returns, but not how its answer becomes bank items, what the upload status shows when the budget says no (EB-T06 criterion 4: "the status says so"), or the names of the price and reservation calls in the unbuilt JDM-T05 package.
 Decision:
 - **Stored shape:** a classified leftover becomes an ordinary `Section` with Bedrock's category. Each item with a heading becomes an `Entry` whose only field is `left` (the heading), with its bullets: `entryType` is `education` for Education, `role` for Experience and Leadership, and `project` otherwise. Bullets with no heading are the section's own bullets. Skill lines become `SkillCategory` and `Skill` items. Every stored `source` is an exact slice of the upload, found in order in the section. The Renderer draws a `left`-only entry as a project heading (DEL-001).
 - **Upload status:** a `parsed_with_unclassified` upload may carry `reason`: `classification_deferred` (the budget deferred the call), `blocked_configuration` (no price for the model, or the cap is too small for any call), or `not_classified` (a limit, a Bedrock error, or a reply with nothing usable). `upload_status` returns it, as it does for `failed`. `store_bank` takes it as `unclassified_reason`.
-- **Budget calls** (coded against JDM-I04 and EB-Q14 with a fake until JDM-T05 lands):
+- **Budget calls** (coded against JDM-I04 and EB-Q14 using the shared JDM-T05 package):
   - `estimate_micro_usd(model_id, input_tokens, output_tokens) -> int`, raising when the model has no price;
   - `reserve(sub, attempt_id, upper_bound_micro_usd, now) -> {status, nextAttemptAt?}`. Only `reserved` allows a call; `already_reserved` never does.
   - Attempt IDs are `parser:{uuid4}`, new for every call.
@@ -527,7 +532,7 @@ Consequences:
 - If JDM-T05's names differ, only `services/parser/classify.py` changes.
 - The Matcher sees classified sections like any other; `left`-only entries in Experience have no dates.
 
-**JDM-T05 integration note (Luke Campbell, 2026-12-03):** The shared reservation package exports `PriceUnknown` for the estimator. The parser imports that same exception when it switches from the fake to the shared package and maps unknown pricing to `blocked_configuration`. The real package remains a dependency for completing EB-T06.
+**JDM-T05 integration note (Luke Campbell, 2026-12-03):** The shared reservation package exports `PriceUnknown` for the estimator. The parser imports that same exception and maps unknown pricing to `blocked_configuration`. EB-T06 tests the shared package against the Moto table.
 
 ## Interfaces
 

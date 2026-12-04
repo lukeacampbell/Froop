@@ -1,5 +1,5 @@
-bucket       = "REPLACE-WITH-EXISTING-TERRAFORM-STATE-BUCKET"
-key          = "froop/dev/discovery.tfstate"
+bucket       = "REPLACE-WITH-THE-BOOTSTRAP-STATE-BUCKET"
+key          = "froop/dev/terraform.tfstate"
 region       = "us-east-1"
 encrypt      = true
 use_lockfile = true

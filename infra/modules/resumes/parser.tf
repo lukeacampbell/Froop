@@ -65,6 +65,7 @@ variable "parser" {
     max_section_chars       = number
     max_output_tokens       = number
     bedrock_timeout_seconds = number
+    request_overhead_tokens = number
   })
   default = {
     timeout_seconds         = 120 # EB-025
@@ -76,6 +77,7 @@ variable "parser" {
     max_section_chars       = 6000
     max_output_tokens       = 1500
     bedrock_timeout_seconds = 20
+    request_overhead_tokens = 1000 # EB-024 amendment A
   }
   validation {
     condition     = var.parser.max_retry_attempts >= 0 && var.parser.max_retry_attempts <= 2
@@ -154,6 +156,7 @@ resource "aws_lambda_function" "parser" {
       PARSER_MAX_LEFTOVER_SECTIONS   = tostring(var.parser.max_leftover_sections)
       PARSER_MAX_SECTION_CHARS       = tostring(var.parser.max_section_chars)
       PARSER_MAX_OUTPUT_TOKENS       = tostring(var.parser.max_output_tokens)
+      PARSER_REQUEST_OVERHEAD_TOKENS = tostring(var.parser.request_overhead_tokens)
       PARSER_BEDROCK_TIMEOUT_SECONDS = tostring(var.parser.bedrock_timeout_seconds)
     }
   }

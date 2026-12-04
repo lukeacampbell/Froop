@@ -113,7 +113,7 @@ run "timeout_must_cover_bedrock" {
   command = plan
   variables {
     parser = { timeout_seconds = 30, memory_mb = 512, max_retry_attempts = 1, time_limit_seconds = 10, pending_timeout_seconds = 600,
-    max_leftover_sections = 3, max_section_chars = 6000, max_output_tokens = 1500, bedrock_timeout_seconds = 20 }
+    max_leftover_sections = 3, max_section_chars = 6000, max_output_tokens = 1500, bedrock_timeout_seconds = 20, request_overhead_tokens = 1000 }
   }
   expect_failures = [var.parser]
 }
@@ -144,4 +144,12 @@ run "caps_must_be_whole_micro_usd" {
     bedrock_caps_usd = { user_hour = 1.0000005, platform_hour = 5, platform_day = 1.50 }
   }
   expect_failures = [var.bedrock_caps_usd]
+}
+
+run "the_request_overhead_is_a_setting" {
+  command = plan
+  assert {
+    condition     = aws_lambda_function.parser.environment[0].variables.PARSER_REQUEST_OVERHEAD_TOKENS == "1000"
+    error_message = "EB-024 amendment A: the provider's framing allowance reaches the parser as a setting."
+  }
 }

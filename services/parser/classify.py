@@ -18,7 +18,6 @@ module codes against JDM-I04 and EB-Q14's answer through two methods:
   reserve(sub, attempt_id, upper_bound_micro_usd, now) -> {"status": ..., "nextAttemptAt"?}
 """
 import json
-import math
 import os
 import secrets
 import time
@@ -61,6 +60,8 @@ class Settings:
     max_section_chars: int = 6000
     max_output_tokens: int = 1500
     timeout_seconds: float = 20
+    # Tokens the provider adds around what we send: message framing and its tool-use instructions.
+    request_overhead_tokens: int = 1000  # EB-024 amendment A
 
     @classmethod
     def from_env(cls):
@@ -69,7 +70,8 @@ class Settings:
                    max_sections=int(env("PARSER_MAX_LEFTOVER_SECTIONS", cls.max_sections)),
                    max_section_chars=int(env("PARSER_MAX_SECTION_CHARS", cls.max_section_chars)),
                    max_output_tokens=int(env("PARSER_MAX_OUTPUT_TOKENS", cls.max_output_tokens)),
-                   timeout_seconds=float(env("PARSER_BEDROCK_TIMEOUT_SECONDS", cls.timeout_seconds)))
+                   timeout_seconds=float(env("PARSER_BEDROCK_TIMEOUT_SECONDS", cls.timeout_seconds)),
+                   request_overhead_tokens=int(env("PARSER_REQUEST_OVERHEAD_TOKENS", cls.request_overhead_tokens)))
 
 
 @dataclass
@@ -108,7 +110,7 @@ def classify_leftovers(resume, *, sub, bedrock, budget: Budget, settings, clock=
             continue
         marker = f"section-{token()}"
         request = _request(left, marker, settings)
-        input_tokens = math.ceil((len(PROMPT) + len(request)) / 3)
+        input_tokens = input_token_bound(_converse_args(request, settings), settings)
         try:
             bound = int(budget.estimate_micro_usd(settings.model_id, input_tokens, settings.max_output_tokens))
         except PriceUnknown:
@@ -145,16 +147,35 @@ def _request(left, marker, settings):
             f"<{marker}>\n{left.heading.source}\n{left.source.source}\n</{marker}>")
 
 
+def _converse_args(request, settings):
+    """The whole Converse request. The call and the reservation both use it, so they can't drift apart."""
+    return {"modelId": settings.model_id, "system": [{"text": PROMPT}],
+            "messages": [{"role": "user", "content": [{"text": request}]}],
+            "inferenceConfig": {"maxTokens": settings.max_output_tokens, "temperature": 0},
+            "toolConfig": {"tools": [{"toolSpec": {"name": TOOL, "description": "Record the section's category and items.",
+                                                   "inputSchema": {"json": SCHEMA}}}],
+                           "toolChoice": {"tool": {"name": TOOL}}}}
+
+
+def input_token_bound(args, settings):
+    """A worst-case input token count for one Converse request (EB-024 amendment A).
+
+    Counts everything the model reads: the system prompt, the message, and the tool
+    definition with its JSON schema, serialized as UTF-8 JSON. A byte-level tokenizer
+    makes at most one token per byte of text, so the byte count bounds the tokens for any
+    model and any script; JSON punctuation only adds margin. The provider's own framing
+    and tool-use instructions aren't in the request, so a configured allowance covers them.
+    Characters / 3 undercounted short sections, the schema, and non-ASCII text
+    (Luke Campbell's PR #28 review).
+    """
+    read = {key: args[key] for key in ("system", "messages", "toolConfig")}
+    return len(json.dumps(read, ensure_ascii=False).encode("utf-8")) + settings.request_overhead_tokens
+
+
 def _call(bedrock, left, request, settings):
     metrics = {"inputTokens": 0, "outputTokens": 0, "rejected": 0, "result": "ok"}
     try:
-        reply = bedrock.converse(
-            modelId=settings.model_id, system=[{"text": PROMPT}],
-            messages=[{"role": "user", "content": [{"text": request}]}],
-            inferenceConfig={"maxTokens": settings.max_output_tokens, "temperature": 0},
-            toolConfig={"tools": [{"toolSpec": {"name": TOOL, "description": "Record the section's category and items.",
-                                                "inputSchema": {"json": SCHEMA}}}],
-                        "toolChoice": {"tool": {"name": TOOL}}})
+        reply = bedrock.converse(**_converse_args(request, settings))
     except Exception as err:  # an error or timeout leaves it unclassified; the reservation stands (EB-017)
         metrics["result"] = f"error:{type(err).__name__}"
         return None, metrics

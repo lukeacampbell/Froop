@@ -136,3 +136,12 @@ run "shared_budget_config" {
     error_message = "Convert USD to micro-USD once and pass the independent version pin unchanged."
   }
 }
+
+run "caps_must_be_whole_micro_usd" {
+  command = plan
+  variables {
+    # 1.0000005 USD is 1000000.5 micro-USD: the parser's int() would reject it at run time.
+    bedrock_caps_usd = { user_hour = 1.0000005, platform_hour = 5, platform_day = 1.50 }
+  }
+  expect_failures = [var.bedrock_caps_usd]
+}

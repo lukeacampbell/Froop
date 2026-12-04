@@ -1,0 +1,14 @@
+[
+  {
+    "name": "digest-hourly",
+    "schedule_expression": "cron(0 * * * ? *)",
+    "schedule_expression_timezone": "UTC",
+    "input": {"schemaVersion": 1, "mode": "hourly", "scheduledTime": "<aws.scheduler.scheduled-time>"}
+  },
+  {
+    "name": "digest-daily",
+    "schedule_expression": "cron(0 13 * * ? *)",
+    "schedule_expression_timezone": "UTC",
+    "input": {"schemaVersion": 1, "mode": "daily", "scheduledTime": "<aws.scheduler.scheduled-time>"}
+  }
+]

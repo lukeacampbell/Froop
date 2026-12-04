@@ -247,9 +247,10 @@ def test_unknown_events_fail_visibly(env, bad):
         env["run"](event)
 
 
-def test_lambda_handler_rejects_digest_events_until_del_t06():
+@pytest.mark.parametrize("event", [{"mode": "weekly"}, {"mode": "daily"}, {"schemaVersion": 1, "mode": "daily"}, []])
+def test_lambda_handler_rejects_unknown_events(event):
     with pytest.raises(UnsupportedEvent):
-        lambda_handler({"mode": "daily"}, None)
+        lambda_handler(event, None)
 
 
 def test_logs_have_ids_and_no_address_or_posting_text(env):

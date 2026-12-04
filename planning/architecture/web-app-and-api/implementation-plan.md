@@ -131,7 +131,14 @@ Acceptance criteria:
 3. `GET /experience` returns the latest upload's status from the bank package (`none`, `awaiting_file`, `pending`, `parsed`, `parsed_with_unclassified`, `failed`, or `expired`), the reason when it failed, and the current bank when there is one. A failed or expired upload leaves the earlier bank in the response. Every item has `source` and `text` exactly as the package returned them.
 4. `DELETE /experience` deletes the bank through the package and returns 204. Repeating it returns 204.
 5. The API reads and deletes the bank only through the bank package. No code in the API queries experience items directly.
-Status: Planned (after EB-T01 and EB-T02)
+Status: In Progress (2026-12-03). Built in `services/api/` on branch `WEB-T06-upload-and-bank`, with 24 new unit tests (83 in the folder) passing locally against the real bank package and `moto`. Not Done until they pass in CI on the pull request.
+Implementation notes (2026-12-03), for Graham Cohick to confirm:
+- **`regenerate: true` is refused with 501 for now,** and nothing is written. WEB-013 says the choice is saved before a link is returned and never dropped silently, and saving it is WEB-T10, which is Blocked. Without it, the API would hand out a link while losing the student's choice. `regenerate: false` and no body work.
+- **`POST /uploads` follows WEB-I01's shape,** `{docId, upload: {url, fields}, expiresAt}`, with the package's values unchanged. Criterion 1 lists the same four values without the `upload` wrapper.
+- **`GET /experience`:** `docId` is the latest upload's, `reason` is present only for `failed`, and `bank` is present only when there is a current bank, exactly as `get_bank` returns it. The response is sent without reshaping, so nothing in the bank is altered.
+- **Criterion 2 is checked on the policy, not by S3.** `moto` doesn't enforce POST policies, so the tests read the policy's conditions (key, content type, size, bucket, 15-minute expiry), as the bank package's own tests do.
+- **No IAM or Terraform change was needed.** The API's role already covers `create_upload`, the bank reads, and `delete_bank` (WEB-T03). The image now copies `libs/experience_bank`.
+- **Running every folder's tests locally** fails one bank-package test, `test_1_no_other_code_mentions_doc_keys`, because it scans third-party files inside `services/api/.venv`. CI has no virtual environment there, so it passes in CI.
 
 ### WEB-T07: Sources and subscriptions
 Depends on: WEB-T01, WEB-015, JDM-I01 amendment A, DB-I04 amendment B revision 2, DB-T01, DB-T02

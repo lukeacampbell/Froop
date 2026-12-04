@@ -241,7 +241,7 @@ Consequences:
 - The dashboard's build settings come from Terraform outputs, so nothing is hard-coded in the repository.
 
 ### OPS-013: Deploy only a dev environment for this version
-Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
+Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell(2026-12-3).
 Date: 2026-11-23
 Context: The project is due in mid-December 2026 and runs on free-tier budgets (OPS-009). The RFC (p.6–7) and OPS-001, OPS-005, and OPS-012 assume two environments, `envs/dev` and `envs/prod`. A second environment doubles the bootstrap, the deploy paths, the manual steps (SES recipients, Bedrock model access, catalog seed), and the chance of an unexpected bill, and the demo doesn't need it.
 Decision:
@@ -496,5 +496,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 |---|---|---|
 | OPS-T01 criterion 4; Phase 2 working agreement | `implementation-plan.md`; `AGENTS.md` in this area and in `database` | Luke Campbell: review the per-folder `AGENTS.md` requirement and the Phase 2 rules added on 2026-11-23. |
 | OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell: review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
-| OPS-013, OPS-014, delivery intake row | this file | Luke Campbell: accept or reject deploying dev only (OPS-013), making the signing key pair by hand (OPS-014), and the Notifier's added read access in the delivery row of the Requirements Intake. |
 | JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham Cohick reviewed on 2026-12-02 and hasn't accepted yet). |

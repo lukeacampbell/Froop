@@ -273,9 +273,8 @@ Contract: Shared source validation accepts a token matching `[A-Za-z0-9_-]{1,128
 Accepted by: Luke Campbell (2026-11-18, provider), Graham Cohick (2026-11-19, consumer: web-app-and-api, including the JDM-009 ID format).
 
 #### JDM-I01 amendment A: Fixed Jobicy feed and enrollment
-Status: Proposed final contract; accepted by Luke Campbell (2026-12-02).
-Graham's WEB-015 agrees the direction; final timestamp/health behavior below and
-backfill routing require consumer confirmation. The old Greenhouse contract above
+Status: Accepted by Luke Campbell and Graham Cohick (2026-12-02, PR #6).
+First-subscription backfill ownership remains open for WEB-T07. The old Greenhouse contract above
 is historical for this deployed provider and is not permission to implement its
 private-board endpoints.
 - GET /sources returns one catalog source jobicy.engineering; private is empty.
@@ -292,7 +291,7 @@ private-board endpoints.
   before implementation. Unsubscribe stops new work, not historical matches.
 - DB-I04 amendment B revision 2 supplies the required catalog/postings queries.
 
-Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, consumer: web-app-and-api; PR #6 approval). Both owners have accepted; the Status line is Luke Campbell's to update. One point Graham Cohick raised in that approval is still open and doesn't block this acceptance: the amendment doesn't say which side creates the backlog work on a first subscription, the API or the worker. WEB-T07 stays Blocked until it does.
+Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, consumer: web-app-and-api; PR #6 approval). Both owners have accepted. One point Graham Cohick raised in that approval is still open and doesn't block this acceptance: the amendment doesn't say which side creates the backlog work on a first subscription, the API or the worker. WEB-T07 stays Blocked until it does.
 
 *Ryan Fusco's answers (2026-12-02), as delivery owner and database/operations co-owner:*
 - *Backlog routing for students on instant mode: every match created by the first-subscription backlog is stored with its own `deliveryMode=daily`, whatever the student's setting. Delivery already follows each match's own `deliveryMode`, never the student's current settings (DEL-T04 criterion 6), so this needs no delivery change. An instant-mode student gets one digest of up to 25 backlog matches, not 25 emails. Postings discovered later follow their setting. If digests are left out of the demo, the backlog shows on the dashboard only.*
@@ -367,8 +366,8 @@ Jobicy. The shared text converter has no provider dependency.
 | Request | Owner / reviewer | Existing contract affected | Concrete requested change | Blocks / status |
 |---|---|---|---|---|
 | JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
-| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; Ryan accepts with conditions and Graham reviewed without accepting (2026-12-02); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
-| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; Ryan accepts with conditions and Graham reviewed without accepting (2026-12-02); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
+| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; Ryan accepts with conditions and Graham's subsequent in-person agreement was reported by Luke (2026-12-03); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
+| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; Ryan accepts with conditions and Graham's subsequent in-person agreement was reported by Luke (2026-12-03); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
 | JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Answered by Ryan; Luke included attribution in proposed DB-I04 amendment B revision 2; implementation pending |
 | JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Scope agreed; Luke updated JDM-001/JDM-013, SYS-Q04 and the revised RFC (2026-12-02); shared implementation contracts remain pending |
 
@@ -469,7 +468,7 @@ remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
 - *Follow-up 6: logs include `sourceId`, and `postingKey` for new postings, and the worker emits the "postings found" EMF metric (OPS-I04).*
 - *Follow-up 7: the handler checks that the lease outlasts the function's actual timeout (from `context` at start), not just that it's at least 180 seconds. Otherwise a later timeout increase would let two workers run at once.*
 - *Nothing can be deployed until OPS-T02, OPS-T04, and OPS-T11 create the table, ECR repository, SNS topic, permissions boundary, state bucket, and OIDC role in Ryan's account (OPS-Q12). That's an ordering fact, not a defect.*
-- *Waiting for: Graham Cohick (operations co-owner), and Luke Campbell to make conditions 1 to 3.*
+- *Graham accepts the conditional interim rollout in person as reported by Luke Campbell (2026-12-03). Luke owns conditions 1 to 3. Account-owner approval is required for deployment.*
 
 Luke's response to Q09/Q10 (2026-12-02): see JDM-015, DB-I04 amendment B
 revision 2, and the OPS review addendum. These select one contract while explicitly

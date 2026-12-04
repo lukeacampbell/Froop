@@ -518,7 +518,7 @@ Consequences:
 - If the CloudFront path for resumes differs, only `RESUME_LINK_DOMAIN` or the path in `services/notifier/signing.py` changes.
 
 ### DEL-027: One digest email per student, mode, and window, claimed with a `DigestSend` item
-Status: Proposed (found by Ryan Fusco's agent while fixing Luke Campbell's second PR #26 review, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner). Waiting for: Luke Campbell and Graham Cohick (a new item type in the shared table, DB-I01, and its key builder in `libs/froop_keys`, DB-T02).
+Status: Proposed (found by Ryan Fusco's agent while fixing Luke Campbell's second PR #26 review, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner). Luke Campbell accepts (2026-12-04) because the conditional record covers disjoint selections in the same send window. Waiting for: Graham Cohick (a new item type in the shared table, DB-I01, and its key builder in `libs/froop_keys`, DB-T02).
 Date: 2026-12-03
 Context: DEL-011 sends one digest per student per window, and DEL-018 makes a repeated run send nothing twice. Claiming all of a student's matches in one transaction (PR #26) stops two runs that select some of the same matches. It doesn't stop two runs that select different ones: GSI2 is eventually consistent, and a retry of a window can find overflow matches or ones rendered after the first run. Each would send its own email for the same window.
 Decision:

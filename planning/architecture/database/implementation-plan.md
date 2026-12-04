@@ -15,7 +15,7 @@ This plan builds the design in `architecture.md`: the table conventions (DB-I01)
 
 DB-I05 is Accepted.
 
-**Amended 2026-12-02 for Jobicy (JDM-013) and one shared table definition. Agreed by: Ryan Fusco, Graham Cohick, and Luke Campbell (2026-12-02).** The Greenhouse keys (`gh.{boardToken}`, private sources, `BOARD#…#POSTINGS`, `SYSTEM#JDM`) are gone from this version. The Jobicy keys follow DB-I04 amendment B revision 2. The rest of that revision (eligibility, retention) is still waiting for Graham Cohick there.
+**Amended 2026-12-02 for Jobicy (JDM-013) and one shared table definition. Agreed by: Ryan Fusco, Graham Cohick, and Luke Campbell (2026-12-02).** The Greenhouse keys (`gh.{boardToken}`, private sources, `BOARD#…#POSTINGS`, `SYSTEM#JDM`) are gone from this version. The Jobicy keys follow DB-I04 amendment B revision 2. The rest of that revision (eligibility, retention) was accepted by Graham Cohick in PR #6.
 
 ### DB-T01: Define the table
 Depends on: DB-I01, DB-I04, DB-Q02, DB-001

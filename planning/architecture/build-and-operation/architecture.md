@@ -241,7 +241,7 @@ Consequences:
 - The dashboard's build settings come from Terraform outputs, so nothing is hard-coded in the repository.
 
 ### OPS-013: Deploy only a dev environment for this version
-Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
+Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell(2026-12-3).
 Date: 2026-11-23
 Context: The project is due in mid-December 2026 and runs on free-tier budgets (OPS-009). The RFC (p.6–7) and OPS-001, OPS-005, and OPS-012 assume two environments, `envs/dev` and `envs/prod`. A second environment doubles the bootstrap, the deploy paths, the manual steps (SES recipients, Bedrock model access, catalog seed), and the chance of an unexpected bill, and the demo doesn't need it.
 Decision:
@@ -290,7 +290,7 @@ Consequences:
 - OPS-T03, OPS-T04, and OPS-T10 change; OPS-004's retention is amended for `renderer` only.
 
 ### OPS-016: Git workflow: branches, pull requests, reviews, and acceptance
-Status: Accepted. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01; confirmed the amendment 2026-12-02), Luke Campbell (2026-12-02, as amended). Added by: Ryan Fusco (2026-12-02): the "Start from the latest" rule, which Graham Cohick and Luke Campbell still need to confirm. The rest of this decision is in force. Amendment B (2026-12-03, Proposed): one reviewer by default. Accepted by: Ryan Fusco (2026-12-03), Graham Cohick (2026-12-03). Waiting for: Luke Campbell. Until he accepts, the review rules below apply as written.
+Status: Accepted. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01; confirmed the amendment 2026-12-02), Luke Campbell (2026-12-02, as amended). Added by: Ryan Fusco (2026-12-02): the "Start from the latest" rule, which Graham Cohick and Luke Campbell still need to confirm. The rest of this decision is in force. Amendment B (2026-12-03, Accepted): one reviewer by default. Accepted by: Ryan Fusco (2026-12-03), Graham Cohick (2026-12-03), Luke Campbell (2026-12-03). The review rules below include it.
 Date: 2026-11-30, amended 2026-12-02
 Context: Every commit so far went straight to `main`, and no rule says how code or planning changes get reviewed. The rules that exist are scattered: `planning/AGENTS.md` (Phase 2) asks for task IDs in branch names, commit messages, and PR descriptions; OPS-005 asks for required checks on `main`; OPS-T11 criterion 5 asks Luke Campbell to turn on branch protection. The JDM-T12 branch (`feature/JDM-T12-jobicy-discovery`, 2026-11-29) showed what's missing:
 - It edits folders owned by other areas (`libs/froop_keys/`, `infra/envs/dev/`, `.github/workflows/`) and other areas' planning files, with nothing requiring those owners to review it.
@@ -301,12 +301,12 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 
 **Amendment (2026-12-02).** The first version required a pull request for every change, planning included. In practice, planning edits are small answers and acceptances, each written by the owner it concerns. A PR for each one means waiting on a review for text that only its author can decide. So code goes through PRs, and planning can be committed straight to `main`.
 
-**Amendment B (Proposed, 2026-12-03; accepted by Ryan Fusco and Graham Cohick, waiting for Luke Campbell): one reviewer by default.** Requiring every CODEOWNERS owner, and all three owners on shared folders, makes most PRs wait on several people. With a mid-December deadline, that wait is the bottleneck. Planning already carries the cross-owner agreement: a contract change is accepted in planning before its code merges, so a second review of the same code mostly repeats it. The change:
+**Amendment B (Accepted 2026-12-03 by Ryan Fusco, Graham Cohick, and Luke Campbell): one reviewer by default.** Requiring every CODEOWNERS owner, and all three owners on shared folders, makes most PRs wait on several people. With a mid-December deadline, that wait is the bottleneck. Planning already carries the cross-owner agreement: a contract change is accepted in planning before its code merges, so a second review of the same code mostly repeats it. The change:
 - A code PR needs one approving review from someone other than the author, unless more is specified.
 - More is specified when the PR description names reviewers it needs, when the task or decision it implements says which owners must review its code, or when the owner of a folder it touches asks on that PR to review it. Then those reviews are needed too.
 - CODEOWNERS still requests reviews automatically, but its owners' approval is no longer required by default, and neither is every owner's approval on shared folders.
 - Unchanged: contract changes are agreed and accepted in planning before the code that depends on them merges; acceptance is recorded as written below; and the 48-hour rule still never applies to shared folders.
-- Once accepted, the review bullets in this decision's Decision list, the root `AGENTS.md` Git workflow section, and the comment at the top of `.github/CODEOWNERS` (a code change, in a PR) are updated to match.
+- Now that it's accepted, the review bullets in this decision's Decision list and the root `AGENTS.md` Git workflow section say the same. The comment at the top of `.github/CODEOWNERS` is a code change, so it's updated in a PR.
 
 Decision:
 - **Start from the latest, every time.** Before starting any work, including each new agent session, fetch and compare with `origin/main`. Bring in new commits before writing anything, and reread any that touch the task, interface, or files you're about to change. This rule exists because the JDM-T12 branch was built on a stale `main` (see Context). `.githooks/check-latest.sh` automates it: Claude Code runs it at session start and on prompts, other agents run it first, and the git hooks (`git config core.hooksPath .githooks`, once per clone) block a commit on a stale `main`.
@@ -323,9 +323,9 @@ Decision:
   - Open a draft PR early, so others can see what's coming.
   - Keep PRs small. More than about 1,000 changed lines, not counting lockfiles, needs a sentence in the description saying why it can't be split.
 - **Reviews:**
-  - Every PR needs one approving review from someone other than the author.
-  - `.github/CODEOWNERS` maps the Code Map in the repository's `AGENTS.md`, and each area's `planning/architecture/<area>/` folder, to its owner. GitHub then requests that owner's review whenever the PR touches their files, and requires it once OPS-T13's settings are on.
-  - Shared folders (`libs/froop_keys/`, the logging helper, `infra/bootstrap/`, `infra/modules/data/`, `infra/modules/ops/`, `infra/envs/`, and `.github/`) list all three owners. A PR touching them needs every owner's approval. GitHub itself only enforces one approval from the owners on a CODEOWNERS line, so the person merging checks that all three have approved.
+  - Every PR needs one approving review from someone other than the author (amendment B). More reviews are needed only when the PR description names reviewers it needs, when the task or decision it implements says which owners must review its code, or when the owner of a folder it touches asks on that PR to review it.
+  - `.github/CODEOWNERS` maps the Code Map in the repository's `AGENTS.md`, and each area's `planning/architecture/<area>/` folder, to its owner. GitHub then requests that owner's review whenever the PR touches their files. Their approval isn't required by default (amendment B).
+  - Shared folders (`libs/froop_keys/`, the logging helper, `infra/bootstrap/`, `infra/modules/data/`, `infra/modules/ops/`, `infra/envs/`, and `.github/`) list all three owners, so all three are asked to review. One approval from someone other than the author is enough, unless more is specified as above (amendment B).
 - **How acceptance is recorded.** An owner accepts an item by writing `Accepted by: <name> (<date>)` on it, either in their own commit or in one made at their instruction. When the acceptance is a PR approval, add `PR #<n>`. Nobody records someone else's acceptance, and nobody accepts "for their own scope" an item that other owners consume. A shared item is `Accepted` only when every owner has recorded their acceptance on it.
 - **Contracts change before code.** A change to an interface, a DB-I0x key or item format, or a shared decision is agreed in planning before any code PR that depends on it is merged. A code PR may carry its own area's planning updates, but not another area's contract change.
 - **Phase changes need everyone.** Moving the project to a new phase, or starting one task's implementation early while the project is still in an earlier phase, is an edit to the phase table in `planning/AGENTS.md`. It's made only after all three owners have recorded their agreement next to the table. Early starts are listed in that one table, not in each area's files.
@@ -345,7 +345,7 @@ Decision:
 Alternatives:
 - Keep pushing everything to `main` and agree on changes in conversation. Rejected for code: it's how the gaps above happened. Kept for planning, where acceptance is written on the item itself.
 - Require a pull request for planning too (this decision's first version). Rejected in the amendment: a review adds waiting time to text that only its owner can decide.
-- Require all three owners on every PR. Rejected: with a mid-December deadline, three reviews per PR would stall each area's own work. Shared folders still require all three.
+- Require all three owners on every PR. Rejected: with a mid-December deadline, three reviews per PR would stall each area's own work. Amendment B later dropped the all-three requirement for shared folders too.
 - Merge commits instead of squash. Rejected: work-in-progress commits make `main`'s history hard to read, and one commit per task matches the task-ID rule.
 - Git LFS for the large catalogs. Rejected: it adds a tool and a storage quota for files that are generated anyway.
 
@@ -425,6 +425,13 @@ Contract:
 - Provision GSI3 and work/reservation schemas only after DB-I04 acceptance. Keep GSI1/GSI2; proposed LSI1 removal requires DB agreement before table deployment.
 Accepted by: Ryan Fusco (2026-11-19), Graham Cohick (2026-11-19). Luke Campbell confirms acceptance (2026-11-21).
 
+#### OPS-I05 amendment A: Runtime configuration for JDM-T05
+Status: Proposed. Proposed by: Luke Campbell (2026-12-03). Accepted by: Ryan Fusco (2026-12-03, PR #38). Waiting for: Graham Cohick, Luke Campbell.
+Consumers: job-discovery-and-matching, experience-bank, build-and-operation
+Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Every field OPS-I05 already defines is unchanged.
+- Both callers (the parser and Matcher) receive the same `BEDROCK_PRICING` JSON (version and regions keyed by model ID, with `input_per_1000` and `output_per_1000` in micro-USD) and an independently pinned `BEDROCK_PRICING_VERSION`.
+- Terraform converts the dollar caps to integer micro-USD for `COST_CAP_USER_PER_HOUR`, `COST_CAP_PLATFORM_PER_HOUR`, and `COST_CAP_PLATFORM_PER_DAY`.
+
 ### Consumes
 - **The table design:** DB-I01 from `database`.
 - **Requirements from every area,** collected below.
@@ -496,5 +503,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 |---|---|---|
 | OPS-T01 criterion 4; Phase 2 working agreement | `implementation-plan.md`; `AGENTS.md` in this area and in `database` | Luke Campbell: review the per-folder `AGENTS.md` requirement and the Phase 2 rules added on 2026-11-23. |
 | OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell: review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
-| OPS-013, OPS-014, delivery intake row | this file | Luke Campbell: accept or reject deploying dev only (OPS-013), making the signing key pair by hand (OPS-014), and the Notifier's added read access in the delivery row of the Requirements Intake. |
 | JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham Cohick reviewed on 2026-12-02 and hasn't accepted yet). |

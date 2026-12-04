@@ -79,10 +79,11 @@ Set these **variables** on `froop-dev`; these identifiers are not credentials:
 | `FROOP_PERMISSIONS_BOUNDARY_ARN` | Approved boundary policy ARN |
 | `TF_STATE_BUCKET` | Existing Terraform backend bucket |
 
-`infra/envs/dev` currently composes only ingestion. Its state key is
-`froop/dev/discovery.tfstate`. When the team composes the full environment,
-coordinate state migration; do not have two states managing the same resources.
-The data source only reads the table metadata; this state never owns that table.
+`infra/envs/dev` now composes the whole environment (OPS-T03): the data and ops
+modules always, and ingestion once `scraper_image_uri` is set. Its one state key is
+`froop/dev/terraform.tfstate`, and it creates the shared table and the alarm topic
+itself, so `FROOP_TABLE_NAME` is optional and `FROOP_ALARM_TOPIC_ARN` is no longer
+used. Nothing had been deployed under the old `froop/dev/discovery.tfstate` key.
 
 ## Review, deploy, and enable
 

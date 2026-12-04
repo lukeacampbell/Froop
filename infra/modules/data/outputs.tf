@@ -4,6 +4,7 @@ output "table_arn" { value = aws_dynamodb_table.main.arn }
 
 output "uploads_bucket_name" { value = aws_s3_bucket.this["uploads"].bucket }
 output "uploads_bucket_arn" { value = aws_s3_bucket.this["uploads"].arn }
+output "upload_cors_origins" { value = var.upload_cors_origins }
 
 output "resumes_bucket_name" { value = aws_s3_bucket.this["resumes"].bucket }
 output "resumes_bucket_arn" { value = aws_s3_bucket.this["resumes"].arn }

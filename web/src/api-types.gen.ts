@@ -184,7 +184,8 @@ export interface components {
     schemas: {
         /**
          * ExperienceOut
-         * @description `GET /experience` (WEB-I01). `reason` is present only when the upload failed, and
+         * @description `GET /experience` (WEB-I01). `reason` is present when the package gives one: always for
+         *     a failed upload, and sometimes for a partial one (`parsed_with_unclassified`, EB-027). And
          *     `bank` only when there is one. `bank` is the package's `get_bank` result, unchanged.
          */
         ExperienceOut: {

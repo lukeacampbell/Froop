@@ -146,6 +146,29 @@ class Criterion3GetExperience(BankTestCase):
                 else:
                     self.assertNotIn("reason", payload)
 
+    def test_a_partial_upload_keeps_its_reason(self):
+        # EB-027: a parsed_with_unclassified upload may say why sections weren't classified.
+        for reason in ("blocked_configuration", "classification_deferred", "not_classified"):
+            with self.subTest(reason=reason):
+                sub = SUB[:-3] + f"{('blocked_configuration', 'classification_deferred', 'not_classified').index(reason):03d}"
+                seed_bank(self.table, sub, "doc1", status="parsed_with_unclassified")
+                self.table.update_item(Key={"PK": f"USER#{sub}", "SK": self._upload_sk(sub, "doc1")},
+                                       UpdateExpression="SET reason = :r", ExpressionAttributeValues={":r": reason})
+                status, payload = invoke("GET", "/experience", sub=sub)
+                self.assertEqual(status, 200)
+                self.assertEqual((payload["status"], payload["reason"]), ("parsed_with_unclassified", reason))
+                self.assertEqual(payload["bank"]["docId"], "doc1")
+
+    def test_a_partial_upload_without_a_reason_has_none(self):
+        seed_bank(self.table, SUB, "doc1", status="parsed_with_unclassified")
+        payload = invoke("GET", "/experience", sub=SUB)[1]
+        self.assertEqual(payload["status"], "parsed_with_unclassified")
+        self.assertNotIn("reason", payload)
+
+    def _upload_sk(self, sub, doc_id):
+        # The upload record's key, read back from the package's own record rather than built here.
+        return next(i["SK"] for i in self.items_for(sub) if i.get("itemType") == "Upload" and i["docId"] == doc_id)
+
     def test_an_unused_link_reports_expired(self):
         seed_upload(self.table, SUB, "d1", "awaiting_file", upload_expires_at=self.now - 1)
         self.assertEqual(invoke("GET", "/experience", sub=SUB)[1]["status"], "expired")

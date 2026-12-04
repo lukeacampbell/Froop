@@ -75,8 +75,10 @@ def get_experience(sub: str = Depends(require_sub), bank=Depends(get_bank)):
     body = {"status": latest["status"]}
     if latest.get("docId") is not None:
         body["docId"] = latest["docId"]
-    if latest["status"] == "failed":
-        body["reason"] = latest.get("reason", "unknown")
+    # The package gives a reason for a failed upload, and may give one for a partial one
+    # (`parsed_with_unclassified`, EB-027). Whatever it gives is passed on unchanged.
+    if latest.get("reason") is not None:
+        body["reason"] = latest["reason"]
     if current["docId"] is not None:
         body["bank"] = current
     # Returned as is, so the bank reaches the dashboard exactly as the package built it.

@@ -612,7 +612,7 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - Owner: Luke Campbell
   - *Resolved (2026-12-02): Ryan Fusco proposed and Luke Campbell agreed.*
   - *Still open (2026-12-04): the agreement above settles who owns the price table and how both callers use it. Where the rates live now rests on OPS-I05 amendment A, which is `Proposed`. EB-Q14 closes once amendment A is Accepted.*
-  - Blocks: JDM-T05 implementation remains required for EB-T06 criterion 2
+  - Blocks: nothing. JDM-T05 merged in PR #38, and EB-T06 uses it (Done, PR #28).
 
 ## Requests From Other Areas
 

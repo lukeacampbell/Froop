@@ -15,6 +15,9 @@ mock_provider "aws" {
   mock_resource "aws_cloudwatch_log_group" {
     defaults = { arn = "arn:aws:logs:us-east-1:123456789012:log-group:/aws/lambda/froop-dev-mock" }
   }
+  mock_resource "aws_sqs_queue" {
+    defaults = { arn = "arn:aws:sqs:us-east-1:123456789012:froop-dev-parser-dlq", url = "https://sqs.us-east-1.amazonaws.com/123456789012/froop-dev-parser-dlq" }
+  }
   mock_resource "aws_scheduler_schedule_group" {
     defaults = { arn = "arn:aws:scheduler:us-east-1:123456789012:schedule-group/froop-dev-digests" }
   }
@@ -35,6 +38,10 @@ variables {
   cloudfront_key_pair_id                  = "K2JCJMDEHXQW5F"
   resume_link_domain                      = "d111111abcdef8.cloudfront.net"
   alarm_topic_arn                         = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
+  uploads_bucket_name                     = "froop-dev-uploads"
+  uploads_bucket_arn                      = "arn:aws:s3:::froop-dev-uploads"
+  parser_image_uri                        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  bedrock_model_parser_leftovers          = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
 }
 
 run "functions_and_images" {

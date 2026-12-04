@@ -391,6 +391,51 @@ def test_6_a_match_rendered_after_the_windows_email_waits_for_the_next_send(env)
     assert len(later.sent) == 1 and match_of(env, late)["notifyStatus"] == "sent"
 
 
+def cancelled(*codes):
+    return ClientError({"Error": {"Code": "TransactionCanceledException", "Message": "Transaction cancelled"},
+                        "CancellationReasons": [{"Code": c} for c in codes]}, "TransactWriteItems")
+
+
+@pytest.mark.parametrize("codes", [("None", "ThrottlingError"), ("ProvisionedThroughputExceeded", "None"),
+                                   ("ValidationError", "None"), ("None", "TransactionConflict"),
+                                   ("ConditionalCheckFailed", "ThrottlingError")])
+def test_6_an_operational_cancellation_fails_the_run_so_it_is_retried(env, codes):
+    """Luke Campbell's third PR #26 review: only a failed condition is a lost claim."""
+    key = add_match(env, 1)
+    client, real_transact = env["table"].meta.client, env["table"].meta.client.transact_write_items
+
+    def fail(**kwargs):
+        raise cancelled(*codes)
+
+    client.transact_write_items = fail
+    try:
+        with pytest.raises(ClientError):
+            env["run"]()
+    finally:
+        client.transact_write_items = real_transact
+    assert match_of(env, key)["notifyStatus"] == "pending"  # nothing claimed, nothing sent
+    assert "Item" not in env["table"].get_item(Key=froop_keys.digest_send(ALEX, "daily", "2027-01-15"))
+    counts, ses = env["run"]()  # the schedule's retry sends it
+    assert len(ses.sent) == 1 and counts["sent"] == 1 and counts.get("lost_claim", 0) == 0
+
+
+def test_6_a_genuine_conditional_loss_is_a_lost_claim(env):
+    """The window was already claimed (moto's own TransactionCanceledException: ConditionalCheckFailed)."""
+    env["table"].put_item(Item=froop_keys.check_item({**froop_keys.digest_send(ALEX, "daily", "2027-01-15"),
+                                                      "itemType": "DigestSend"}))
+    key = add_match(env, 1)
+    counts, ses = env["run"]()
+    assert ses.sent == [] and counts["lost_claim"] == 1 and match_of(env, key)["notifyStatus"] == "pending"
+
+
+def test_6_a_lost_claim_needs_a_failed_condition():
+    import digest
+    assert digest._lost_to_another_run(cancelled("ConditionalCheckFailed", "None"))
+    assert not digest._lost_to_another_run(cancelled("None", "None"))
+    assert not digest._lost_to_another_run(ClientError({"Error": {"Code": "TransactionConflictException"}},
+                                                      "TransactWriteItems"))
+
+
 def test_6_the_window_claim_is_kept_8_days_then_expires(env):
     add_match(env, 1)
     add_match(env, 2, sub=SAM, mode="hourly", created=HOURLY_SEND - timedelta(minutes=30))

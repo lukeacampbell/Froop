@@ -188,10 +188,25 @@ def _claim_all(table, matches, clock, sub, window):
                                           ":from": "pending", ":rendered": "rendered"},
         }} for m in matches])
     except ClientError as err:
-        if err.response.get("Error", {}).get("Code") in ("TransactionCanceledException", "TransactionConflictException"):
+        if _lost_to_another_run(err):
             return False
-        raise
+        raise  # throttling, validation, or a conflict: the run fails visibly and its retry is safe
     return True
+
+
+def _lost_to_another_run(err):
+    """True only for a genuine loss: the transaction was cancelled because a condition failed.
+
+    Every other cancellation (ThrottlingError, ProvisionedThroughputExceeded,
+    ValidationError, TransactionConflict, ...) is an operational failure. Treating it as
+    a lost claim hid it: the run counted `lost_claim` and succeeded, so neither the
+    schedule's retry nor the error alarm acted (Luke Campbell's third PR #26 review).
+    A conflict is raised too: the retry then finds the claim taken, or wins it.
+    """
+    if err.response.get("Error", {}).get("Code") != "TransactionCanceledException":
+        return False
+    codes = [reason.get("Code", "None") for reason in err.response.get("CancellationReasons", [])]
+    return "ConditionalCheckFailed" in codes and all(code in ("None", "ConditionalCheckFailed") for code in codes)
 
 
 def _update(table, match, bucket, expression, values, condition="GSI2PK = :bucket"):

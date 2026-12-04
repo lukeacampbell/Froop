@@ -85,16 +85,31 @@ variable "log_retention_days" {
 
 # --- Cost caps (OPS-002, OPS-010), for the reservation package (JDM-T05) ---
 variable "cost_cap_user_per_hour" {
-  type    = number
-  default = 1.00
+  description = "One student's Bedrock spend per UTC hour (OPS-002), in US dollars. Modules get it as local.bedrock_caps_usd; the budget package counts micro-USD (JDM-I04)."
+  type        = number
+  default     = 1.00
+  validation {
+    condition     = var.cost_cap_user_per_hour >= 0 && var.cost_cap_user_per_hour * 1000000 == floor(var.cost_cap_user_per_hour * 1000000)
+    error_message = "A cap is nonnegative US dollars, in whole micro-USD (at most 6 decimal places)."
+  }
 }
 variable "cost_cap_platform_per_hour" {
-  type    = number
-  default = 5.00
+  description = "All Bedrock spend per UTC hour (OPS-010), in US dollars. Modules get it as local.bedrock_caps_usd; the budget package counts micro-USD (JDM-I04)."
+  type        = number
+  default     = 5.00
+  validation {
+    condition     = var.cost_cap_platform_per_hour >= 0 && var.cost_cap_platform_per_hour * 1000000 == floor(var.cost_cap_platform_per_hour * 1000000)
+    error_message = "A cap is nonnegative US dollars, in whole micro-USD (at most 6 decimal places)."
+  }
 }
 variable "cost_cap_platform_per_day" {
-  type    = number
-  default = 1.50
+  description = "All Bedrock spend per UTC day (OPS-010), in US dollars. Modules get it as local.bedrock_caps_usd; the budget package counts micro-USD (JDM-I04)."
+  type        = number
+  default     = 1.50
+  validation {
+    condition     = var.cost_cap_platform_per_day >= 0 && var.cost_cap_platform_per_day * 1000000 == floor(var.cost_cap_platform_per_day * 1000000)
+    error_message = "A cap is nonnegative US dollars, in whole micro-USD (at most 6 decimal places)."
+  }
 }
 
 # --- Bedrock models (OPS-006). Chosen when model access is turned on (OPS-T11 criterion 8). ---

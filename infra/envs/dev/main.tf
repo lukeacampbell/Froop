@@ -25,6 +25,16 @@ provider "aws" {
 locals {
   signing_public_key_pem = fileexists(var.signing_public_key_path) ? file(var.signing_public_key_path) : null
   app_enabled            = var.api_image_uri != null && local.signing_public_key_pem != null
+
+  # Bedrock spend caps (OPS-002, OPS-010). The settings are US dollars. Modules that call
+  # Bedrock take them in this shape (the resumes module's bedrock_caps_usd), and the budget
+  # package (JDM-T05) counts whole micro-USD, so the conversion is written out once, here.
+  bedrock_caps_usd = {
+    user_hour     = var.cost_cap_user_per_hour
+    platform_hour = var.cost_cap_platform_per_hour
+    platform_day  = var.cost_cap_platform_per_day
+  }
+  bedrock_caps_micro_usd = { for name, usd in local.bedrock_caps_usd : name => floor(usd * 1000000) }
 }
 
 module "data" {

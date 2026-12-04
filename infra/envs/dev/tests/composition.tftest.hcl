@@ -99,3 +99,40 @@ run "only_us_east_1" {
   variables { aws_region = "us-west-2" }
   expect_failures = [var.aws_region]
 }
+
+# The caps are dollars in the settings and whole micro-USD for the budget package (Luke Campbell's PR #37 review).
+run "caps_convert_from_dollars_to_micro_usd" {
+  command = plan
+  assert {
+    condition     = output.bedrock_caps_micro_usd == { user_hour = 1000000, platform_hour = 5000000, platform_day = 1500000 }
+    error_message = "The default caps ($1, $5, $1.50) are 1,000,000, 5,000,000, and 1,500,000 micro-USD."
+  }
+  assert {
+    condition     = local.bedrock_caps_usd == { user_hour = 1, platform_hour = 5, platform_day = 1.5 }
+    error_message = "Modules get the caps in dollars, in the resumes module's bedrock_caps_usd shape."
+  }
+}
+
+run "a_changed_cap_converts_exactly" {
+  command = plan
+  variables {
+    cost_cap_user_per_hour    = 0.25
+    cost_cap_platform_per_day = 0.000001
+  }
+  assert {
+    condition     = output.bedrock_caps_micro_usd.user_hour == 250000 && output.bedrock_caps_micro_usd.platform_day == 1
+    error_message = "$0.25 is 250,000 micro-USD, and $0.000001 is 1."
+  }
+}
+
+run "a_cap_finer_than_a_micro_dollar_is_rejected" {
+  command = plan
+  variables { cost_cap_platform_per_hour = 0.0000005 }
+  expect_failures = [var.cost_cap_platform_per_hour]
+}
+
+run "a_negative_cap_is_rejected" {
+  command = plan
+  variables { cost_cap_user_per_hour = -1 }
+  expect_failures = [var.cost_cap_user_per_hour]
+}

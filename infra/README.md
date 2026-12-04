@@ -132,10 +132,7 @@ The pipeline has been written, but has not been pushed or executed in GitHub.
 - The worker commits up to ten new postings and their pending rows together with
   a lease check. It advances the checkpoint after all chunks commit. On replay,
   existing postings keep their firstSeenAt and acknowledged work stays deleted.
-- Before rollout on a revision 1 table, reconcile outstanding sparse-index
-  markers with the consumer. This writer leaves legacy markers intact on replay
-  and only creates separate pending rows for newly inserted postings. Switching
-  a consumer directly to the new query would miss outstanding revision 1 work.
+- For tables that received revision 1 writes, run the pending-work cutover below before starting Matcher.
 - First completed traversal establishes a quiet baseline. The cloud baseline
   is independent of local SQLite. No automatic import or reset is performed.
 - One fresh pass per UTC-hour bucket avoids skipping an hourly tick because of
@@ -170,6 +167,28 @@ queued work/continuations: disable the Lambda event-source mapping too if an
 immediate pause is necessary, and reconcile any console change in Terraform.
 Destroy only this discovery state when authorized; it does not delete the shared
 table, ECR repository, SNS topic or Terraform bucket. Account cleanup is separate.
+
+### Reconcile legacy Jobicy pending work
+
+Pause the old discovery writer and pending consumers and let in-flight runs finish. Keep them
+paused through verification. Run the following from the repository root with the scraper's
+Python dependencies and credentials for the intended dev table in us-east-1. Substitute
+the deployed table name for TABLE. In PowerShell, set `$env:PYTHONPATH='libs'` once and run each command starting at `python`.
+
+```sh
+PYTHONPATH=libs python services/scraper/reconcile_pending.py --table TABLE
+PYTHONPATH=libs python services/scraper/reconcile_pending.py --table TABLE --apply
+PYTHONPATH=libs python services/scraper/reconcile_pending.py --table TABLE
+```
+
+The first and last commands count legacy markers without writing. Each pass makes one
+paginated, strongly consistent base-table scan, so its read cost scales with the full
+table size. This avoids relying on an eventually consistent index to declare the cutover
+complete. Apply requires conditional DynamoDB updates on the legacy posting and pending
+row. Each transaction preserves the posting, removes its old marker, and creates or
+retains the matching pending row. A conflicting row causes the transaction to fail.
+After interruption, rerun apply. Previously committed conversions are skipped. Once
+the final pass reports zero legacy markers, use the revision 2 writer and consumer.
 
 ## Local validation
 

@@ -12,6 +12,9 @@ def jobicy_posting(job_id):
     return posting(jobicy_posting_key(job_id))
 
 
+LEGACY_PENDING_PARTITION = f"DISCOVERY#{JOBICY_SOURCE_ID}#PENDING"
+
+
 def pending_discovery(posting_key):
     """Legacy revision 1 sparse-index keys for outstanding pre-migration work."""
-    return {"GSI1PK": f"DISCOVERY#{JOBICY_SOURCE_ID}#PENDING", "GSI1SK": f"POSTING#{posting_key}"}
+    return {"GSI1PK": LEGACY_PENDING_PARTITION, "GSI1SK": f"POSTING#{posting_key}"}

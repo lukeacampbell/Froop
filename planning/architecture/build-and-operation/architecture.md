@@ -425,6 +425,13 @@ Contract:
 - Provision GSI3 and work/reservation schemas only after DB-I04 acceptance. Keep GSI1/GSI2; proposed LSI1 removal requires DB agreement before table deployment.
 Accepted by: Ryan Fusco (2026-11-19), Graham Cohick (2026-11-19). Luke Campbell confirms acceptance (2026-11-21).
 
+#### OPS-I05 amendment A: Runtime configuration for JDM-T05
+Status: Proposed. Proposed by: Luke Campbell (2026-12-03). Accepted by: Ryan Fusco (2026-12-03, PR #38). Waiting for: Graham Cohick, Luke Campbell.
+Consumers: job-discovery-and-matching, experience-bank, build-and-operation
+Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Every field OPS-I05 already defines is unchanged.
+- Both callers (the parser and Matcher) receive the same `BEDROCK_PRICING` JSON (version and regions keyed by model ID, with `input_per_1000` and `output_per_1000` in micro-USD) and an independently pinned `BEDROCK_PRICING_VERSION`.
+- Terraform converts the dollar caps to integer micro-USD for `COST_CAP_USER_PER_HOUR`, `COST_CAP_PLATFORM_PER_HOUR`, and `COST_CAP_PLATFORM_PER_DAY`.
+
 ### Consumes
 - **The table design:** DB-I01 from `database`.
 - **Requirements from every area,** collected below.

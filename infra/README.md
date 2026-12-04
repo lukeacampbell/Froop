@@ -119,19 +119,31 @@ The pipeline has been written, but has not been pushed or executed in GitHub.
 
 ## Data and recovery behavior
 
+- Source catalog & health: `PK=SOURCE#jobicy.engineering`, `SK=META`,
+  `GSI1PK=CATALOG`, `GSI1SK=SOURCE#jobicy.engineering`. The worker conditionally
+  seeds it once if missing without overwriting configuration, transactionally sets
+  `lastSuccessAt` and clears `lastErrorCode` on completed traversals, and records
+  bounded `lastErrorCode` while holding the lease on failures.
 - Checkpoint: `PK=SOURCE#jobicy.engineering`, `SK=DISCOVERY`. It stores the cursor,
   bounded cursor hashes, pass start, baseline status, next-poll bucket, and lease.
-  This does not overwrite the API-owned Source `META` record.
-- Posting: `PK=POSTING#jobicy.{id}`, `SK=META`. Attributes include string
-  `jobPostId`, `postingKey`, title/company/location/description, Jobicy apply URL
-  and attribution, first/last-seen epoch seconds and `availability=advertised`.
-  Availability is not a promise that the role is still open at application time.
+- Posting: `PK=POSTING#jobicy.{id}`, `SK=META`, indexed on GSI1 as
+  `GSI1PK=SOURCE#jobicy.engineering#POSTINGS`, `GSI1SK={publishedAt}#{postingKey}`
+  for both baseline and new postings. `publishedAt` is normalized to canonical UTC
+  `YYYY-MM-DDTHH:mm:ssZ` (falling back to `firstSeenAt` with `publishedAtSource=firstSeen`
+  if unparseable without failing the page). Attributes include string `jobPostId`,
+  `postingKey`, title/company/location/description, Jobicy apply URL and attribution,
+  first/last-seen epoch seconds, 30-day rolling TTL `expiresAt = lastSeenAt + 30 days`,
+  and `availability=advertised`. Sightings (`lastSeenAt` and `expiresAt`) refresh at most
+  once per UTC day per posting; `firstSeenAt` and `publishedAt` never change on replay.
+  Readers enforce `expiresAt > now` even before DynamoDB TTL removes expired rows and
+  never infer `active` for Jobicy.
 - After baseline, query `PK=SOURCE#jobicy.engineering` with sort keys beginning
-  with `PENDING#`. Each PendingDiscovery row contains postingKey and createdAt
-  (epoch seconds). Matcher must persist downstream work before deleting the row.
+  with `PENDING#`. Each PendingDiscovery row contains `postingKey` and `createdAt`
+  (epoch seconds) and carries no TTL. Matcher must persist downstream work (or record
+  terminal `posting_expired` for expired/absent postings) before deleting the row.
 - The worker commits up to ten new postings and their pending rows together with
   a lease check. It advances the checkpoint after all chunks commit. On replay,
-  existing postings keep their firstSeenAt and acknowledged work stays deleted.
+  existing postings keep their `firstSeenAt`/`publishedAt` and acknowledged work stays deleted.
 - For tables that received revision 1 writes, run the pending-work cutover below before starting Matcher.
 - First completed traversal establishes a quiet baseline. The cloud baseline
   is independent of local SQLite. No automatic import or reset is performed.
@@ -140,21 +152,20 @@ The pipeline has been written, but has not been pushed or executed in GitHub.
   Normal automated cadence is hourly; a manual trigger near an hour boundary
   may run less than 60 minutes before the next tick.
 - Runtime: 120-second hard timeout, 256 MB, max 10 pages/invocation, 180-second
-  lease, concurrency 2 (only one lease owner fetches), batch size 1. No new page
-  begins with under 60 seconds left. A hard timeout still preserves prior chunks;
-  SQS retries after the lease expires. Socket/DNS behavior can exceed application
-  timeouts; Lambda's hard timeout is the final bound.
+  lease (validated to outlast the Lambda timeout), queue concurrency limit 2 (only one
+  lease owner fetches), batch size 1. No new page begins with under 60 seconds left.
+  A hard timeout still preserves prior chunks; SQS retries after the lease expires.
+  Socket/DNS behavior can exceed application timeouts; Lambda's hard timeout is the final bound.
 - SQS visibility is 720 seconds (six times Lambda timeout). Failed records retry,
   then move to the DLQ after five receives. Both hard Lambda errors and returned
   batch failures have alarms, as does DLQ backlog. Logs retain 14 days and contain
-  only statuses/counts/error types, not descriptions or cursors.
+  only statuses, `sourceId`, `postingKey` (for new/fallback items), counts, and error types,
+  not descriptions or cursors.
 - Cursors rejected by the provider or older than 23 hours restart the traversal
   without erasing deduplication. Cycles and >1,000-page traversals fail visibly.
   Seven-day feed gaps can still miss jobs. No absent posting is marked closed;
-  status reconciliation remains future work.
-- No TTL on discovery history/pending work: deleting IDs could make old jobs
-  appear new. Retention needs a separate agreed policy. Do not delete checkpoint
-  state or postings as a retry strategy.
+  status reconciliation remains future work. 30-day `expiresAt` is data retention only,
+  never evidence of employer closure. Do not delete checkpoint state or postings as a retry strategy.
 
 If the DLQ grows, inspect safe error types, permissions, provider health and the
 checkpoint. Fix the cause, then use the SQS console's redrive action. For a worker

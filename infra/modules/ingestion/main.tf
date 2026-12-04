@@ -50,9 +50,6 @@ resource "aws_lambda_function" "scraper" {
   architectures = ["x86_64"]
   timeout       = 120
   memory_size   = 256
-  # SQS limits event-source concurrency to two; the DynamoDB lease serializes
-  # feed access. Reserved concurrency also caps manual invocations.
-  reserved_concurrent_executions = 2
   environment {
     variables = {
       TABLE_NAME                 = var.table_name

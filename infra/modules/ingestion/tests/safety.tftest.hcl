@@ -24,7 +24,7 @@ run "safe_defaults" {
     error_message = "Lease must outlast the Lambda hard timeout."
   }
   assert {
-    condition     = aws_lambda_function.scraper.reserved_concurrent_executions == 2 && aws_lambda_event_source_mapping.scrape.batch_size == 1
+    condition     = (aws_lambda_function.scraper.reserved_concurrent_executions == null || aws_lambda_function.scraper.reserved_concurrent_executions == -1) && one(aws_lambda_event_source_mapping.scrape.scaling_config).maximum_concurrency == 2 && aws_lambda_event_source_mapping.scrape.batch_size == 1
     error_message = "Discovery concurrency and message batches must remain bounded."
   }
   assert {

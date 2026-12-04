@@ -11,7 +11,7 @@ from botocore.stub import ANY, Stubber
 from moto import mock_aws
 
 from bank_items import to_bank_items
-from classify import CATEGORIES, PROMPT, PROMPT_VERSION, PriceUnknown, Settings, classify_leftovers
+from classify import CATEGORIES, PROMPT, PROMPT_VERSION, SCHEMA, PriceUnknown, Settings, classify_leftovers
 from experience_bank import ExperienceBank, sample_files
 from experience_bank.testing import seed_upload
 from froop_budget import Budget as SharedBudget, Caps, ModelPrice, Pricing
@@ -104,7 +104,9 @@ def test_1_settings_come_from_the_environment(monkeypatch):
     monkeypatch.setenv("BEDROCK_MODEL_PARSER_LEFTOVERS", "m")
     monkeypatch.setenv("PARSER_MAX_LEFTOVER_SECTIONS", "2")
     monkeypatch.setenv("PARSER_MAX_OUTPUT_TOKENS", "900")
-    assert Settings.from_env() == Settings(model_id="m", max_sections=2, max_output_tokens=900)
+    monkeypatch.setenv("PARSER_REQUEST_OVERHEAD_TOKENS", "2500")
+    assert Settings.from_env() == Settings(model_id="m", max_sections=2, max_output_tokens=900,
+                                           request_overhead_tokens=2500)
 
 
 # Criterion 2: a worst-case reservation with a new attempt ID before every call ------------------------------------
@@ -119,10 +121,52 @@ def test_2_reserves_the_worst_case_before_each_call(run):
     assert len(budget.reservations) == len(bedrock.calls) == 2
     assert len({attempt for _, attempt, _ in budget.reservations}) == 2  # a new attempt ID each time
     for (model, input_tokens, output_tokens), call in zip(budget.estimates, bedrock.calls):
-        sent = len(PROMPT) + len(call["messages"][0]["content"][0]["text"])
         assert model == MODEL and output_tokens == SETTINGS.max_output_tokens
-        assert input_tokens == -(-sent // 3)  # characters / 3, rounded up (EB-024)
+        assert input_tokens == request_bytes(call) + SETTINGS.request_overhead_tokens  # EB-024 amendment A
     assert [bound for *_, bound in budget.reservations] == [i + o * 5 for _, i, o in budget.estimates]
+
+
+def request_bytes(call):
+    """UTF-8 bytes of everything the model reads in the call Bedrock actually received."""
+    read = {key: call[key] for key in ("system", "messages", "toolConfig")}
+    return len(json.dumps(read, ensure_ascii=False).encode("utf-8"))
+
+
+def non_ascii_resume(text):
+    """The sample with its leftover section's text swapped for `text`."""
+    source = sample_files.read("unrecognized_heading").decode("utf-8").replace(HACK, text)
+    return parse_resume(read_upload(source.encode("utf-8")))
+
+
+def test_2_the_reservation_counts_the_tool_schema_even_for_a_short_section(run):
+    """Luke Campbell's PR #28 review: characters / 3 left out the toolConfig sent to Converse."""
+    _, bedrock, budget = run()
+    input_tokens = budget.estimates[0][1]
+    schema_bytes = len(json.dumps(SCHEMA, ensure_ascii=False).encode("utf-8"))
+    section = bedrock.calls[0]["messages"][0]["content"][0]["text"]
+    assert input_tokens >= len(PROMPT.encode()) + len(section.encode()) + schema_bytes + SETTINGS.request_overhead_tokens
+    assert input_tokens > 3 * -(-(len(PROMPT) + len(section)) // 3)  # far above the old estimate
+    assert "inputSchema" in json.dumps(bedrock.calls[0]["toolConfig"])  # what's counted is what's sent
+
+
+@pytest.mark.parametrize("text", ["研究チームで二位を獲得した学習グループ照合アプリ", "🏆🥈 Example Hacks 🤝📚 матчер"])
+def test_2_non_ascii_text_is_counted_by_its_utf8_bytes(run, text):
+    """A token is at least one byte, so bytes bound tokens for any script; characters / 3 didn't."""
+    _, bedrock, budget = run(non_ascii_resume(text))
+    section = bedrock.calls[0]["messages"][0]["content"][0]["text"]
+    assert text in section
+    input_tokens = budget.estimates[0][1]
+    assert input_tokens >= len(section.encode("utf-8")) + SETTINGS.request_overhead_tokens
+    assert input_tokens == request_bytes(bedrock.calls[0]) + SETTINGS.request_overhead_tokens
+    assert len(text.encode("utf-8")) > len(text)  # more bytes than characters: what characters / 3 missed
+
+
+def test_2_the_largest_allowed_section_stays_a_small_reservation(run):
+    """6,000 four-byte characters, the worst case EB-024 allows, still reserves well under a cent with Nova Micro."""
+    _, bedrock, budget = run(non_ascii_resume("🏆" * 5900))
+    input_tokens = budget.estimates[0][1]
+    assert 24000 < input_tokens < 30000
+    assert input_tokens * 0.035 + SETTINGS.max_output_tokens * 0.14 < 10000  # micro-USD at $0.035 / $0.14 per million
 
 
 # Criterion 3: exact spans only ----------------------------------------------------------------------------------------

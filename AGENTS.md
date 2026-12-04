@@ -84,7 +84,7 @@ Shared packages whose folder name isn't fixed above get their name from the task
 
 ## Git workflow
 
-*Accepted in OPS-016 (`planning/architecture/build-and-operation/architecture.md`, all three owners, 2026-12-02) and in force. The "Start from the latest" rule is a later addition that Graham Cohick and Luke Campbell still need to confirm. The full rules and their reasons are in OPS-016.*
+*Accepted in OPS-016 (`planning/architecture/build-and-operation/architecture.md`, all three owners, 2026-12-02) and in force. The "Start from the latest" rule is a later addition confirmed by Luke Campbell (2026-12-04), pending Graham Cohick. The full rules and their reasons are in OPS-016.*
 
 - **Start from the latest, every time.** Before you start any work, including each new agent session, run `git fetch`, then compare your branch with `origin/main` (`git status -sb`, `git log HEAD..origin/main`).
   - Bring the new commits in first: pull `main`, or merge or rebase `main` into your branch.

@@ -347,10 +347,7 @@ Luke response (2026-12-02): the proposed revision below addresses these gaps; fi
 Revision 1 above is historical implementation context; the proposed revision below supersedes its pending-index layout only after shared acceptance.
 
 ### DB-I04 amendment B: Jobicy discovery, revision 2 (2026-12-02)
-Status: Proposed. Accepted by Luke Campbell (2026-12-02). Ryan's recorded Q09
-conditions inform this revision; Ryan must confirm publishedAt ordering, and
-Graham must confirm provider-aware eligibility and the complete schema. No other
-owner's final acceptance is claimed. Revision 1 is preserved above.
+Status: Accepted by Luke Campbell, Ryan Fusco (with the implementation conditions below), and Graham Cohick (2026-12-02, PR #6). Revision 1 is preserved above.
 Implementation warning: the merged worker still uses revision 1 pending-index
 markers and has no posting TTL/Source seed; this contract must be agreed before
 its corrective code PR.
@@ -411,7 +408,7 @@ its corrective code PR.
   - *A posting whose `pubDate` can't be parsed doesn't fail its page, because a whole-page failure would repeat every hour until the message reaches the dead-letter queue. Store it with `publishedAt` set from `firstSeenAt`, mark it `publishedAtSource=firstSeen`, and log a warning (no posting content in the log).*
 - *Source META: the worker creates it with a conditional put if it's missing, then only ever updates its health fields (`lastSuccessAt`, `lastErrorCode`). No manual seed step is needed.*
 - *Pending items, retention, daily refresh, eligibility, `posting_expired`, and attribution in the snapshot: accepted as written.*
-- *Graham Cohick accepts revision 2 (2026-12-02, PR #6 approval), including the eligibility rule and the complete schema. Luke Campbell, Ryan Fusco (with his conditions above), and Graham Cohick have now each recorded acceptance; the Status line is the coordinator's to update.*
+- *Graham Cohick accepts revision 2 (2026-12-02, PR #6 approval), including the eligibility rule and the complete schema. Luke Campbell, Ryan Fusco (with his conditions above), and Graham Cohick have now each recorded acceptance; the implementation conditions above still apply.*
 
 **DB-T03 criterion 1: Accepted by Luke Campbell (2026-12-02).** Use Moto for repeatable access-pattern tests without a separate local database process. Real GSI definitions and conditional/transaction behavior must be exercised; this does not claim live AWS validation or mark DB-T03 complete.
 

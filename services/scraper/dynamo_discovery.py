@@ -7,7 +7,7 @@ import uuid
 from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
-from froop_keys import discovery_checkpoint, jobicy_posting, pending_discovery, SOURCE_ID
+from froop_keys import discovery_checkpoint, jobicy_posting, pending_discovery_item, SOURCE_ID
 from jobicy import CursorRejected, FeedError
 
 _serializer = TypeSerializer()
@@ -68,23 +68,20 @@ class DynamoDiscovery:
             if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
 
-    def persist_page(self, jobs, baseline):
+    def persist_page(self, jobs, baseline_complete):
         now = int(self.clock())
         items = []
         # Validate EVERY item before any page writes. Never silently truncate.
         for job in jobs:
             item = dict(job, **jobicy_posting(job["jobPostId"]), itemType="Posting",
                         sourceId=SOURCE_ID, firstSeenAt=now, lastSeenAt=now,
-                        discoveryStatus="baseline" if not baseline else "pending",
                         availability="advertised", jobPostId=str(job["jobPostId"]))
-            if baseline:
-                item.update(pending_discovery(job["postingKey"]))
             if len(json.dumps(encode(item), ensure_ascii=False).encode("utf-8")) > 300 * 1024:
                 raise FeedError("Posting exceeds application item limit")
             items.append(item)
-        # Ten <=300 KiB items + a fence remain below the 4 MiB limit.
+        # At most 10 postings (300 KiB each), 10 small pending rows, and one fence.
         # Read just keys; existing rows get only a last-seen update. In particular,
-        # replay must never recreate an index removed by a downstream consumer.
+        # replay must never recreate a pending row acknowledged by a consumer.
         for offset in range(0, len(items), 10):
             chunk = items[offset:offset + 10]
             result = self.client.batch_get_item(RequestItems={self.table: {
@@ -105,6 +102,12 @@ class DynamoDiscovery:
                 else:
                     actions.append({"Put": {"TableName": self.table, "Item": encode(item),
                                             "ConditionExpression": "attribute_not_exists(PK)"}})
+                    if baseline_complete:
+                        posting_key = item["postingKey"]
+                        pending = dict(pending_discovery_item(SOURCE_ID, posting_key),
+                                       itemType="PendingDiscovery", postingKey=posting_key, createdAt=now)
+                        actions.append({"Put": {"TableName": self.table, "Item": encode(pending),
+                                                "ConditionExpression": "attribute_not_exists(PK)"}})
             self.client.transact_write_items(TransactItems=actions, ClientRequestToken=uuid.uuid4().hex)
 
     def run(self, feed, *, max_pages=10, remaining_ms=lambda: 120000):

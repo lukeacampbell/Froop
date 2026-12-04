@@ -106,12 +106,12 @@ used. Nothing had been deployed under the old `froop/dev/discovery.tfstate` key.
 
 5. Inspect `/aws/lambda/froop-dev-scraper` logs and the checkpoint described below.
    First traversal should finish with `baselineComplete=true` and all initial
-   postings marked `baseline`. Continuations are automatic if a run hits its
+   postings saved without pending work. Continuations are automatic if a run hits its
    page/time limit. Sending the message again within the same UTC hour should
    return `busy_or_cooldown` without another feed traversal.
 6. Run the workflow again with `deploy=true`, `enable_schedule=true`. The hourly
    schedule now sends a discovery message at minute 17 UTC. After genuinely new
-   jobs arrive, their records should have `discoveryStatus=pending`.
+   jobs arrive, inspect their pending work rows under the source partition.
 
 This manually triggered deployment is a scoped rollout of JDM-T12, not a silent
 replacement for the team's future automatic main-branch deployment (OPS-005).
@@ -126,14 +126,16 @@ The pipeline has been written, but has not been pushed or executed in GitHub.
   `jobPostId`, `postingKey`, title/company/location/description, Jobicy apply URL
   and attribution, first/last-seen epoch seconds and `availability=advertised`.
   Availability is not a promise that the role is still open at application time.
-- New postings after baseline have `discoveryStatus=pending` and sparse GSI1 keys
-  `DISCOVERY#jobicy.engineering#PENDING` / `POSTING#jobicy.{id}`. A future consumer
-  queries this index, confirms the base row, creates durable per-user work, then
-  atomically acknowledges/removes the index. **That consumer is not implemented.**
-- Every write is fenced by the lease owner and expiry. Posts are persisted in
-  transactions of up to 10 plus the fence; checkpoint advancement follows all
-  chunks. A crash can leave some posts written, but replay preserves their
-  original status and never recreates an acknowledged pending index.
+- After baseline, query `PK=SOURCE#jobicy.engineering` with sort keys beginning
+  with `PENDING#`. Each PendingDiscovery row contains postingKey and createdAt
+  (epoch seconds). Matcher must persist downstream work before deleting the row.
+- The worker commits up to ten new postings and their pending rows together with
+  a lease check. It advances the checkpoint after all chunks commit. On replay,
+  existing postings keep their firstSeenAt and acknowledged work stays deleted.
+- Before rollout on a revision 1 table, reconcile outstanding sparse-index
+  markers with the consumer. This writer leaves legacy markers intact on replay
+  and only creates separate pending rows for newly inserted postings. Switching
+  a consumer directly to the new query would miss outstanding revision 1 work.
 - First completed traversal establishes a quiet baseline. The cloud baseline
   is independent of local SQLite. No automatic import or reset is performed.
 - One fresh pass per UTC-hour bucket avoids skipping an hourly tick because of

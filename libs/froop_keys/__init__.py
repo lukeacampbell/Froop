@@ -13,9 +13,5 @@ def jobicy_posting(job_id):
 
 
 def pending_discovery(posting_key):
-    """Revision 1's sparse GSI1 pending marker, still used by services/scraper.
-
-    Revision 2 replaces it with `pending_discovery_item` (a separate
-    `PENDING#` item). JDM-T13 moves the worker over, then this is removed.
-    """
+    """Legacy revision 1 sparse-index keys for outstanding pre-migration work."""
     return {"GSI1PK": f"DISCOVERY#{JOBICY_SOURCE_ID}#PENDING", "GSI1SK": f"POSTING#{posting_key}"}

@@ -182,6 +182,24 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * ExperienceOut
+         * @description `GET /experience` (WEB-I01). `reason` is present when the package gives one: always for
+         *     a failed upload, and sometimes for a partial one (`parsed_with_unclassified`, EB-027). And
+         *     `bank` only when there is one. `bank` is the package's `get_bank` result, unchanged.
+         */
+        ExperienceOut: {
+            /** Bank */
+            bank?: {
+                [key: string]: unknown;
+            } | null;
+            /** Docid */
+            docId?: string | null;
+            /** Reason */
+            reason?: string | null;
+            /** Status */
+            status: string;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -230,6 +248,26 @@ export interface components {
              */
             regenerate: boolean;
         };
+        /** UploadLink */
+        UploadLink: {
+            /** Fields */
+            fields: {
+                [key: string]: string;
+            };
+            /** Url */
+            url: string;
+        };
+        /**
+         * UploadOut
+         * @description `POST /uploads` (WEB-I01): a presigned POST for one `.tex` file (EB-018, EB-019).
+         */
+        UploadOut: {
+            /** Docid */
+            docId: string;
+            /** Expiresat */
+            expiresAt: string;
+            upload: components["schemas"]["UploadLink"];
+        };
         /** ValidationError */
         ValidationError: {
             /** Context */
@@ -267,7 +305,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ExperienceOut"];
                 };
             };
         };
@@ -282,13 +320,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
         };
     };
@@ -610,7 +646,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["UploadOut"];
                 };
             };
             /** @description Validation Error */

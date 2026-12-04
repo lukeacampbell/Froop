@@ -10,6 +10,7 @@ from functools import lru_cache
 from .profile import ProfileStore
 
 
+
 @lru_cache(maxsize=1)
 def get_profile_store() -> ProfileStore:
     import boto3
@@ -19,3 +20,11 @@ def get_profile_store() -> ProfileStore:
         boto3.client("cognito-idp"),
         os.environ["USER_POOL_ID"],
     )
+
+
+@lru_cache(maxsize=1)
+def get_bank():
+    """The experience bank package (EB-I03), the only way the API touches the bank (EB-010)."""
+    from experience_bank import ExperienceBank
+
+    return ExperienceBank.from_env()

@@ -3,19 +3,20 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05).
+task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06).
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
 fixed Jobicy feed has no private-board or refresh routes.
 """
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
+from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
-from .deps import get_profile_store
+from .deps import get_bank, get_profile_store
 from .errors import ApiError
-from .models import MeOut, SettingsBody, UploadBody
+from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
 
@@ -56,19 +57,38 @@ def put_me(body: SettingsBody, sub: str = Depends(require_sub), store: ProfileSt
     return store.replace_settings(sub, validate_settings(body.model_dump()))
 
 
-@router.post("/uploads")
-def post_uploads(body: UploadBody | None = None, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T06")
+@router.post("/uploads", response_model=UploadOut)
+def post_uploads(body: UploadBody | None = None, sub: str = Depends(require_sub), bank=Depends(get_bank)):
+    if body is not None and body.regenerate:
+        # WEB-013: a regeneration request is saved before the link is returned, and never
+        # dropped silently. That's WEB-T10, so until then the choice is refused, not ignored.
+        raise ApiError(501, "not_implemented", "Regenerating resumes on upload isn't built yet (WEB-T10).")
+    upload = bank.create_upload(sub, regenerate=False)
+    return {"docId": upload["docId"], "upload": {"url": upload["url"], "fields": upload["fields"]},
+            "expiresAt": upload["expiresAt"]}
 
 
-@router.get("/experience")
-def get_experience(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T06")
+@router.get("/experience", response_model=ExperienceOut)
+def get_experience(sub: str = Depends(require_sub), bank=Depends(get_bank)):
+    latest = bank.upload_status(sub)
+    current = bank.get_bank(sub)
+    body = {"status": latest["status"]}
+    if latest.get("docId") is not None:
+        body["docId"] = latest["docId"]
+    # The package gives a reason for a failed upload, and may give one for a partial one
+    # (`parsed_with_unclassified`, EB-027). Whatever it gives is passed on unchanged.
+    if latest.get("reason") is not None:
+        body["reason"] = latest["reason"]
+    if current["docId"] is not None:
+        body["bank"] = current
+    # Returned as is, so the bank reaches the dashboard exactly as the package built it.
+    return JSONResponse(body)
 
 
-@router.delete("/experience")
-def delete_experience(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T06")
+@router.delete("/experience", status_code=204)
+def delete_experience(sub: str = Depends(require_sub), bank=Depends(get_bank)):
+    bank.delete_bank(sub)
+    return Response(status_code=204)
 
 
 @router.get("/sources")

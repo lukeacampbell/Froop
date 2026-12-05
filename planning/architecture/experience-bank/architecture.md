@@ -559,7 +559,7 @@ Accepted by: —
 
 #### EB-I03: Experience bank package
 
-**Proposed JDM-T06 extension, pending Ryan and Luke review.** The package supplies `current_document_condition(sub, doc_id)`, a low-level DynamoDB transaction condition that checks the current pointer. Matcher can atomically save a result for the bank it ranked while the bank package retains ownership of its keys.
+**Proposed JDM-T06 extension.** Accepted by: Luke Campbell (2026-12-04, Matcher owner). Waiting for Ryan Fusco (experience bank owner). The package supplies `current_document_condition(sub, doc_id)`, a low-level DynamoDB transaction condition that checks the current pointer. Matcher can atomically save a result for the bank it ranked while the bank package retains ownership of its keys.
 **Luke's extension acceptance (2026-11-21):** Accept create_upload and upload_status(sub, docId), the fixed status list and isCurrentBank: they let JDM wait for the requested successful current bank without reading DOC items. WEB-Q08 separately clarifies that the WORK record triggers regeneration, and DB-Q10 separates link expiry from data retention (both settled in the EB-019 amendment).
 Status: Accepted, including the EB-019 extension (2026-11-23). `allowed_commands()` added 2026-11-24 for delivery only (DEL-023).
 Consumers: web-app-and-api (`GET /experience`, delete), job-discovery-and-matching (the Matcher), delivery (the Renderer)

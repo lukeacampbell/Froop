@@ -101,7 +101,7 @@ Consequences: A successful poll reconciles every active posting with current sub
 Status: Proposed
 Date: 2026-11-18
 Context: DynamoDB writes and SQS sends are not one transaction.
-Decision: Store per-user work under `WORK#` before sending a match-queue reference. New-match work ID is deterministic for `(sub, postingKey)`; regeneration uses `(sub, postingKey, requestId)`. Queue messages refer to work IDs. Claim work with a conditional lease and fencing generation. Persist ranking output before delivery, then transactionally create/update the match and mark the work `render_pending`. Send the stored render payload and mark work `complete` only after SQS acknowledges. Dispatcher retries due work and expired leases. Every state update checks lease ownership/generation; duplicate messages cannot overwrite newer work.
+Decision: Store per-user work under `WORK#` before sending a match-queue reference. New-match work ID is deterministic for `(sub, postingKey)`; regeneration uses `(sub, postingKey, requestId)`. Queue messages refer to work IDs. Claim work with a conditional lease and fencing generation. Persist ranking output before delivery, then transactionally create/update the match and mark the work `render_pending`. Send the stored render payload and mark work `complete` only after SQS acknowledges. A bounded Jobicy recovery pass resumes unsent pending work, due deferred_budget work, waiting_bank work with a current bank, and expired ranking leases. JDM-T10 wires the schedule. Every state update checks lease ownership/generation; duplicate messages cannot overwrite newer work.
 Reasoning: A crash can cause a repeated send, but cannot permanently lose a committed match. Saving ranking output also avoids needless repeat AI calls.
 Alternatives: DynamoDB Streams/outbox infrastructure is deferred; silent best-effort enqueue is rejected.
 Consequences: Renderer must deduplicate by `(sub, postingKey, docId, requestId)` and reject stale generations (JDM-I03). Only one render-changing operation per match is active at a time; regeneration waits until the prior delivery operation is terminal, preventing old workers replacing new PDFs. New-match conditional creation preserves one match per user/posting. Recheck subscription before starting a new match; regeneration authorizes the owned match instead. DLQ messages remain recoverable by operator redrive; exhausted attempts are `failed`, not automatically requeued forever. Delivery uses Ryan’s at-most-once email policy (DEL-018): an uncertain send is not retried automatically and may result in no email; the dashboard retains the result.
@@ -303,11 +303,9 @@ Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, co
   - *have the handler check that the lease outlasts the function's actual timeout*
 - *Drop JDM-T13 criterion 4's migration of revision 1 data: nothing was deployed, so there's nothing to migrate.*
 
-#### JDM-I02: Internal work queues
-Status: Proposed
-Consumers: JDM dispatcher, scraper, Matcher; build-and-operation
-Contract: UTF-8 JSON with `schemaVersion: 1`. Scrape payload `{sourceId, requestId}`; source record supplies the validated board token and scope. Match payload `{sub, workId}`; canonical work record supplies posting, reason and current generation. No arbitrary URLs or resume text in queues. Unknown versions/malformed payloads are rejected with structured errors and bounded retry/DLQ handling. Source/work IDs are opaque strings to infrastructure. All handlers are idempotent; partial SQS batch failures report only failed messages.
-Accepted by: —
+#### JDM-I02: Jobicy match-work queue
+Status: Proposed. Waiting for Luke Campbell (producer) and the build-and-operation owners (consumers).
+Contract: Each UTF-8 JSON message contains exactly `{"schemaVersion":1,"sub":"<student>","workId":"<work>"}`. The durable Work row supplies the posting, reason and generation. Duplicate references are safe. Reject malformed messages and unknown versions as individual SQS batch failures; bounded redelivery ends in the DLQ. Operators redrive after fixing the cause. JDM-014 schedules Jobicy directly.
 
 #### JDM-I03: Render request
 Status: Accepted

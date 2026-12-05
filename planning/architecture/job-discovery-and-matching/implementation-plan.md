@@ -48,15 +48,15 @@ failed/all modes support rechecks. This extends local verification only, not
 JDM-T02 persistence or JDM-T04 scheduled AWS discovery. Ten batch unit tests cover
 resume, interruption, corruption, selection and locking (25 tests total).
 
-### JDM-T02: Implement posting identity, snapshots and work persistence
-Depends on: JDM-T01, JDM-002, JDM-004, JDM-008, DB-I04
+### JDM-T02: Persist, dispatch and recover Jobicy subscriber work
+Depends on: JDM-004 (Jobicy revision), JDM-I02, DB-I04 including Jobicy amendment B.
 Acceptance criteria:
-1. Uses `gh.{boardToken}.{jobPostId}` (JDM-008). The same board/post ID discovered repeatedly or through catalog/private sources has one posting; distinct IDs with equal titles remain distinct.
-2. A complete successful poll updates last-seen/expiry and marks missing jobs inactive; failure does neither. Reads exclude inactive/expired jobs even before TTL removal.
-3. Conditional match creation allows one match per user/posting and preserves its creation time and immutable snapshot.
-4. Snapshot content over 128 KiB UTF-8 fails visibly before creating the match; every serialized item is checked under the application 300 KiB ceiling.
-5. Work creation is durable before enqueue; failed sends can be recovered, claims use leases/fencing, and stale workers cannot commit.
-Status: Blocked (JDM-002/004 remain Proposed; DB-I04 base Accepted)
+1. Use canonical jobicy.{jobPostId} keys. Only advertised, unexpired Jobicy postings are eligible. Feed absence does not deactivate a posting.
+2. Before acknowledging PendingDiscovery, page through subscribers and transactionally persist one new-match Work per eligible user/posting. Check membership and filters at write time. An expired posting emits the OPS-I04 structured posting_expired terminal event before guarded acknowledgement; CloudWatch counts are operational and may repeat on retry.
+3. Dispatch only committed work. Recover uncertain sends with the same reference. Conditional leases and fencing prevent stale writers. Operator redrive preserves identity.
+4. Recover due deferred_budget work after its reset, waiting_bank when a bank is current, and abandoned ranking after lease expiry. Bound pages and attempts, and retain replayable state after interruption. Recovery must work with the deployed Jobicy schedule under JDM-014.
+5. JDM-T07 owns atomic match creation and immutable snapshots, including the 128 KiB snapshot and 300 KiB item bounds. JDM-T02 replay must preserve progress for existing work.
+Status: Blocked pending acceptance of the revised JDM-004, JDM-I02 and shared DB-I04 fields.
 
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01

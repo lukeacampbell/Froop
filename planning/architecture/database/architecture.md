@@ -224,6 +224,16 @@ Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
 - **New access patterns:** DB-AP21 (admit a regeneration request in one transaction) and DB-AP22 (save and resume the fan-out cursor). Finding pending commands reuses DB-AP16, and choosing matches reuses DB-AP13.
 Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
 
+#### DB-I04 proposed amendment: Jobicy Matcher work and enrollment receipts
+
+Status: Proposed for shared DB-owner review. Extends Jobicy amendment B and the Work types in amendment A.
+
+- PendingDiscovery stores optional subscriberCursor, the last fully committed subscriber-page DynamoDB key. Advance it only after all eligible work for that page is durable.
+- Per-posting Work uses workType=new_match and the deterministic new:{postingKey} work ID. matchQueueSentAt is an optional epoch-second SQS acknowledgement. Clear it when returning work to pending for redispatch.
+- Enrollment-created new-match work carries discoveryOrigin=subscription_backfill. JDM-T07 stores deliveryMode=daily on a newly created backlog match. Existing work preserves its origin and progress.
+- One completed Work receipt per user at backfill:jobicy.engineering has workType=subscription_backfill, subscriptionCreatedAt and ordered postingKeys (up to 25). Commit it with the selected work, checking current membership and settings. Re-enrollment may replace it only under the new membership timestamp; replay returns the original selection. Receipts do not enter the match queue.
+- Ranking uses the existing renderPayload (serialized JDM-I03 payload, at most 200 KiB), docId and rankingVersion fields.
+
 #### DB-I05: Profile and Settings items
 Status: Accepted (2026-11-19). Proposed by Graham Cohick, whose area writes both items (answers his part of DB-Q01). Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
 Written by: web-app-and-api

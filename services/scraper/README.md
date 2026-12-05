@@ -65,7 +65,7 @@ After an hour, run `poll` again: previously unseen IDs are saved as pending jobs
     "location": "USA",
     "applyUrl": "https://jobicy.com/jobs/123456-software-engineer",
     "description": "Build APIs.",
-    "publishedAt": "2026-11-27 12:00:00",
+    "publishedAt": "2026-11-27T12:00:00Z",
     "attribution": "Jobicy"
   }
 ]

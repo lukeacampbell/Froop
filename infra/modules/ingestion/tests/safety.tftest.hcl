@@ -36,3 +36,20 @@ run "safe_defaults" {
     error_message = "Failed messages must be retried rather than acknowledged."
   }
 }
+
+run "configured_worker" {
+  command = plan
+  variables {
+    discovery_lease_seconds    = 240
+    discovery_interval_seconds = 7200
+    log_retention_days         = 30
+  }
+  assert {
+    condition = alltrue([
+      aws_lambda_function.scraper.environment[0].variables.DISCOVERY_LEASE_SECONDS == "240",
+      aws_lambda_function.scraper.environment[0].variables.DISCOVERY_INTERVAL_SECONDS == "7200",
+      aws_cloudwatch_log_group.scraper.retention_in_days == 30,
+    ])
+    error_message = "Worker configuration must reach the Lambda and its log group."
+  }
+}

@@ -32,3 +32,29 @@ variable "max_pages" {
     error_message = "max_pages must be an integer from 1 to 20."
   }
 }
+
+variable "discovery_lease_seconds" {
+  description = "Lifetime of the Jobicy worker lease in seconds."
+  type        = number
+  default     = 180
+  validation {
+    condition     = var.discovery_lease_seconds >= 180 && var.discovery_lease_seconds == floor(var.discovery_lease_seconds)
+    error_message = "discovery_lease_seconds must be a whole number of at least 180 seconds."
+  }
+}
+
+variable "discovery_interval_seconds" {
+  description = "Minimum UTC polling bucket width in seconds. The scheduler still ticks hourly."
+  type        = number
+  default     = 3600
+  validation {
+    condition     = var.discovery_interval_seconds >= 3600 && var.discovery_interval_seconds == floor(var.discovery_interval_seconds)
+    error_message = "discovery_interval_seconds must be a whole number of at least 3600 seconds."
+  }
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch retention for scraper logs (OPS-015)."
+  type        = number
+  default     = 14
+}

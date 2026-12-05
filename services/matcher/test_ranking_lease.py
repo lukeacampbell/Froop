@@ -127,3 +127,12 @@ def test_no_durable_outcome_keeps_delivery_retryable(db, body):
     event = {"Records": [{"messageId": "a", "body": body}]}
     result = process_match_batch(*db, event, lambda lease: None, lease_seconds=30, max_attempts=2)
     assert result == {"batchItemFailures": [{"itemIdentifier": "a"}]}
+
+
+def test_record_failure_logs_only_safe_fields(db, body, capsys):
+    event = {"Records": [{"messageId": "delivery", "body": body}]}
+    err = ClientError({"Error": {"Code": "ThrottlingException", "Message": "private text"}}, "TransactWriteItems")
+    with patch.object(db[0], "transact_write_items", side_effect=err):
+        process_match_batch(*db, event, lambda _: None, clock=lambda: 100, lease_seconds=30, max_attempts=2)
+    assert json.loads(capsys.readouterr().out) == {"event": "matcher_record_failed", "messageId": "delivery",
+                                                  "errorType": "ClientError", "awsErrorCode": "ThrottlingException"}

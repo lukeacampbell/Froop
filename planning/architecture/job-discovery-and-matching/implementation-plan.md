@@ -126,6 +126,8 @@ Acceptance criteria:
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
 Status: Blocked (DB-I04 regeneration amendment; JDM-011 Accepted 2026-11-23; predecessor tasks pending; WEB-T10 linked)
 
+JDM-T10 deployment check: set the ranking lease below the match queue visibility timeout and verify the configured values together.
+
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
 Depends on: JDM-T04/T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
 Acceptance criteria:

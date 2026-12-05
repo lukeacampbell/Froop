@@ -29,7 +29,7 @@ resource "aws_iam_role" "scraper" {
 
 resource "aws_cloudwatch_log_group" "scraper" {
   name              = "/aws/lambda/${var.name_prefix}-scraper"
-  retention_in_days = 14
+  retention_in_days = var.log_retention_days
 }
 
 resource "aws_iam_role_policy" "scraper" {
@@ -55,8 +55,8 @@ resource "aws_lambda_function" "scraper" {
       TABLE_NAME                 = var.table_name
       SCRAPE_QUEUE_URL           = aws_sqs_queue.scrape.url
       DISCOVERY_MAX_PAGES        = tostring(var.max_pages)
-      DISCOVERY_LEASE_SECONDS    = "180"
-      DISCOVERY_INTERVAL_SECONDS = "3600"
+      DISCOVERY_LEASE_SECONDS    = tostring(var.discovery_lease_seconds)
+      DISCOVERY_INTERVAL_SECONDS = tostring(var.discovery_interval_seconds)
     }
   }
   depends_on = [aws_iam_role_policy.scraper, aws_cloudwatch_log_group.scraper]

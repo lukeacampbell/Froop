@@ -125,6 +125,33 @@ def test_1_a_raw_percent_in_a_link_address_is_kept(source, expected):
     assert sanitize_source(source) == expected
 
 
+# EB-T09 criterion 4: the sanitizer and `text` share one comment helper ---------------------------
+
+def test_eb_t09_4_sanitizer_uses_the_experience_bank_comment_helper(monkeypatch):
+    import experience_bank
+    import sanitize
+
+    assert sanitize.strip_comments is experience_bank.strip_comments
+    assert not hasattr(sanitize, "_strip_comments_keeping_links")  # the Renderer's own copy is gone
+    calls = []
+    monkeypatch.setattr(sanitize, "strip_comments", lambda s: calls.append(s) or s)
+    sanitize_source("a % b")
+    assert calls == ["a % b"]
+
+
+@pytest.mark.parametrize("source", [
+    r"\url{https://example.com/a%20b}",
+    r"\href{https://example.com/a%20b}{My doc} and more",
+    "\\href{https://example.com/a}{Site % hidden\n note} done",
+    "\\url{https://example.com/a%20b} % my site\nNext",
+    "Text % \\href{https://example.com/a%20b}{hidden}\nMore",
+    "Grew 20\\% fast % note\nLine one%\nLine two",
+])
+def test_eb_t09_4_sanitizer_and_text_agree_on_comments(source):
+    # The sanitized source keeps exactly the words `text` keeps: neither drops or keeps a comment the other doesn't.
+    assert words(sanitize_source(source)) == words(source)
+
+
 def test_1_unknown_environments_lose_their_markers_but_keep_text():
     assert sanitize_source(r"\begin{verbatim}keep me\end{verbatim}").split() == ["keep", "me"]
 

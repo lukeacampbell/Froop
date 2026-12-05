@@ -115,6 +115,8 @@ Reasoning: Explainable filtering limits AI spend. One ranking call is simpler th
 Alternatives: AI decides whether a user qualifies, or rewrites resume bullets: rejected for opacity and verbatim risks.
 Consequences: Ranking returns finite scores in [0,1], with one common relevance rubric across roles, projects, and their bullets. Validate all IDs against the same `docId`, parent relationships, uniqueness, allowed sections, ordering and score ranges. Stable ID breaks ties. Reject malformed/hallucinated output; one bounded retry reserves a fresh cost allowance, then visible failure. Job descriptions are untrusted data, never instructions or executable HTML. Recheck bank version before commit; changed bank returns to `waiting_bank`/rerank instead of rendering stale IDs. Requests over configured model input/output limits fail visibly rather than silently dropping resume sections.
 
+JDM-T06 requests one EB-I03 addition from Ryan: current_document_condition(sub, doc_id) returns a DynamoDB ConditionCheck for the currently published document. The Matcher includes this in the transaction that checkpoints the result. A separate read leaves a race if a replacement publishes between the read and the write. Pending joint review.
+
 ### JDM-006: Share conservative cost reservations; defer without a retry storm
 Status: Accepted (Luke Campbell, delegated urgent-question answers, 2026-11-18)
 Date: 2026-11-18

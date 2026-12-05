@@ -188,7 +188,12 @@ on `more`. The pending record stores the completed subscriber page cursor. The
 worker creates deterministic `new:{postingKey}` work under each eligible user and
 acknowledges the posting after the final page. The subscriber GSI is eventually
 consistent. First-subscription backfill covers enrollment and remains separate.
-Queue dispatch, ranking, delivery, and deployment are later steps.
+With a match queue URL, fan-out sends the JDM-I02 reference after work admission.
+The sender records matchQueueSentAt only after SQS accepts the message. The
+standalone match_dispatch.py recovery pass pages through unsent pending new-match
+work, including work created before this handoff. An uncertain send can produce
+duplicate references to the same work. Consumer leasing, ranking, scheduled
+recovery, IAM, and live deployment are later steps.
 
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.

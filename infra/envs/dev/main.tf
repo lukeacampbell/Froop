@@ -86,13 +86,16 @@ module "app" {
 }
 
 module "ingestion" {
-  source                   = "../../modules/ingestion"
-  count                    = var.scraper_image_uri != null ? 1 : 0
-  name_prefix              = var.name_prefix
-  table_name               = module.data.table_name
-  table_arn                = module.data.table_arn
-  image_uri                = var.scraper_image_uri
-  alarm_topic_arn          = module.ops.alarm_topic_arn
-  permissions_boundary_arn = var.permissions_boundary_arn
-  schedule_enabled         = var.schedule_enabled
+  source                     = "../../modules/ingestion"
+  count                      = var.scraper_image_uri != null ? 1 : 0
+  name_prefix                = var.name_prefix
+  table_name                 = module.data.table_name
+  table_arn                  = module.data.table_arn
+  image_uri                  = var.scraper_image_uri
+  alarm_topic_arn            = module.ops.alarm_topic_arn
+  permissions_boundary_arn   = var.permissions_boundary_arn
+  discovery_lease_seconds    = var.discovery_lease_seconds
+  discovery_interval_seconds = var.discovery_interval_seconds
+  log_retention_days         = var.log_retention_days
+  schedule_enabled           = var.schedule_enabled
 }

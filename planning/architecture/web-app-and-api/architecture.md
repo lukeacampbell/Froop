@@ -580,4 +580,5 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| _None yet._ | | |
+| DEL-027 | `delivery/architecture.md` | Graham Cohick: accept or change the `DigestSend` item (one digest email per student, mode, and window), a new item type in the shared table (DB-I01) with its key builder in `libs/froop_keys` (DB-T02). Ryan Fusco and Luke Campbell have accepted. It's already merged in PR #26 (DEL-T06), which stays In Progress until this is Accepted (added 2026-12-05). |
+| EB-I03 return shapes | `experience-bank/architecture.md` | Graham Cohick: as a consumer, confirm the return shapes and the `ExperienceBank` class that EB-T01 documents under EB-I03 (Proposed 2026-12-02). WEB-T06 already uses them (added 2026-12-05). |

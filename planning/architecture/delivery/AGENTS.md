@@ -21,10 +21,10 @@ Last reviewed: 2026-11-24
 | File | Holds | Status |
 |---|---|---|
 | `AGENTS.md` | This guide | Current |
-| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions | Draft. All sections are drafted. DEL-001 to DEL-011 and DEL-013 to DEL-023 are Accepted, and DEL-012 is superseded. DEL-I01 is Accepted. |
+| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions | Draft. All sections are drafted. DEL-001 to DEL-011 and DEL-013 to DEL-026 are Accepted, DEL-027 is Proposed, and DEL-012 is superseded. DEL-I01 is Accepted. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. DEL-T01 to DEL-T07. All Planned. |
-| Code (Phase 2) | `services/renderer/`, `services/notifier/`, and delivery's part of `infra/modules/resumes/` (the Renderer, the Notifier, the render-queue consumer, and the digest schedules). These folders are created by OPS-T01. | Not yet created |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. DEL-T01 to DEL-T07. DEL-T04 and DEL-T05 are Done; the rest are In Progress. |
+| Code (Phase 2) | `services/renderer/`, `services/notifier/`, and delivery's part of `infra/modules/resumes/` (the Renderer, the Notifier, the render-queue consumer, and the digest schedules). These folders are created by OPS-T01. | On `main`. Not deployed yet. |
 
 Where to look:
 

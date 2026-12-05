@@ -56,7 +56,7 @@ Acceptance criteria:
 3. Dispatch only committed work. Recover uncertain sends with the same reference. Conditional leases and fencing prevent stale writers. Operator redrive preserves identity.
 4. Recover due deferred_budget work after its reset, waiting_bank when a bank is current, and abandoned ranking after lease expiry. Bound pages and attempts, and retain replayable state after interruption. Recovery must work with the deployed Jobicy schedule under JDM-014.
 5. JDM-T07 owns atomic match creation and immutable snapshots, including the 128 KiB snapshot and 300 KiB item bounds. JDM-T02 replay must preserve progress for existing work.
-Status: Blocked pending acceptance of the revised JDM-004, JDM-I02 and shared DB-I04 fields.
+Status: Blocked pending shared acceptance of JDM-I02 and the proposed DB-I04 fields. Luke Campbell accepted JDM-004 and his part of both interfaces on 2026-12-05.
 
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
@@ -75,7 +75,7 @@ Acceptance criteria:
 3. Every successful poll reconciles current subscribers against active postings, including posts seen before subscription and work missed by failed queue sends.
 4. Due budget work and expired worker leases resume; terminal failures stop automatic retries and expose an operator redrive path.
 5. One broken board does not stop other boards; metrics distinguish poll failure, queue failure and no new postings.
-Status: Blocked (JDM-003/004 remain Proposed; DB-I04 base and OPS-I05 Accepted)
+Status: Blocked (JDM-003 remains Proposed; DB-I04 base and OPS-I05 Accepted)
 
 ### JDM-T05: Build shared cost reservation package
 Depends on: JDM-006, JDM-I04 (agreed), DB-I04, OPS-002/010
@@ -134,7 +134,7 @@ Acceptance criteria:
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Group agrees revised Greenhouse demo: catalog plus user-added board, repeated poll without duplicate matches, tailored PDF, isolated board failure. Integration validation waits for the approved Phase 3/4 plan.
-Status: Blocked (JDM-003/004 remain Proposed, through JDM-T04; OPS-I01 to I05 Accepted; shared Greenhouse demo wording is agreed)
+Status: Blocked (JDM-003 remains Proposed, through JDM-T04; OPS-I01 to I05 Accepted; shared Greenhouse demo wording is agreed)
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).

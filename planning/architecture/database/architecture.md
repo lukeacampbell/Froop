@@ -226,7 +226,7 @@ Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: L
 
 #### DB-I04 proposed amendment: Jobicy Matcher work and enrollment receipts
 
-Status: Proposed for shared DB-owner review. Extends Jobicy amendment B and the Work types in amendment A.
+Status: Proposed pending shared database acceptance. Accepted by: Luke Campbell (2026-12-05, database co-owner). Waiting for Ryan Fusco and Graham Cohick. Extends Jobicy amendment B and the Work types in amendment A.
 
 - PendingDiscovery stores optional subscriberCursor, the last fully committed subscriber-page DynamoDB key. Advance it only after all eligible work for that page is durable.
 - Per-posting Work uses workType=new_match and the deterministic new:{postingKey} work ID. matchQueueSentAt is an optional epoch-second SQS acknowledgement. Clear it when returning work to pending for redispatch.

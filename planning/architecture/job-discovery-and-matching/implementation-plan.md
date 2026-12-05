@@ -96,7 +96,7 @@ Acceptance criteria:
 4. Job content cannot alter instructions, call tools or execute markup; stored bank text stays unchanged.
 5. Persists validated ranking once; retries after persistence reuse it. Bank replacement before commit prevents stale output and triggers reranking against the current bank.
 6. A small versioned sample set includes relevant, unrelated and misleading job descriptions for judging ranking quality before model selection; no unstated precision guarantee is assumed.
-Status: Blocked (JDM-005 remains Proposed; predecessor JDM-T05; EB-I03 consumer acceptance recorded)
+Status: In review on the JDM-T06 draft branch stacked on JDM-T02. Merge requires owner acceptance of JDM-005 and the proposed EB-I03 current-document transaction condition. Use services/matcher/ranking_v1_samples.json with the clean bank fixture to evaluate candidate models before selecting one. JDM-T07 owns match creation and the render handoff.
 
 ### JDM-T07: Apply settings and create matches
 Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05

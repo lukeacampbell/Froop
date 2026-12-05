@@ -144,4 +144,4 @@ Acceptance criteria:
 2. A `%` anywhere else still starts a comment: in an `\href` label, after a link on the same line, and before a link (which comments the link out).
 3. `source` doesn't change, only `text`. Every EB-T08 sample still matches its expected output, and one new sample has a raw `%` in a link address.
 4. One helper in `libs/experience_bank` decides which `%` starts a comment, for both this rule and the Renderer's sanitizer, replacing the copy in `services/renderer/sanitize.py`, so the two can't drift apart.
-Status: Planned (EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03)
+Status: In Progress (2026-12-05). EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03. Built on branch `EB-T09-percent-in-links`.

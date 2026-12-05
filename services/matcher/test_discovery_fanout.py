@@ -123,3 +123,24 @@ def test_refresh_between_expiry_read_and_ack_preserves_pending(db):
     assert read(db, MARK) is not None
     assert run(db) == "complete"
     assert read(db, work("alice", "new:" + JOB))["state"] == "pending"
+
+
+def test_missing_settings_skips_subscriber(db):
+    subscribe(db, "alice")
+    db[0].delete_item(TableName=db[1], Key=_encode(settings("alice")))
+    assert run(db) == "complete"
+    assert read(db, work("alice", "new:" + JOB)) is None
+
+
+def test_changed_settings_cancel_admission_until_retried(db):
+    subscribe(db, "alice")
+    write = db[0].transact_write_items
+
+    def change(**kwargs):
+        subscribe(db, "alice", titleExcludes=["Engineer"])
+        return write(**kwargs)
+
+    with patch.object(db[0], "transact_write_items", side_effect=change), pytest.raises(ClientError):
+        run(db)
+    assert read(db, MARK) and read(db, work("alice", "new:" + JOB)) is None
+    assert run(db) == "complete"

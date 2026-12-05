@@ -55,7 +55,7 @@ def claim_match_message(client, table, body, *, lease_seconds, max_attempts, clo
     if raw is None:
         return None
     row = _decode(raw)
-    if (row["itemType"] != "Work" or row["workType"] != "new_match"
+    if (row["itemType"] != "Work" or row.get("workType") != "new_match"
             or row["sourceId"] != JOBICY_SOURCE_ID or row["workId"] != work_id
             or work_id != "new:" + row["postingKey"]):
         raise ValueError("Work record does not match the new-match reference")
@@ -126,7 +126,11 @@ def process_match_batch(client, table, event, rank, *, lease_seconds, max_attemp
                                           ExpressionAttributeNames={"#s": "state"}).get("Item", {})
                 if current.get("state", {}).get("S") in (None, "pending", "ranking"):
                     raise RetryClaim("Ranking outcome has not been persisted")
-        except Exception:
-            # Do not log a message body, bank contents, or a provider exception.
+        except Exception as exc:
+            failure = {"event": "matcher_record_failed", "messageId": record["messageId"],
+                       "errorType": type(exc).__name__}
+            if isinstance(exc, ClientError):
+                failure["awsErrorCode"] = exc.response.get("Error", {}).get("Code", "Unknown")
+            print(json.dumps(failure))
             failures.append({"itemIdentifier": record["messageId"]})
     return {"batchItemFailures": failures}

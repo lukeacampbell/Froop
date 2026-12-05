@@ -93,7 +93,11 @@ def fanout_pending_page(client, table, posting_key, *, page_size=50, clock=time.
     status, row = load_posting_for_pending(client, table, posting_key, now=checked_at)
     if status == "posting_expired":
         # Record the terminal result before acknowledgement, including on interrupted retries.
-        log(json.dumps({"event": "posting_expired", "postingKey": posting_key, "sourceId": JOBICY_SOURCE_ID}))
+        log(json.dumps({"event": "posting_expired", "postingKey": posting_key, "sourceId": JOBICY_SOURCE_ID,
+                        "_aws": {"Timestamp": checked_at * 1000, "CloudWatchMetrics": [
+                            {"Namespace": "Froop/Matcher", "Dimensions": [["sourceId"]],
+                             "Metrics": [{"Name": "ExpiredPostings", "Unit": "Count"}]}]},
+                        "ExpiredPostings": 1}))
         # A concurrent sighting can refresh a posting between the read and acknowledgement.
         invalid = {"TableName": table, "Key": _encode(posting(posting_key)),
                    "ConditionExpression": ("attribute_not_exists(PK) OR attribute_not_exists(expiresAt) "

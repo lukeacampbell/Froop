@@ -236,7 +236,7 @@ Consequences:
 - `postingKey` appears in the key, so it must be safe in S3 keys and URLs (DEL-Q15).
 
 ### DEL-010: The render message carries ranked experiences, projects, and skills by category
-Status: Accepted (Ryan Fusco, 2026-11-17). Extended by DEL-017. The message is defined by `job-discovery-and-matching`, so Luke Campbell must also accept it (DEL-Q13).
+Status: Accepted (Ryan Fusco, 2026-11-17). Extended by DEL-017. The message is defined by `job-discovery-and-matching`, so Luke Campbell must also accept it (DEL-Q13). He did on 2026-11-18 (DEL-Q13, JDM-008).
 Date: 2026-11-17
 Context: Answers DEL-Q04. The Renderer needs a ranking it can trim to one page (DEL-005).
 Decision: Each message on SQS render contains:
@@ -255,7 +255,7 @@ Consequences:
 - The message stays well under the SQS 256 KB limit, because it carries IDs, not text.
 
 ### DEL-011: The Matcher marks matches for the next digest, and the Notifier sends only rendered ones
-Status: Accepted (Ryan Fusco, 2026-11-17). The marking is done by `job-discovery-and-matching`, so Luke Campbell must also accept it (DEL-Q13).
+Status: Accepted (Ryan Fusco, 2026-11-17). The marking is done by `job-discovery-and-matching`, so Luke Campbell must also accept it (DEL-Q13). He did on 2026-11-18 (DEL-Q13, JDM-008).
 Date: 2026-11-17
 Context: Answers DEL-Q06. Students on hourly or daily digests get one email listing their new matches. The Notifier finds those matches through a database index (GSI2) that lists only matches marked "waiting for digest".
 Decision:
@@ -414,7 +414,7 @@ Consequences:
 - The delivery diagram shows the schedule as delivery's own, not as another area's part.
 
 ### DEL-020: Digest marks name the send window they belong to
-Status: Accepted (Ryan Fusco, 2026-11-18). The key format is in DB-I03 (shared database area, Proposed until every owner accepts).
+Status: Accepted (Ryan Fusco, 2026-11-18). The key format is in DB-I03 (shared database area, Accepted 2026-11-21).
 Date: 2026-11-18
 Context: Answers Q2 from the review (DB-Q09 on the delivery side) and DEL-Q16. The Notifier needs a fast way to find the matches waiting for each digest.
 Decision:
@@ -503,6 +503,7 @@ Alternatives:
 Consequences:
 - DB-I03 gains one optional attribute. The API may show it next to `notifyStatus`.
 - If the Matcher's snapshot uses other names, the Notifier changes with it (`services/notifier/email_content.py`, `posting_fields`).
+- **The email wording replaces Ryan Fusco's earlier JDM-Q11 answer** (2026-12-02, in `job-discovery-and-matching/architecture.md`), which proposed an apply link labeled "View on Jobicy", the line "Listing from Jobicy.", and a "View listing" fallback. This decision is later and Accepted, and the code follows it (`email_content.py`): the link is labeled "Apply", the line is "Listing via {attribution}", and the line is left out when `attribution` is missing. That JDM-Q11 text still shows the old wording; it should be annotated as superseded by DEL-025 (noted 2026-12-05).
 
 ### DEL-026: How a digest run is triggered, and what it needs to sign links
 Status: Accepted (found by Ryan Fusco's agent while building DEL-T06, 2026-12-03). Accepted by: Ryan Fusco (2026-12-03, delivery owner), Graham Cohick (2026-12-03, the CloudFront `resume/` behavior, WEB-007).
@@ -562,7 +563,7 @@ Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Ryan Fusco (
 - **The header block, ranked items (`source` and `text`), the supported-template list, and the allowed commands (`allowed_commands()`, DEL-023):** EB-I03, the experience bank package (EB-010, EB-014, EB-015). This area doesn't read experience items from the table directly.
 - **Match delivery state:** DB-I03 in `database`. Delivery writes it.
 - **Posting details kept on the match** (title, company, location, apply link), used in emails: DB-Q05.
-- **User settings** (delivery mode, email address): item types in `database`, not defined yet (DB-Q01).
+- **User settings** (delivery mode, email address): the Profile and Settings items, DB-I05 in `database` (Accepted).
 - **The student's "regenerate?" choice** for each upload: from `web-app-and-api` (DEL-Q12).
 - **Infrastructure from `build-and-operation`:** the CloudFront signing key from Secrets Manager, SES, the Renderer image with LaTeX, buckets, and alarms (OPS-I01–I04). It also provisions the digest schedules, which delivery defines (DEL-019).
 

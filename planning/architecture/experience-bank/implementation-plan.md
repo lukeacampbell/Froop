@@ -155,4 +155,4 @@ Acceptance criteria:
 3. A `%` anywhere else inside a macro argument still starts a comment, as EB-023 rule 1 says.
 4. The scan uses the same rule as `strip_comments` (EB-T09), so the parser and `text` can't disagree on which `%` starts a comment.
 5. One new EB-T08 sample has a raw-`%` link inside a `\resumeItem`, and every existing sample's `source` spans and expected output stay the same.
-Status: Planned (2026-12-05). EB-Q16 is resolved, and Ryan Fusco accepted this task on 2026-12-05.
+Status: In Progress (2026-12-05). EB-Q16 is resolved, and Ryan Fusco accepted this task on 2026-12-05. Built on branch `EB-T10-parser-link-percent`, stacked on EB-T09's branch.

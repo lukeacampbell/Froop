@@ -192,8 +192,12 @@ With a match queue URL, fan-out sends the JDM-I02 reference after work admission
 The sender records matchQueueSentAt only after SQS accepts the message. The
 standalone match_dispatch.py recovery pass pages through unsent pending new-match
 work, including work created before this handoff. An uncertain send can produce
-duplicate references to the same work. Consumer leasing, ranking, scheduled
-recovery, IAM, and live deployment are later steps.
+duplicate references to the same work. The ranking_lease.py consumer accepts a JDM-I02 reference, rechecks membership and
+conditionally takes an expiring lease. Each takeover increments leaseGeneration
+and attemptCount. Ranking result transactions must update the Work row using
+RankingLease.write_guard and commit their other writes in the same transaction.
+The batch adapter leaves contested leases and uncommitted outcomes retryable.
+Ranking, scheduled recovery, IAM, and live deployment are later steps.
 
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.

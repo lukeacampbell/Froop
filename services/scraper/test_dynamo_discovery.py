@@ -278,6 +278,16 @@ class DynamoTests(unittest.TestCase):
         self.assertNotIn("Confidential Role", joined_logs)
         self.assertNotIn("Build APIs", joined_logs)
 
+    def test_offset_overflow_falls_back_without_losing_next_posting(self):
+        self.store.run(FakeClient(custom_page([
+            (1, "Overflow", "USA", "9999-12-31T23:59:59-01:00"),
+            (2, "Valid", "USA", "2026-11-27T12:00:00Z"),
+        ])))
+        row = self.item(jobicy_posting(1))
+        expected = datetime.fromtimestamp(self.now, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+        self.assertEqual((row["publishedAt"], row["publishedAtSource"]), (expected, "firstSeen"))
+        self.assertEqual(self.item(jobicy_posting(2))["publishedAt"], "2026-11-27T12:00:00Z")
+
     def test_at_most_daily_sighting_refresh_and_retention(self):
         self.store.run(FakeClient(page((1,))))
         initial = self.item(jobicy_posting(1))

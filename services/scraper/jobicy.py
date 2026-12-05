@@ -52,7 +52,10 @@ def normalize_pub_date(raw):
     if dt.tzinfo is None:
         dt = dt.replace(tzinfo=timezone.utc)
     else:
-        dt = dt.astimezone(timezone.utc)
+        try:
+            dt = dt.astimezone(timezone.utc)
+        except OverflowError:
+            return None
     if not 1970 <= dt.year <= 9999:
         return None
     return dt.strftime("%Y-%m-%dT%H:%M:%SZ")

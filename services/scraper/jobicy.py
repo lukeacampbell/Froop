@@ -28,6 +28,39 @@ class CursorRejected(FeedError):
     pass
 
 
+def normalize_pub_date(raw):
+    """Normalize Jobicy pubDate to canonical UTC YYYY-MM-DDTHH:mm:ssZ, or None if unparseable.
+
+    Per DB-I04 amendment B revision 2: read as UTC unless an explicit offset is carried,
+    then normalize to canonical UTC YYYY-MM-DDTHH:mm:ssZ.
+    """
+    if not isinstance(raw, str):
+        return None
+    text = raw.strip()
+    if not text or text.isdigit():
+        return None
+    dt = None
+    try:
+        dt = datetime.fromisoformat(text)
+    except ValueError:
+        try:
+            dt = parsedate_to_datetime(text)
+        except (ValueError, TypeError, OverflowError, IndexError):
+            return None
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    else:
+        try:
+            dt = dt.astimezone(timezone.utc)
+        except OverflowError:
+            return None
+    if not 1970 <= dt.year <= 9999:
+        return None
+    return dt.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def parse_page(body: bytes):
     try:
         data = json.loads(body)
@@ -47,7 +80,7 @@ def parse_page(body: bytes):
             if type(ident) is not int or ident <= 0 or ident in ids:
                 raise ValueError()
             ids.add(ident)
-            for key in ("jobTitle", "companyName", "jobGeo", "url", "jobDescription", "pubDate"):
+            for key in ("jobTitle", "companyName", "jobGeo", "url", "jobDescription"):
                 if not isinstance(row[key], str) or not row[key].strip():
                     raise ValueError()
             url = urlsplit(row["url"])
@@ -57,7 +90,7 @@ def parse_page(body: bytes):
                              jobPostId=ident, title=plain_text(row["jobTitle"]),
                              company=plain_text(row["companyName"]), location=row["jobGeo"],
                              applyUrl=row["url"], description=plain_text(row["jobDescription"]),
-                             publishedAt=row["pubDate"], attribution="Jobicy"))
+                             publishedAt=normalize_pub_date(row.get("pubDate")), attribution="Jobicy"))
             if not jobs[-1]["title"] or not jobs[-1]["description"]:
                 raise ValueError()
         return jobs, cursor

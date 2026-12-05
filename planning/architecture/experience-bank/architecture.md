@@ -12,12 +12,12 @@ Source: RFC 0001 (`architecture/inputs/Froop_inital_architecture.pdf`), pp.1–2
   - It sends only the sections it can't place to Bedrock (EB-003).
 - **The verbatim guarantee:** every stored role, bullet, and skill is an exact span of the uploaded file.
 - **Replacing the bank:** a successful upload replaces the student's entire bank. A failed one leaves the current bank untouched (EB-002, EB-008).
-- **The term resolver,** which maps skill terms to a standard form for matching without changing the stored text (EB-007, EB-I02).
+- **The term resolver,** which maps skill terms to a standard form for matching without changing the stored text (EB-007, EB-I02). Deferred: not in this version.
 - **The meaning of each item:** what uploads, roles, bullets, and skills are, and the rules they follow. How they're stored is defined in `database` (DB-I02).
 - **Upload status** (pending, parsed, failed, and the reason), so the dashboard can show progress and errors.
 
 **Does not own:**
-- The upload, list, and delete endpoints (`POST /uploads`, `GET /experience`, `DELETE /uploads/{docId}`), presigned URLs, and sign-in: `web-app-and-api`. They follow EB-I01 and use EB-I03.
+- The upload, list, and delete endpoints (`POST /uploads`, `GET /experience`, `DELETE /experience`, WEB-001), presigned URLs, and sign-in: `web-app-and-api`. They follow EB-I01 and use EB-I03.
 - Choosing and ordering bullets for a job: `job-discovery-and-matching` (the Matcher). Ryan Fusco contributes.
 - Rendering bullets into a resume: `delivery`.
 - How items are stored in the table: `database`.

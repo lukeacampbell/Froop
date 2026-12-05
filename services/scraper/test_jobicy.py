@@ -4,7 +4,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from jobicy import Collector, CursorRejected, FeedError, JobicyClient, parse_page
+from jobicy import Collector, CursorRejected, FeedError, JobicyClient, normalize_pub_date, parse_page
 
 
 def page(ids=(1,), cursor=None):
@@ -108,6 +108,27 @@ class AdapterTests(unittest.TestCase):
         self.assertIsNone(cursor)
         self.assertEqual(jobs[0]["description"], "Build APIs.")
         self.assertEqual(jobs[0]["attribution"], "Jobicy")
+        self.assertEqual(jobs[0]["publishedAt"], "2026-11-27T12:00:00Z")
+
+    def test_pub_date_normalization_rules(self):
+        self.assertEqual(normalize_pub_date("2026-11-27 12:00:00"), "2026-11-27T12:00:00Z")
+        self.assertEqual(normalize_pub_date("2026-11-27T07:00:00-05:00"), "2026-11-27T12:00:00Z")
+        self.assertEqual(normalize_pub_date("2026-11-27T12:00:00.999Z"), "2026-11-27T12:00:00Z")
+        self.assertEqual(normalize_pub_date("Fri, 27 Nov 2026 14:00:00 +0200"), "2026-11-27T12:00:00Z")
+        self.assertEqual(normalize_pub_date("Fri, 27 Nov 2026 12:00:00"), "2026-11-27T12:00:00Z")
+        for bad in (None, "", "   ", "not-a-date", "2026-02-30 12:00:00", "20261127", 12345):
+            with self.subTest(bad=bad):
+                self.assertIsNone(normalize_pub_date(bad))
+
+    def test_unparseable_pub_date_does_not_fail_page(self):
+        data = json.loads(page((1, 2)))
+        data["jobs"][0]["pubDate"] = "not a real timestamp"
+        data["jobs"][1]["pubDate"] = ""
+        jobs, cursor = parse_page(json.dumps(data).encode())
+        self.assertIsNone(cursor)
+        self.assertEqual(len(jobs), 2)
+        self.assertIsNone(jobs[0]["publishedAt"])
+        self.assertIsNone(jobs[1]["publishedAt"])
 
     def test_invalid_envelopes_and_duplicate_ids(self):
         for body in (b"not json", b"[]", page((1, 1)), b'{"jobs":[]}'):

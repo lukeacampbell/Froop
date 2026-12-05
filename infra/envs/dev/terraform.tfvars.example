@@ -16,3 +16,7 @@ permissions_boundary_arn = "arn:aws:iam::123456789012:policy/froop-boundary"
 # bedrock_model_parser_leftovers = "us.anthropic.claude-haiku-..."
 # alarm_email_addresses          = ["someone@example.com"]
 schedule_enabled = false
+
+# discovery_lease_seconds    = 180
+# discovery_interval_seconds = 3600
+# log_retention_days         = 14

@@ -238,3 +238,20 @@ def test_contract_example_matches_real_output(env):
     seed_bank(table, ALEX, "doc1")
     example = json.loads((Path(__file__).parent / "contracts" / "get_bank.example.json").read_text(encoding="utf-8"))
     assert bank.get_bank(ALEX) == example
+
+
+def test_current_document_condition_rejects_replaced_and_deleted_bank(env):
+    bank, table, _, _ = env
+    client = boto3.client("dynamodb", region_name="us-east-1")
+    seed_bank(table, ALEX, "old")
+    def check(doc_id):
+        client.transact_write_items(TransactItems=[{"ConditionCheck": bank.current_document_condition(ALEX, doc_id)}])
+    check("old")
+    seed_bank(table, ALEX, "new")
+    with pytest.raises(client.exceptions.TransactionCanceledException) as replaced:
+        check("old")
+    assert replaced.value.response["CancellationReasons"][0]["Code"] == "ConditionalCheckFailed"
+    check("new")
+    bank.delete_bank(ALEX)
+    with pytest.raises(client.exceptions.TransactionCanceledException):
+        check("new")

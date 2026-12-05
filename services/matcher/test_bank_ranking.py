@@ -14,7 +14,7 @@ from froop_keys import work
 from rank_work import Limits, MatcherRanker
 from test_discovery_fanout import db, read, subscribe
 from test_jobicy_postings import NOW
-from test_match_dispatch import queue
+from test_match_dispatch import drain, queue, recover
 from test_ranking_lease import body, claim
 
 BANK = json.loads((Path(__file__).resolve().parents[2] / "libs/experience_bank/contracts/banks/clean.json").read_text(encoding="utf-8"))
@@ -77,7 +77,7 @@ def test_requires_each_candidate_once(scores):
         validated_ranking(response(scores), {"a": {"parent": "", "kind": "role"}})
 
 
-def test_replaced_bank_cannot_checkpoint(db, setup):
+def test_replaced_bank_reenters_queue_and_ranks_current_doc(db, setup, queue):
     ranker, lease = setup
     def switch(**args):
         seed_bank(ranker.bank.table, "alice", "replacement")
@@ -85,7 +85,13 @@ def test_replaced_bank_cannot_checkpoint(db, setup):
     ranker.bedrock.converse.side_effect = switch
     assert ranker.rank(lease) is None
     row = read(db, work(lease.sub, lease.work_id))
-    assert row["state"] == "waiting_bank" and "rankingResultJson" not in row
+    assert row["state"] == "pending" and "renderPayload" not in row and "matchQueueSentAt" not in row
+    recover(db, queue)
+    message, = drain(queue)
+    ranker.bedrock.converse.side_effect = reply
+    result = ranker.rank(claim(db, json.dumps(message), NOW))
+    assert result["docId"] == "replacement"
+    assert json.loads(read(db, work(lease.sub, lease.work_id))["renderPayload"]) == result
 
 
 def test_rejected_output_gets_one_fresh_reservation(db, setup):

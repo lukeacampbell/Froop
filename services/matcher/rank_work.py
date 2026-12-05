@@ -54,7 +54,9 @@ class MatcherRanker:
         if next_attempt is not None:
             update["UpdateExpression"] += ", nextAttemptAt = :next"
             values[":next"] = next_attempt
-        update["UpdateExpression"] += " REMOVE leaseOwner, leaseUntil, rankingResultJson, rankedDocId, rankingVersion"
+        update["UpdateExpression"] += " REMOVE leaseOwner, leaseUntil, renderPayload, docId, rankingVersion"
+        if state == "pending":
+            update["UpdateExpression"] += ", matchQueueSentAt"
         update["ExpressionAttributeValues"].update(_encode(values))
         self.db.update_item(**update)
 
@@ -75,7 +77,7 @@ class MatcherRanker:
             if (exc.response["Error"]["Code"] == "TransactionCanceledException" and reasons
                     and reasons[0] == "ConditionalCheckFailed"
                     and all(r in ("ConditionalCheckFailed", "None") for r in reasons)):
-                self._park(lease, "waiting_bank", "bank_changed")
+                self._park(lease, "pending", "bank_changed")
                 return False
             raise
         return True
@@ -94,8 +96,8 @@ class MatcherRanker:
             return self._park(lease, "waiting_bank", "missing_bank")
         saved = self._read(work(lease.sub, lease.work_id))
         check = lambda: self._commit(lease, doc, {"ConditionCheck": lease.write_guard(self.table, clock=self.clock)})
-        if saved.get("rankedDocId") == doc and saved.get("rankingVersion") == VERSION and saved.get("rankingResultJson"):
-            return json.loads(saved["rankingResultJson"]) if check() else None
+        if saved.get("docId") == doc and saved.get("rankingVersion") == VERSION and saved.get("renderPayload"):
+            return json.loads(saved["renderPayload"]) if check() else None
 
         rows = candidates(current)
         args = request(self.limits.model, self.limits.output_tokens, post, rows)
@@ -131,7 +133,7 @@ class MatcherRanker:
         if len(encoded.encode("utf-8")) > 200 * 1024:
             return self._park(lease, "failed", "ranking_result_too_large")
         update = lease.write_guard(self.table, clock=self.clock)
-        update.update(UpdateExpression="SET rankedDocId=:doc, rankingVersion=:version, rankingResultJson=:result")
+        update.update(UpdateExpression="SET docId=:doc, rankingVersion=:version, renderPayload=:result")
         update["ExpressionAttributeValues"].update(_encode({":doc": doc, ":version": VERSION, ":result": encoded}))
         return payload if self._commit(lease, doc, {"Update": update}) else None
 

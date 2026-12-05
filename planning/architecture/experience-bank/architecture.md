@@ -559,7 +559,6 @@ Accepted by: —
 
 #### EB-I03: Experience bank package
 
-**Proposed JDM-T06 extension.** Accepted by: Luke Campbell (2026-12-04, Matcher owner). Waiting for Ryan Fusco (experience bank owner). The package supplies `current_document_condition(sub, doc_id)`, a low-level DynamoDB transaction condition that checks the current pointer. Matcher can atomically save a result for the bank it ranked while the bank package retains ownership of its keys.
 **Luke's extension acceptance (2026-11-21):** Accept create_upload and upload_status(sub, docId), the fixed status list and isCurrentBank: they let JDM wait for the requested successful current bank without reading DOC items. WEB-Q08 separately clarifies that the WORK record triggers regeneration, and DB-Q10 separates link expiry from data retention (both settled in the EB-019 amendment).
 Status: Accepted, including the EB-019 extension (2026-11-23). `allowed_commands()` added 2026-11-24 for delivery only (DEL-023).
 Consumers: web-app-and-api (`GET /experience`, delete), job-discovery-and-matching (the Matcher), delivery (the Renderer)
@@ -572,6 +571,12 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 - `resolve(term)`: the term resolver (EB-I02). Deferred with EB-007, so it isn't in v1.
 - `supported_templates()`: the supported templates and their macros (EB-015), used by the parser and by the delivery template
 - `allowed_commands()`: the formatting and layout commands, escapes, and math symbols of EB-023 rules 3 to 7, used by the parser to build `text` and by the Renderer as its allowed list (DEL-023). *(Added 2026-11-24, Ryan Fusco, as provider and as delivery's owner. Only delivery uses it, and no existing function's return value changes, so the other consumers are unaffected.)*
+
+**Proposed EB-I03 extension for JDM-T06.** Status: Proposed. Accepted by: Luke Campbell (2026-12-04, consumer). Waiting for: Ryan Fusco (provider).
+- `current_document_condition(sub, doc_id)` returns the body of a low-level DynamoDB `ConditionCheck`. Matcher wraps it unchanged as `{"ConditionCheck": body}` in the checkpoint or match-handoff transaction.
+- The condition passes only while that user's current bank has the supplied docId. Replacement or deletion cancels the whole transaction with `ConditionalCheckFailed` at this entry. Matcher reranks if a replacement exists and waits for a bank if none exists.
+- The bank may change again before rendering. JDM-I03 carries docId and EB-I03 get_items reports missing IDs at render time. The deployed Matcher role requires dynamodb:ConditionCheckItem on the bank pointer.
+
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
 

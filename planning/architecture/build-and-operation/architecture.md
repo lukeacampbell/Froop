@@ -426,11 +426,24 @@ Contract:
 Accepted by: Ryan Fusco (2026-11-19), Graham Cohick (2026-11-19). Luke Campbell confirms acceptance (2026-11-21).
 
 #### OPS-I05 amendment A: Runtime configuration for JDM-T05
-Status: Proposed. Proposed by: Luke Campbell (2026-12-03). Accepted by: Ryan Fusco (2026-12-03, PR #38). Waiting for: Graham Cohick, Luke Campbell.
+Status: Proposed. Proposed by: Luke Campbell (2026-12-03). Accepted by: Ryan Fusco (2026-12-03, PR #38). Luke Campbell accepts (2026-12-04, JDM-T05 provider). Waiting for: Graham Cohick.
 Consumers: job-discovery-and-matching, experience-bank, build-and-operation
 Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Every field OPS-I05 already defines is unchanged.
 - Both callers (the parser and Matcher) receive the same `BEDROCK_PRICING` JSON (version and regions keyed by model ID, with `input_per_1000` and `output_per_1000` in micro-USD) and an independently pinned `BEDROCK_PRICING_VERSION`.
 - Terraform converts the dollar caps to integer micro-USD for `COST_CAP_USER_PER_HOUR`, `COST_CAP_PLATFORM_PER_HOUR`, and `COST_CAP_PLATFORM_PER_DAY`.
+
+#### OPS-I05 amendment B: Jobicy discovery worker
+
+Proposed by Luke Campbell (2026-12-04) for operations-owner review. Records the
+implemented discovery path under JDM-Q10. EventBridge Scheduler sends the fixed
+Jobicy engineering source directly to SQS at minute 17 UTC each hour. Discovery
+starts disabled. SQS invokes the 120-second scraper with batches of one and up
+to two concurrent batches. The worker uses the shared dev table and its lease.
+
+The dev root passes discovery_lease_seconds (180), discovery_interval_seconds
+(3600), and log_retention_days (14) to ingestion. The interval controls the
+worker's polling bucket. A longer bucket lets the worker skip hourly ticks.
+The lease must outlast the Lambda timeout.
 
 ### Consumes
 - **The table design:** DB-I01 from `database`.

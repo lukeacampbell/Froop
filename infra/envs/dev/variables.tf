@@ -192,3 +192,15 @@ variable "parser" {
     max_output_tokens       = 1500, bedrock_timeout_seconds = 20
   }
 }
+
+variable "discovery_lease_seconds" {
+  description = "Lifetime of the Jobicy worker lease in seconds."
+  type        = number
+  default     = 180
+}
+
+variable "discovery_interval_seconds" {
+  description = "Minimum UTC polling bucket width in seconds. The scheduler still ticks hourly."
+  type        = number
+  default     = 3600
+}

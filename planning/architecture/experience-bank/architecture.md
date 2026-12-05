@@ -570,6 +570,7 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 - `resolve(term)`: the term resolver (EB-I02). Deferred with EB-007, so it isn't in v1.
 - `supported_templates()`: the supported templates and their macros (EB-015), used by the parser and by the delivery template
 - `allowed_commands()`: the formatting and layout commands, escapes, and math symbols of EB-023 rules 3 to 7, used by the parser to build `text` and by the Renderer as its allowed list (DEL-023). *(Added 2026-11-24, Ryan Fusco, as provider and as delivery's owner. Only delivery uses it, and no existing function's return value changes, so the other consumers are unaffected.)*
+- `strip_comments(source)`: EB-023 rule 1 as amended (amendment A). It returns `source` with every comment removed, keeping each line break, and copies a `\href` or `\url` address as written. It's the one helper that decides which `%` starts a comment, used to build `text` and by the Renderer's sanitizer (EB-T09 criterion 4). *(Proposed 2026-12-05 by Ryan Fusco's agent for EB-T09, for Ryan Fusco to confirm as provider and as delivery's owner. Like `allowed_commands()`, only delivery uses it, and no existing function's return value changes, so the other consumers are unaffected.)*
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
 
@@ -600,6 +601,10 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - *Resolved (2026-11-23): both parts are answered, and EB-I01 is Accepted.*
   - Owner: Graham Cohick (API), group (shared sections)
   - Blocks: nothing
+- **EB-Q16: The parser's structure scan still treats a `%` in a link address as a comment.** EB-T09 fixed `text` (rule 1) and the Renderer, but `services/parser/structure.py` decides comments on its own while it finds sections and macro arguments (`_group_at`, `_is_command`, and the section loop). So `\resumeItem{Notes at \url{https://example.com/a%20b} for the team}` loses its closing brace at the `%`, and the whole section goes to the leftover path as `unparsed_content` (EB-T06, a Bedrock call) instead of becoming bullets. A raw-`%` link in the header, or anywhere outside a macro argument, parses correctly. Found while writing EB-T09's sample (2026-12-05), which keeps its raw-`%` links in the header for this reason.
+  - *Proposed answer (Ryan Fusco's agent, 2026-12-05): a new task in this area makes the structure scan skip a `\href` or `\url` address the way `strip_comments` does, with a new EB-T08 sample that has a raw-`%` link inside a `\resumeItem`. The `source` spans of every current sample stay the same.*
+  - Owner: Ryan Fusco
+  - Blocks: nothing. Until then, such a section reaches Bedrock as a leftover, where the substring check (EB-T06 criterion 3) still keeps only the student's words.
 - **EB-Q15: Do escaped braces survive EB-023 rule 9?** Rule 5 turns `\{` and `\}` into `{` and `}`, then rule 9 removes "braces left over". So `\{x\}` could end as `{x}` or `x`. `\textbackslash{}` has the same problem with its empty group. Found while writing the EB-T08 samples (2026-12-02).
   - *Proposed answer (Ryan Fusco, 2026-12-02): rule 9 removes only grouping braces that were in the source. Braces produced by rule 5 stay, so `\{x\}` becomes `{x}`, and `\textbackslash{}` becomes `\`. This keeps EB-023's promise that no character the student wrote is removed.*
   - *Resolved (Ryan Fusco, 2026-12-02): the proposed answer is accepted. It's the simplest, and the parser already works this way (EB-T04, `libs/experience_bank/latex_text.py`). Rule 9 removes only grouping braces written in the source.*

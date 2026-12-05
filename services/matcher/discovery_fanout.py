@@ -17,25 +17,14 @@ def _read(client, table, key):
     return _decode(item) if item else None
 
 
-def _admit(client, table, marker_guard, row, sub, member_key, clock):
-    prefs = _read(client, table, settings(sub))
-    if not matches_user_filters(row, prefs):
-        return
-    key = row["postingKey"]
+def new_match_work(sub, key, now):
     work_id = f"new:{key}"
-    now = int(clock())
-    record = dict(work(sub, work_id), itemType="Work", workType="new_match", reason="new_match",
+    return dict(work(sub, work_id), itemType="Work", workType="new_match", reason="new_match",
                   workId=work_id, requestId=work_id, generation=1, postingKey=key, sourceId=JOBICY_SOURCE_ID,
                   state="pending", createdAt=now, attemptCount=0, leaseGeneration=0)
-    checks = [
-        {"ConditionCheck": marker_guard},
-        {"ConditionCheck": {"TableName": table, "Key": _encode(posting(key)),
-                            "ConditionExpression": "expiresAt > :now AND availability = :advertised",
-                            "ExpressionAttributeValues": _encode({":now": now, ":advertised": "advertised"})}},
-        {"ConditionCheck": {"TableName": table, "Key": member_key,
-                            "ConditionExpression": "itemType = :kind AND sourceId = :source",
-                            "ExpressionAttributeValues": _encode({":kind": "Subscription", ":source": JOBICY_SOURCE_ID})}},
-    ]
+
+
+def filter_condition(table, sub, prefs):
     # Compare the filter fields themselves, including missing fields on older settings.
     conditions = ["attribute_exists(PK)"]
     values = {}
@@ -48,7 +37,27 @@ def _admit(client, table, marker_guard, row, sub, member_key, clock):
     guard = {"TableName": table, "Key": _encode(settings(sub)), "ConditionExpression": " AND ".join(conditions)}
     if values:
         guard["ExpressionAttributeValues"] = _encode(values)
-    checks.append({"ConditionCheck": guard})
+    return guard
+
+
+def _admit(client, table, marker_guard, row, sub, member_key, clock):
+    prefs = _read(client, table, settings(sub))
+    if not matches_user_filters(row, prefs):
+        return
+    key = row["postingKey"]
+    now = int(clock())
+    record = new_match_work(sub, key, now)
+    work_id = record["workId"]
+    checks = [
+        {"ConditionCheck": marker_guard},
+        {"ConditionCheck": {"TableName": table, "Key": _encode(posting(key)),
+                            "ConditionExpression": "expiresAt > :now AND availability = :advertised",
+                            "ExpressionAttributeValues": _encode({":now": now, ":advertised": "advertised"})}},
+        {"ConditionCheck": {"TableName": table, "Key": member_key,
+                            "ConditionExpression": "itemType = :kind AND sourceId = :source",
+                            "ExpressionAttributeValues": _encode({":kind": "Subscription", ":source": JOBICY_SOURCE_ID})}},
+    ]
+    checks.append({"ConditionCheck": filter_condition(table, sub, prefs)})
     checks.append({"Put": {"TableName": table, "Item": _encode(check_item(record)),
                            "ConditionExpression": "attribute_not_exists(PK)"}})
     try:

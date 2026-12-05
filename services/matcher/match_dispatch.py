@@ -15,7 +15,6 @@ def send_pending_reference(client, table, sqs, queue_url, sub, work_id, *, clock
     key = _encode(work(sub, work_id))
     item = client.get_item(TableName=table, Key=key, ConsistentRead=True).get("Item", {})
     if (item.get("workType") != {"S": "new_match"} or item.get("state") != {"S": "pending"}
-            or item.get("discoveryOrigin") == {"S": "subscription_backfill"}
             or item.get("workId") != {"S": work_id} or "matchQueueSentAt" in item):
         return False
     request, generation = item["requestId"], item["generation"]
@@ -41,11 +40,10 @@ def recover_pending_page(client, table, sqs, queue_url, *, cursor=None, page_siz
     if not 1 <= page_size <= 100:
         raise ValueError("page_size must be between 1 and 100")
     scan = {"TableName": table, "Limit": page_size, "ProjectionExpression": "PK, SK, workId",
-            "FilterExpression": ("(attribute_not_exists(discoveryOrigin) OR discoveryOrigin <> :backfill) AND "
-                                 "itemType = :work AND workType = :kind AND #s = :pending "
+            "FilterExpression": ("itemType = :work AND workType = :kind AND #s = :pending "
                                  "AND attribute_not_exists(matchQueueSentAt)"),
             "ExpressionAttributeNames": {"#s": "state"},
-            "ExpressionAttributeValues": _encode({":work": "Work", ":backfill": "subscription_backfill", ":kind": "new_match", ":pending": "pending"})}
+            "ExpressionAttributeValues": _encode({":work": "Work", ":kind": "new_match", ":pending": "pending"})}
     if cursor:
         scan["ExclusiveStartKey"] = cursor
     page = client.scan(**scan)

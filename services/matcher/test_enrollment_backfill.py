@@ -1,3 +1,4 @@
+import json
 from unittest.mock import Mock, patch
 
 from botocore.exceptions import ClientError
@@ -37,15 +38,17 @@ def test_newest_25_after_filters_and_enrollment_cutoff(db):
     assert read(db, work("alice", "new:jobicy.33")) is None
 
 
-def test_window_edges_and_no_live_dispatch(db):
+def test_window_edges_and_backfill_dispatch(db):
     enroll(db)
     for i, age in enumerate([0, 7 * 86400, 7 * 86400 + 1], start=1):
         _put_posting(*db, i, published_at=_utc_iso(NOW-age))
     assert backfill(db) == ["jobicy.1", "jobicy.2"]
     sqs = Mock()
-    assert not send_pending_reference(*db, sqs, "queue", "alice", "new:jobicy.1")
+    assert send_pending_reference(*db, sqs, "queue", "alice", "new:jobicy.1")
     recover_pending_page(*db, sqs, "queue")
-    sqs.send_message.assert_not_called()
+    assert sqs.send_message.call_count == 2
+    assert {json.loads(call.kwargs["MessageBody"])["workId"] for call in sqs.send_message.call_args_list} == {
+        "new:jobicy.1", "new:jobicy.2"}
 
 
 def test_replay_after_lost_response_keeps_original_selection_and_live_work(db):

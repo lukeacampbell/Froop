@@ -50,3 +50,12 @@ button {
 [role="alert"] {
   padding: 1.5rem;
 }
+
+fieldset {
+  margin: 0 0 1rem;
+}
+
+.hint {
+  color: #555;
+  margin: 0.25rem 0;
+}

@@ -256,7 +256,13 @@ Acceptance criteria:
 3. The form stops a list at 20 terms and a term at 60 characters, before any request is made.
 4. Saving sends the whole settings object with `PUT /me`. A 400 from the API is shown as a message, and the form keeps what the student entered.
 5. The screen tells the student that an empty "title includes" list matches every posting.
-Status: Planned (after WEB-T05)
+Status: In Progress (2026-12-06). Built on branch `WEB-T15-settings-screen`; it becomes Done once the PR merges and CI runs the dashboard's tests (WEB-T16 isn't built yet, so for now the tests are run locally).
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **The screen loads its own copy with `GET /me`** when it opens, through `api.request`, rather than reusing the shell's call. The shell's `GET /me` (WEB-T11 criterion 4) stays as it is and its result isn't shared. This costs one extra request when the student opens Settings.
+- **The form also refuses an empty term and a repeat (ignoring case)** before any request, the two other cases the API answers 400 for (WEB-T05 criterion 5). At 20 terms the list's add controls are switched off, and the input stops at 60 characters.
+- **After a successful save the screen shows what `PUT /me` returned** (terms trimmed, as stored).
+- **`web/src/project.test.ts` was changed by one condition:** its "only place shapes are declared" check now skips `Settings.tsx`, because a settings form has to name the fields. The screen declares no shape of its own; its type is `components["schemas"]["SettingsBody"]` from the generated file.
+- **Delivery mode** is three radio buttons, with the labels `Instant`, `Hourly digest`, and `Daily digest`.
 
 ### WEB-T16: Build and publish the dashboard in CI
 Depends on: WEB-T11, WEB-T04, OPS-012, OPS-005, OPS-T06

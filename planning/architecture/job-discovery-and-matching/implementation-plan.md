@@ -51,7 +51,12 @@ on `more`. The pending record stores the completed subscriber page cursor. The
 worker creates deterministic `new:{postingKey}` work under each eligible user and
 acknowledges the posting after the final page. The subscriber GSI is eventually
 consistent. First-subscription backfill covers enrollment and remains separate.
-Queue dispatch, ranking, delivery, and deployment are later steps.
+With a match queue URL, fan-out sends the JDM-I02 reference after work admission.
+The sender records matchQueueSentAt only after SQS accepts the message. The
+standalone match_dispatch.py recovery pass pages through unsent pending new-match
+work, including work created before this handoff. An uncertain send can produce
+duplicate references to the same work. Consumer leasing, ranking, delivery,
+scheduled recovery, IAM, and live deployment are later steps.
 
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
@@ -124,6 +129,7 @@ Status: Blocked (DB-I04 regeneration amendment; JDM-011 Accepted 2026-11-23; pre
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
 
+JDM-T10 runbook: inspect the failed record and repair the cause before an operator redrives match references from the DLQ. Existing Work and request IDs must be preserved on redrive.
 A live ranking lease causes a duplicate reference to retry: on redelivery that reference may be the only one left after a worker crash. Repeated duplicates may reach the DLQ. Inspect the durable state and fence before redriving. A deliberate return to pending clears the queue stamp; recovery or a retry must claim it again.
 Depends on: JDM-T04/T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
 Acceptance criteria:

@@ -8,6 +8,7 @@ from botocore.exceptions import ClientError
 
 from froop_keys import (JOBICY_SOURCE_ID, check_item, pending_discovery_item, posting, settings,
                         subscribers_gsi1pk, subscription, work)
+from match_dispatch import send_pending_reference
 from jobicy_postings import _decode, _encode, load_posting_for_pending, matches_user_filters
 
 
@@ -60,12 +61,17 @@ def _admit(client, table, marker_guard, row, sub, member_key, clock):
             if (len(codes) == 5 and all(c in ("None", "ConditionalCheckFailed") for c in codes)
                     and codes[:2] == ["None", "None"]
                     and (codes[2] == "ConditionalCheckFailed" or codes[4] == "ConditionalCheckFailed")):
-                return
+                if codes[2:4] == ["None", "None"]:
+                    return work_id  # Already admitted; its queue send may still be outstanding.
+                return None
         raise
+    return work_id
 
 
-def fanout_pending_page(client, table, posting_key, *, page_size=50, clock=time.time, log=print):
+def fanout_pending_page(client, table, posting_key, *, page_size=50, clock=time.time, log=print, sqs=None, queue_url=None):
     """Return more, complete, posting_expired, or already_handled. Retry transient failures."""
+    if (sqs is None) != (queue_url is None):
+        raise ValueError("Supply both sqs and queue_url to enable dispatch")
     if not 1 <= page_size <= 100:
         raise ValueError("page_size must be between 1 and 100")
     pending_key = pending_discovery_item(JOBICY_SOURCE_ID, posting_key)
@@ -114,7 +120,9 @@ def fanout_pending_page(client, table, posting_key, *, page_size=50, clock=time.
         canonical = subscription(sub, JOBICY_SOURCE_ID)
         if member != _encode({k: canonical[k] for k in ("PK", "SK")}):
             raise ValueError("Unexpected key on the Jobicy subscriber index")
-        _admit(client, table, guard, row, sub, member, clock)
+        work_id = _admit(client, table, guard, row, sub, member, clock)
+        if work_id and sqs is not None:
+            send_pending_reference(client, table, sqs, queue_url, sub, work_id, clock=clock)
     if page.get("LastEvaluatedKey"):
         guard["ExpressionAttributeValues"][":next"] = {"M": page["LastEvaluatedKey"]}
         client.update_item(**guard, UpdateExpression="SET subscriberCursor = :next")
@@ -127,7 +135,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--table", required=True)
     parser.add_argument("--posting-key", required=True)
+    parser.add_argument("--queue-url", help="send references to the match queue after admission")
     args = parser.parse_args()
     db = boto3.client("dynamodb", region_name="us-east-1")
-    while fanout_pending_page(db, args.table, args.posting_key) == "more":
+    sqs = boto3.client("sqs", region_name="us-east-1") if args.queue_url else None
+    while fanout_pending_page(db, args.table, args.posting_key, sqs=sqs, queue_url=args.queue_url) == "more":
         pass

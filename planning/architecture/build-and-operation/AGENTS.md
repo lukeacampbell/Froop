@@ -23,7 +23,7 @@ Last reviewed: 2026-11-30
 | `AGENTS.md` | This guide | Current |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Requirements Intake, Open Questions | Draft. OPS-001 to OPS-012 and OPS-I01 to OPS-I05 are Accepted. OPS-013 (dev only) is Accepted (2026-12-06). |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. OPS-T01 to OPS-T10, all Planned. Every owner must agree to changes. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. OPS-T01 to OPS-T13. OPS-T01 to OPS-T04, OPS-T06, OPS-T07, and OPS-T11 are In Progress (several are merged and wait for an apply or a first real run); OPS-T05, OPS-T08 to OPS-T10, and OPS-T13 are Planned; OPS-T12 is Blocked (Proposed). The plan's `Status:` lines are authoritative. Every owner must agree to changes. |
 | Code (Phase 2) | `infra/bootstrap/`, `infra/modules/data/` and `infra/modules/ops/`, `infra/envs/`, `.github/workflows/`, the shared base image, and the logging helper in `libs/`. These folders are created by OPS-T01. | Not yet created |
 
 Where to look:

@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from froop_api import routes
-from froop_api.deps import get_bank, get_profile_store
+from froop_api.deps import get_bank, get_match_store, get_profile_store
 from handler import app
 
 from tests.helpers import OTHER_SUB, SUB, invoke
@@ -67,6 +67,30 @@ class FakeBank:
 
 FAKE_BANK = FakeBank()
 
+
+class FakeMatchStore:
+    """Stands in for the real store here. WEB-T08's own tests use the real one."""
+
+    def __init__(self):
+        self.subs = []
+
+    def list_matches(self, sub, limit, cursor):
+        self.subs.append(sub)
+        return {"items": []}
+
+    def get_match(self, sub, posting_key):
+        self.subs.append(sub)
+        return {"postingKey": posting_key, "posting": {"title": "", "company": "", "location": "",
+                                                       "applyUrl": "", "description": ""},
+                "earlierResumes": []}
+
+
+FAKE_MATCHES = FakeMatchStore()
+MATCH = {"postingKey": "jobicy.123", "posting": {"title": "", "company": "", "location": "", "applyUrl": "",
+                                                  "description": ""},
+         "createdAt": None, "appliedAt": None, "renderStatus": None, "renderReason": None,
+         "notifyStatus": None, "resume": None, "earlierResumes": []}
+
 # What each built route answers when the fakes are behind it.
 BUILT = {
     ("GET", "/me"): (200, ME),
@@ -74,17 +98,21 @@ BUILT = {
     ("POST", "/uploads"): None,  # a 501 for regenerate: true, checked in WEB-T06's tests
     ("GET", "/experience"): (200, {"status": "none"}),
     ("DELETE", "/experience"): (204, None),
+    ("GET", "/matches"): (200, {"items": []}),
+    ("GET", "/matches/jobicy.123"): (200, MATCH),
 }
 
 
 def setUpModule():
     app.dependency_overrides[get_profile_store] = lambda: FAKE_STORE
     app.dependency_overrides[get_bank] = lambda: FAKE_BANK
+    app.dependency_overrides[get_match_store] = lambda: FAKE_MATCHES
 
 
 def tearDownModule():
     app.dependency_overrides.pop(get_profile_store, None)
     app.dependency_overrides.pop(get_bank, None)
+    app.dependency_overrides.pop(get_match_store, None)
 
 
 # (method, path, valid JSON body or None) for every signed-in route.
@@ -110,7 +138,7 @@ ROUTES = [
 
 
 # Routes whose handlers are still placeholders. `/me` (WEB-T05), `/uploads`, and
-# `/experience` (WEB-T06) are built.
+# `/experience` (WEB-T06), and `/matches` (WEB-T08) are built.
 STUB_ROUTES = [route for route in ROUTES if (route[0], route[1]) not in BUILT]
 
 
@@ -212,11 +240,15 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
     def test_a_built_handler_receives_the_claims_sub(self):
         FAKE_STORE.subs.clear()
         FAKE_BANK.subs.clear()
+        FAKE_MATCHES.subs.clear()
         invoke("GET", "/me", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("PUT", "/me", sub=SUB, body=ROUTES[1][2])
         invoke("POST", "/uploads", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("GET", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("DELETE", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
+        invoke("GET", "/matches", sub=SUB, query=f"sub={OTHER_SUB}&userId={OTHER_SUB}")
+        invoke("GET", f"/matches/{OTHER_SUB}", sub=SUB)
+        self.assertEqual(FAKE_MATCHES.subs, [SUB, SUB])
         self.assertEqual(FAKE_STORE.subs, [SUB, SUB])
         self.assertEqual(FAKE_BANK.subs, [SUB, SUB, SUB])
 
@@ -227,16 +259,6 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
                     invoke(method, path, sub=SUB, body=body)
                 self.assertEqual(handler_body.call_count, 1)
                 self.assertEqual(handler_body.call_args.args[0], SUB)
-
-    def test_sub_in_query_is_ignored(self):
-        with patch.object(routes, "not_built", return_value={}) as handler_body:
-            invoke("GET", "/matches", sub=SUB, query=f"sub={OTHER_SUB}&userId={OTHER_SUB}")
-        self.assertEqual(handler_body.call_args.args[0], SUB)
-
-    def test_sub_in_path_is_ignored(self):
-        with patch.object(routes, "not_built", return_value={}) as handler_body:
-            invoke("GET", f"/matches/{OTHER_SUB}", sub=SUB)
-        self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_sub_in_body_is_rejected_not_used(self):
         with patch.object(routes, "not_built", return_value={}) as handler_body:
@@ -275,7 +297,7 @@ class Criterion4ErrorShape(unittest.TestCase):
             with self.subTest(status=status_code):
                 error = routes.ApiError(status_code, code, "Example.")
                 with patch.object(routes, "not_built", side_effect=error):
-                    status, payload = invoke("GET", "/matches/jobicy.1", sub=SUB)
+                    status, payload = invoke("POST", "/matches/jobicy.1/regenerate", sub=SUB)
                 self.assertEqual(status, status_code)
                 self.assertEqual(payload, {"error": {"code": code, "message": "Example."}})
 
@@ -283,7 +305,7 @@ class Criterion4ErrorShape(unittest.TestCase):
         secret = "database password hunter2 at /var/task/froop_api/routes.py"
         with patch.object(routes, "not_built", side_effect=RuntimeError(secret)):
             with self.assertLogs("froop.api", level="INFO") as logs:
-                status, payload = invoke("GET", "/matches", sub=SUB)
+                status, payload = invoke("POST", "/matches/jobicy.1/regenerate", sub=SUB)
         self.assertEqual(status, 500)
         self.assertEqual(payload, {"error": {"code": "internal_error", "message": "Something went wrong."}})
         text = json.dumps(payload) + "\n".join(logs.output)
@@ -337,12 +359,12 @@ class Criterion6Logs(unittest.TestCase):
 
     def test_each_request_logs_route_status_and_sub_as_json(self):
         with self.assertLogs("froop.api", level="INFO") as logs:
-            invoke("GET", "/matches/jobicy.123", sub=SUB)
+            invoke("POST", "/matches/jobicy.123/regenerate", sub=SUB)
         record = json.loads(logs.records[-1].getMessage())
-        self.assertEqual(record["route"], "/matches/{postingKey}")
+        self.assertEqual(record["route"], "/matches/{postingKey}/regenerate")
         self.assertEqual(record["status"], 501)
         self.assertEqual(record["sub"], SUB)
-        self.assertEqual(record["method"], "GET")
+        self.assertEqual(record["method"], "POST")
 
     def test_no_token_email_or_resume_text_in_logs(self):
         calls = [("GET", "/health", None)] + ROUTES + [("GET", "/no-such-endpoint", None)]
@@ -396,10 +418,10 @@ class Criterion7DevClaims(unittest.TestCase):
     def test_dev_header_works_when_the_setting_is_on(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
-            with patch.object(routes, "not_built", return_value={}) as handler_body:
-                status, _ = invoke("GET", "/matches", headers=self.HEADERS)
+            FAKE_MATCHES.subs.clear()
+            status, _ = invoke("GET", "/matches", headers=self.HEADERS)
         self.assertEqual(status, 200)
-        self.assertEqual(handler_body.call_args.args[0], SUB)
+        self.assertEqual(FAKE_MATCHES.subs, [SUB])
 
     def test_setting_on_without_the_header_is_still_401(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
@@ -424,9 +446,9 @@ class Criterion7DevClaims(unittest.TestCase):
     def test_authorizer_claims_win_over_the_dev_header(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
-            with patch.object(routes, "not_built", return_value={}) as handler_body:
-                invoke("GET", "/matches", sub=SUB, headers={"x-froop-dev-sub": OTHER_SUB})
-        self.assertEqual(handler_body.call_args.args[0], SUB)
+            FAKE_MATCHES.subs.clear()
+            invoke("GET", "/matches", sub=SUB, headers={"x-froop-dev-sub": OTHER_SUB})
+        self.assertEqual(FAKE_MATCHES.subs, [SUB])
 
 
 if __name__ == "__main__":

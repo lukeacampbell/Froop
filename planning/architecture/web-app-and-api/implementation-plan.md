@@ -3,7 +3,7 @@
 Owner: Graham Cohick.
 Date: 2026-11-18, revised 2026-11-23. Phase: Architecture Planning. State: Draft.
 
-This plan builds the design in `architecture.md`: decisions WEB-001 to WEB-014 (Accepted) and interfaces WEB-I01 (Accepted) and WEB-I02 (Proposed, waiting for Luke Campbell). No application or test code exists yet. Phase 2 begins only after a human confirms it under `planning/AGENTS.md`.
+This plan builds the design in `architecture.md`: decisions WEB-001 to WEB-014 (Accepted) and interfaces WEB-I01 (Accepted) and WEB-I02 (Accepted). No application or test code exists yet. Phase 2 begins only after a human confirms it under `planning/AGENTS.md`.
 
 **What the statuses mean here.** `Planned` means everything the task depends on is Accepted. `Blocked` means a named decision, interface, or question still needs agreement before the task can be built. It doesn't mean the task was tried and failed.
 

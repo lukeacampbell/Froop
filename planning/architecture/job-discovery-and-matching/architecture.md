@@ -316,7 +316,7 @@ Accepted by: —
 #### JDM-I03: Render request
 Status: Accepted
 Consumers: delivery
-Contract: `schemaVersion:1`, `sub`, `postingKey`, `docId`, `requestId`, `generation`, `reason` (`new_match` or `regenerate`), `rankedExperiences:[{roleId,score,rankedBullets:[{bulletId,score}]}]`, `rankedProjects:[{projectId,score,rankedBullets:[{bulletId,score}]}]`, `skills:[{category,score,rankedSkills:[skillId]}]`. Scores use JDM-005. Education and allowed unranked sections come from EB-I03. No rewritten text. Serialize at most 200 KiB (an application limit); oversized output fails visibly. Same work retry sends byte-equivalent stored payload. Delivery uses generation and request ID for conditional ownership and deduplication, preserves old PDFs, and suppresses regeneration email. Producer and delivery consumer agree this payload; shared DB schema approval remains separate.
+Contract: `schemaVersion:1`, `sub`, `postingKey`, `docId`, `requestId`, `generation`, `reason` (`new_match` or `regenerate`), `rankedExperiences:[{roleId,score,rankedBullets:[{bulletId,score}]}]`, `rankedProjects:[{projectId,score,rankedBullets:[{bulletId,score}]}]`, `skills:[{category,score,rankedSkills:[skillId]}]`. Optional `rankedSectionBullets: [{bulletId, score}]` carries existing bullets directly under a ranked section (DEL-Q17). An omitted or empty list contributes no candidates. Validate IDs against the same docId, require a section parent, and apply the same score, uniqueness and tie-breaking rules as entry bullets. Delivery considers them under their original section heading. Scores use JDM-005. Education and allowed unranked sections come from EB-I03. No rewritten text. Serialize at most 200 KiB (an application limit); oversized output fails visibly. Same work retry sends byte-equivalent stored payload. Delivery uses generation and request ID for conditional ownership and deduplication, preserves old PDFs, and suppresses regeneration email. Producer and delivery consumer agree this payload; shared DB schema approval remains separate.
 Accepted by: Ryan Fusco (2026-11-18, consumer: delivery, recorded as DEL-017). Accepted by: Luke Campbell (2026-11-18, provider).
 
 #### JDM-I04: Shared Bedrock budget reservation
@@ -475,6 +475,10 @@ remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
 - *Graham accepts the conditional interim rollout in person as reported by Luke Campbell (2026-12-03). Luke owns conditions 1 to 3. Account-owner approval is required for deployment.*
 - *Accepted by: Graham Cohick (2026-12-06), on Ryan Fusco's conditions 1 to 3 and follow-ups 4 to 7.*
 
+**JDM-Q10 decision (2026-12-06, Luke Campbell).** Use the single dev state key `froop/dev/terraform.tfstate`, the event-source concurrency limit of two, and the protected manual discovery workflow as an interim exception. When OPS-T06 takes over, remove the separate deploy job so only one workflow applies that state. Keep the schedule disabled until the account owner approves rollout. This settles the design; deployed permissions and environment protection still need operational verification.
+
+**OPS-Q14 decision (2026-12-06, Luke Campbell, ingestion owner).** Accept the optional render queue input in #59 until JDM-T10 publishes `render_queue_arn`, `render_dead_letter_queue_name` and `render_queue_visibility_timeout_seconds`. Use one renderer timeout setting at the dev root for both modules. Size visibility to at least six times that timeout. This avoids a circular dependency between the modules and keeps the queue in sync when the timeout changes.
+
 Luke's response to Q09/Q10 (2026-12-02): see JDM-015, DB-I04 amendment B
 revision 2, and the OPS review addendum. These select one contract while explicitly
 preserving the remaining Graham/Ryan confirmations. Code changes come afterward.
@@ -590,4 +594,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |
 | Repository `AGENTS.md` | `AGENTS.md` at the repository root | Luke Campbell: check the Code Map rows for this area's folders, and add a Phase 2 block to this area's `AGENTS.md` like the ones in the other areas (added 2026-11-23). |
 | EB-I03 return shapes | `experience-bank/architecture.md` | Luke Campbell: as a consumer (the Matcher), confirm the return shapes and the `ExperienceBank` class that EB-T01 documents under EB-I03 (Proposed 2026-12-02) (added 2026-12-05). |
-| DEL-Q17 | `delivery/architecture.md` | Luke Campbell: as JDM-I03's provider, accept or change Ryan Fusco's proposed optional `rankedSectionBullets` for bullets with no role or project (added 2026-12-05). |
+| DEL-Q17 | `delivery/architecture.md` | Luke Campbell accepted Ryan's optional field on 2026-12-06: students' original section bullets can participate in tailoring even when their template has no role headings. See DEL-Q17. |

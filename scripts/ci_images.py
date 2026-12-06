@@ -39,7 +39,7 @@ def classify(changed_files, names):
     images = [n for n in names if shared or any(f.startswith(f"services/{n}/") for f in files)]
     return {
         "images": images,
-        "web": any(f.startswith("web/") or f.startswith("services/api/") for f in files),
+        "web": any(f.startswith(("web/", "services/api/")) or f == ".github/workflows/ci.yml" for f in files),
         "tex": any(f.startswith(TEX_INPUTS) for f in files),
     }
 

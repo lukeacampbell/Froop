@@ -82,6 +82,7 @@ def test_2_planning_and_terraform_changes_rebuild_nothing():
 
 def test_2_the_dashboard_rebuilds_when_it_or_the_api_changes():
     assert ci_images.classify(["web/src/App.tsx"], NAMES)["web"]
+    assert ci_images.classify([".github/workflows/ci.yml"], NAMES)["web"]
     assert ci_images.classify(["services/api/froop_api/me.py"], NAMES)["web"]  # the generated types (WEB-014)
     assert not ci_images.classify(["services/scraper/handler.py"], NAMES)["web"]
 

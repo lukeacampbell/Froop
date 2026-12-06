@@ -3,7 +3,7 @@
 Owners: Ryan Fusco (coordinator), Graham Cohick, Luke Campbell. This is a shared area, so every owner must agree to changes to this plan.
 Date: 2026-11-19, revised 2026-11-23. Phase: Architecture Planning. State: Draft.
 
-This plan builds the design in `architecture.md`: decisions OPS-001 to OPS-012 and interfaces OPS-I01 to OPS-I05. OPS-001 to OPS-012 and OPS-I05 are Accepted as of 2026-11-21, and OPS-I01 to I04 as of 2026-11-23. OPS-013 (dev only) is Proposed. No infrastructure exists yet. Phase 2 begins only after a human confirms it under `planning/AGENTS.md`.
+This plan builds the design in `architecture.md`: decisions OPS-001 to OPS-012 and interfaces OPS-I01 to OPS-I05. OPS-001 to OPS-012 and OPS-I05 are Accepted as of 2026-11-21, and OPS-I01 to I04 as of 2026-11-23. OPS-013 (dev only) is Accepted as of 2026-12-06. Phase 2 begins only after a human confirms it under `planning/AGENTS.md`.
 
 **What the statuses mean here.** `Planned` means everything the task depends on is Accepted. `Blocked` means a named decision or interface still needs agreement before the task can be built. It doesn't mean the task was tried and failed.
 
@@ -17,7 +17,6 @@ This plan builds the design in `architecture.md`: decisions OPS-001 to OPS-012 a
 
 | Waiting on | Tasks it blocks |
 |---|---|
-| Luke Campbell accepting OPS-013 (dev only) | Only the prod parts of T02, T03, and T06. Each would be dropped. |
 | Luke Campbell accepting OPS-014 (signing key made by hand) | The signing-key step in T10 |
 
 ## Foundations
@@ -31,7 +30,7 @@ Acceptance criteria:
 4. Every folder in the Code Map of the repository's `AGENTS.md` gets a short `AGENTS.md` naming its area and owner, its tasks, the interfaces it provides and consumes, and a pointer to that area's `planning/architecture/<area>/AGENTS.md`. *(Added 2026-11-23 by Ryan Fusco and Graham Cohick; waiting for Luke Campbell.)*
 Status: In Progress (2026-12-02, branch `OPS-T01-repo-setup`). All four criteria are built. It's Done when CI runs its tests (OPS-T06).
 
-### OPS-T02: Bootstrap each AWS account
+### OPS-T02: Bootstrap the AWS account
 Depends on: OPS-T01, OPS-001, OPS-004, OPS-005, OPS-006
 Acceptance criteria:
 1. A bootstrap configuration, run once by hand, creates the Terraform state bucket (versioned and encrypted, with native lockfile locking), the GitHub OIDC provider (*the account already has one for `token.actions.githubusercontent.com` from an earlier course; an account can hold only one per URL, so bootstrap reads it with a data source or imports it rather than creating it*), a deploy role, a read-only plan role, and seven ECR repositories (`api`, `scraper`, `renderer`, `parser`, `matcher`, `notifier`, `dispatcher`).
@@ -52,7 +51,7 @@ Acceptance criteria:
    - `ops`: the dashboard, alarms, SNS, and the budget
 
    This task creates each module's skeleton (inputs, outputs, and conventions). Each area fills its own module in its own tasks: EB-T07 and DEL-T07 (`resumes`), WEB-T02 to WEB-T04 (`app`), JDM-T10 (`ingestion`).
-2. `envs/dev` and `envs/prod` use the same modules with different `tfvars`.
+2. Only `envs/dev` exists (OPS-013). The modules stay environment-agnostic, so a prod environment could be added later with its own `tfvars`.
 3. Every setting is a variable in the environment's `tfvars`, with no code change needed:
    - the cost caps (`cost_cap_user_per_hour`, `cost_cap_platform_per_hour`, `cost_cap_platform_per_day`)
    - the budget (`monthly_budget_usd`, `budget_alert_percents`)
@@ -62,7 +61,7 @@ Acceptance criteria:
    - the parser's leftover limits: `PARSER_MAX_LEFTOVER_SECTIONS`, `PARSER_MAX_SECTION_CHARS`, `PARSER_MAX_OUTPUT_TOKENS`, `PARSER_BEDROCK_TIMEOUT_SECONDS` (EB-024)
    - the parser Lambda's timeout, memory, and asynchronous retry attempts (EB-025)
 4. Each module exposes the names its services need (the table, buckets, queues, and secret ARN) as outputs, passed to Lambdas as environment variables (OPS-I01).
-Status: In Progress (2026-12-03, branch `OPS-T03-modules-and-envs`, stacked on `OPS-T07-iam-and-secret`). Criterion 1: the `data` module (OPS-T04) and an `ops` skeleton (the alarm topic and the budget inputs; OPS-T08 and OPS-T09 fill it) join `app`, `ingestion`, and `resumes`. Criterion 2: only `envs/dev`, per OPS-013 (Proposed; accepted by Ryan Fusco and Graham Cohick, waiting for Luke Campbell); the modules stay environment-agnostic. `envs/dev` composes `data` and `ops` always, `app` once the API image and the committed signing public key exist, and `ingestion` once the scraper image exists, all in one state (`froop/dev/terraform.tfstate`). Criterion 3: every listed setting is a variable in `variables.tf` with the agreed default (`terraform.tfvars.example` shows them). Criterion 4: `outputs.tf` exposes the table, buckets, secret ARN, alarm topic, API and dashboard addresses, and discovery queue. Tests: `infra/envs/dev/tests/` (6 runs, mocked provider). `discovery.yml` and `infra/README.md` follow the new image variable (`scraper_image_uri`) and state key; nothing had been deployed under the old key. Not done yet: `resumes` is composed once DEL-T07 and EB-T07 merge, and the existing modules keep their 14-day log retention in code rather than reading `log_retention_days`. It's Done when dev deploys from it.
+Status: In Progress (2026-12-03, branch `OPS-T03-modules-and-envs`, stacked on `OPS-T07-iam-and-secret`). Criterion 1: the `data` module (OPS-T04) and an `ops` skeleton (the alarm topic and the budget inputs; OPS-T08 and OPS-T09 fill it) join `app`, `ingestion`, and `resumes`. Criterion 2: only `envs/dev`, per OPS-013 (Accepted); the modules stay environment-agnostic. `envs/dev` composes `data` and `ops` always, `app` once the API image and the committed signing public key exist, and `ingestion` once the scraper image exists, all in one state (`froop/dev/terraform.tfstate`). Criterion 3: every listed setting is a variable in `variables.tf` with the agreed default (`terraform.tfvars.example` shows them). Criterion 4: `outputs.tf` exposes the table, buckets, secret ARN, alarm topic, API and dashboard addresses, and discovery queue. Tests: `infra/envs/dev/tests/` (6 runs, mocked provider). `discovery.yml` and `infra/README.md` follow the new image variable (`scraper_image_uri`) and state key; nothing had been deployed under the old key. Not done yet: `resumes` is composed once DEL-T07 and EB-T07 merge, and the existing modules keep their 14-day log retention in code rather than reading `log_retention_days`. It's Done when dev deploys from it.
 
 ### OPS-T04: Data resources
 Depends on: OPS-T03, DB-T01, OPS-I02, EB-018, DEL-007
@@ -94,8 +93,6 @@ Acceptance criteria:
    - build and push the changed images
    - `terraform apply` for dev
    - build the dashboard with dev's settings, upload it, and invalidate CloudFront
-
-   Prod runs the same steps only when started by hand.
 3. Both workflows authenticate through OIDC only. No AWS keys are stored in GitHub.
 4. Pull requests to `main` require `ci.yml` to pass.
 5. Unit tests need no AWS account and no Docker service: AWS calls are faked with `moto` (DB-T03).

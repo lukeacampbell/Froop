@@ -35,13 +35,14 @@ JDM-T02 persistence or JDM-T04 scheduled AWS discovery. Ten batch unit tests cov
 resume, interruption, corruption, selection and locking (25 tests total).
 
 ### JDM-T02: Persist, dispatch and recover Jobicy subscriber work
-Depends on: JDM-004 (Jobicy revision), JDM-I02, DB-I04 including Jobicy amendment B.
+Depends on: JDM-004 (Jobicy revision), JDM-I02, DB-I04 including Jobicy amendments B and C and regeneration amendment A.
 Acceptance criteria:
 1. Use canonical jobicy.{jobPostId} keys. Only advertised, unexpired Jobicy postings are eligible. Feed absence does not deactivate a posting.
 2. Before acknowledging PendingDiscovery, page through subscribers and transactionally persist one new-match Work per eligible user/posting. Check membership and filters at write time. An expired posting emits the OPS-I04 structured posting_expired terminal event before guarded acknowledgement; CloudWatch counts are operational and may repeat on retry.
 3. Dispatch only committed work. Recover uncertain sends with the same reference. Conditional leases and fencing prevent stale writers. Operator redrive preserves identity.
 4. Recover due deferred_budget work after its reset, waiting_bank when a bank is current, and abandoned ranking after lease expiry. Bound pages and attempts, and retain replayable state after interruption. Recovery must work with the deployed Jobicy schedule under JDM-014.
 5. JDM-T07 owns atomic match creation and immutable snapshots, including the 128 KiB snapshot and 300 KiB item bounds. JDM-T02 replay must preserve progress for existing work.
+Scope of #46 to #48: fan-out, unsent pending dispatch and fenced claims. Criterion 4 remains open after those slices. The deployed worker reads its page budget from environment configuration, uses the Lambda region and clears matchQueueSentAt on return to pending.
 Status: Planned (JDM-004, JDM-I02 and DB-I04 amendment C accepted). Deployment of scheduled recovery depends on the OPS-I05 scheduling amendment.
 
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
@@ -85,13 +86,13 @@ Acceptance criteria:
 Status: Blocked pending predecessor JDM-T02. JDM-005 and the EB-I03 current-document condition are accepted.
 
 ### JDM-T07: Apply settings and create matches
-Reject immutable snapshots above 128 KiB UTF-8 and serialized items above 300 KiB before the transaction. For subscription_backfill set the match deliveryMode to daily regardless of current Settings.
 Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
 Acceptance criteria:
 1. Per JDM-009, normalized literal substrings apply: intern matches Internship and Internal; missing Settings skips the user. Empty filters include all subscribed jobs; OR within include dimensions, AND across dimensions, exclusions win, and missing location never implies remote eligibility.
 2. Rechecks authoritative ownership/subscription before new-match creation; filtered jobs incur no ranking calls.
 3. Transaction creates the match, immutable snapshot, DB-I03 digest keys for the next strictly future hourly boundary or daily 13:00 UTC (including exact-boundary cases), and render-pending work consistently.
 4. Duplicate poll/queue execution creates no second match and does not reset delivery state or resend completed work.
+5. Reject immutable snapshots above 128 KiB UTF-8 and serialized items above 300 KiB before the transaction. For subscription_backfill set the match deliveryMode to daily regardless of current Settings.
 Status: Blocked (predecessor JDM-T06 and JDM-004/005; settings and delivery contracts agreed)
 
 ### JDM-T08: Deliver stored render payloads safely
@@ -114,6 +115,8 @@ Acceptance criteria:
 Status: Blocked (DB-I04 regeneration amendment; JDM-011 Accepted 2026-11-23; predecessor tasks pending; WEB-T10 linked)
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
+
+A live ranking lease causes a duplicate reference to retry: on redelivery that reference may be the only one left after a worker crash. Repeated duplicates may reach the DLQ. Inspect the durable state and fence before redriving. A deliberate return to pending clears the queue stamp; recovery or a retry must claim it again.
 Depends on: JDM-T04/T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
 Acceptance criteria:
 1. Wire Jobicy scraping, Matcher and the scheduled recovery/enrollment worker under OPS-I05. Configure its bounded page budget, durable cursor and least-privilege role. Scraper has no Bedrock permission or browser dependency.

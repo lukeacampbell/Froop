@@ -195,7 +195,7 @@ Contract:
 Accepted by: Ryan Fusco (2026-11-19; the complexity risk in JDM-Q04 still stands), Graham Cohick (2026-11-19; the pending regeneration amendment below comes back to him separately). Luke Campbell (2026-11-21). DB-I01/I03 are Accepted; DB-I02 remains Proposed pending DB-Q10.
 
 #### DB-I04 amendment A: Regeneration commands
-Status: Proposed. Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.
+Status: Accepted (2026-12-06). Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.
 Written by: web-app-and-api (creates commands), job-discovery-and-matching (every later state change)
 Consumers: job-discovery-and-matching, web-app-and-api, delivery (reads `generation`)
 Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
@@ -222,7 +222,7 @@ Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
 - **Delivery:** unchanged. The Renderer already drops a render whose `generation` is lower than the match's (DEL-017), so an older render that finishes late loses.
 - **Retention:** commands, child work, and request-key items have no TTL while the match exists, like other final work (DB-I04).
 - **New access patterns:** DB-AP21 (admit a regeneration request in one transaction) and DB-AP22 (save and resume the fan-out cursor). Finding pending commands reuses DB-AP16, and choosing matches reuses DB-AP13.
-Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
+Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell (2026-12-06, Matcher consumer and database co-owner). Retaining the durable command and generation lets replay preserve the intended match and delivery state.
 
 #### DB-I04 amendment C: Jobicy Matcher work and enrollment receipts
 

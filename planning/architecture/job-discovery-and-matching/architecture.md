@@ -307,11 +307,11 @@ Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, co
   - *have the handler check that the lease outlasts the function's actual timeout*
 - *Drop JDM-T13 criterion 4's migration of revision 1 data: nothing was deployed, so there's nothing to migrate.*
 
-#### JDM-I02: Match-work queue
+#### JDM-I02: Match-work and discovery queues
 Status: Accepted. Accepted by: Luke Campbell (2026-12-05), Ryan Fusco (2026-12-05, build-and-operation and database co-owner) and Graham Cohick (2026-12-05, build-and-operation and database co-owner; JDM-I02 producer), per the conditional acceptance recorded in Ryan’s review of PR #52.
 Producers: Matcher for new and backlog matches; API for JDM-I05 regeneration commands. Consumer: Matcher. Build-and-operation owns queue wiring.
 Route by the authoritative Work type after validating the reference. Until JDM-T08/T09 handle regeneration, acknowledge a valid regeneration reference only after confirming its durable command under that user. Leave the command pending for DB-AP16 recovery. Unknown types and malformed references remain individual failures.
-Contract: Each UTF-8 JSON message contains exactly `{"schemaVersion":1,"sub":"<student>","workId":"<work>"}`. The durable Work row supplies the posting, reason and generation. Duplicate references are safe. Reject malformed messages and unknown versions as individual SQS batch failures; bounded redelivery ends in the DLQ. Operators redrive after fixing the cause. JDM-014 schedules Jobicy directly.
+Match queue contract: Each UTF-8 JSON message contains exactly `{"schemaVersion":1,"sub":"<student>","workId":"<work>"}`. The durable Work row supplies the posting, reason and generation. Duplicate references are safe. Reject malformed messages and unknown versions as individual SQS batch failures; bounded redelivery ends in the DLQ. Operators redrive after fixing the cause. Discovery has a separate SQS queue (JDM-014). EventBridge Scheduler sends the fixed UTF-8 JSON body `{"schemaVersion":1,"sourceId":"jobicy.engineering"}`; the scraper Lambda consumes it, checkpoints progress, and sends the same body to that queue for a continuation. No match work reference or requestId is required on discovery messages.
 
 #### JDM-I03: Render request
 Status: Accepted

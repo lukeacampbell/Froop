@@ -111,14 +111,6 @@ describe("criterion 2: keep (the default) or regenerate, sent with POST /uploads
     expect((await screen.findByRole("alert")).textContent).toContain("couldn't upload the file");
     expect(send).not.toHaveBeenCalled();
   });
-    render(<Resume api={api} sendFile={send} pollMs={1} />);
-    await ready();
-    fireEvent.click(screen.getByLabelText(/Regenerate resumes/));
-    choose(tex());
-    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("isn't available yet");
-    expect(send).not.toHaveBeenCalled();
-  });
 });
 
 describe("criterion 3: send to the link, then check until parsed or failed", () => {

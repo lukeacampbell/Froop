@@ -230,12 +230,8 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
       await checkStatus();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return;
-      if (error instanceof ApiError && error.status === 501) {
-        // Until WEB-T10, the API refuses regenerate: true (WEB-013).
-        setProblem("Regenerating resumes for existing matches isn't available yet. Choose \"Keep my existing resumes\".");
-      } else {
-        setProblem("Froop couldn't upload the file. Try again.");
-      }
+      // Nothing was sent to S3: POST /uploads failed, so there's no link (WEB-013) and it's safe to try again.
+      setProblem("Froop couldn't upload the file. Try again.");
     } finally {
       if (alive.current) setUploading(false);
     }

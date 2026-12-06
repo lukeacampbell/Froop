@@ -96,13 +96,21 @@ describe("criterion 2: keep (the default) or regenerate, sent with POST /uploads
     await waitFor(() => expect(request).toHaveBeenCalledWith("post", "/uploads", { regenerate: true }));
   });
 
-  it("explains, until WEB-T10, that regenerating isn't available yet (the API's 501)", async () => {
+  it("says to try again when POST /uploads fails, and sends no file", async () => {
     const send = vi.fn(ok);
     const { api } = fakeApi([{ status: "none" }], {
       upload: async () => {
-        throw new ApiError(501, "not_implemented", "Not implemented.");
+        throw new ApiError(500, "internal_error", "Something went wrong.");
       },
     });
+    render(<Resume api={api} sendFile={send} pollMs={1} />);
+    await ready();
+    fireEvent.click(screen.getByLabelText(/Regenerate resumes/));
+    choose(tex());
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("couldn't upload the file");
+    expect(send).not.toHaveBeenCalled();
+  });
     render(<Resume api={api} sendFile={send} pollMs={1} />);
     await ready();
     fireEvent.click(screen.getByLabelText(/Regenerate resumes/));

@@ -202,9 +202,12 @@ class RegenerationStore:
             self.client.update_item(
                 TableName=self.table, Key=_encode(work(sub, work_id)),
                 UpdateExpression="SET matchQueueSentAt = :now",
-                ConditionExpression="#s = :pending AND attribute_not_exists(matchQueueSentAt)",
+                # The API only publishes the initial admission. Its SQS acknowledgement
+                # can arrive after a worker claimed and requeued the same command.
+                ConditionExpression=("#s = :pending AND leaseGeneration = :initial "
+                                     "AND attribute_not_exists(matchQueueSentAt)"),
                 ExpressionAttributeNames={"#s": "state"},
-                ExpressionAttributeValues=_encode({":now": int(self.clock()), ":pending": "pending"}))
+                ExpressionAttributeValues=_encode({":now": int(self.clock()), ":pending": "pending", ":initial": 0}))
         except ClientError as error:
             if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
                 return  # already claimed, or already stamped

@@ -226,12 +226,12 @@ Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell 
 
 **Proposed extension (2026-12-06): the send marker on regeneration work.** Proposed by Luke Campbell in the OPS-I05 recovery amendment (PR #72), and written here by Graham Cohick, whose API creates the commands.
 - `matchQueueSentAt`, which amendment C defines for `new_match` work, also applies to `upload_regenerate` and `per_match_regenerate` work. It is the epoch second at which SQS accepted the command's JDM-I02 reference.
-- Whoever sends the reference (the API after it writes the command, or the Matcher's recovery sender) sets it with one conditional update: only while `state` is `pending` and the marker is absent. A command the Matcher has already claimed is left alone.
+- Whoever sends the reference (the API after it writes the command, or the Matcher's recovery sender) sets it with one conditional update: only while `state` is `pending`, the marker is absent and `leaseGeneration` matches the send attempt (zero for the initial API send). A command the Matcher has already claimed is left alone.
 - A pending command without the marker, including one written before this extension, is eligible for the recovery scan (DB-AP16). JDM-T09 owns that recovery.
 - Setting it is best effort. If the update is lost after a successful send, recovery sends the same deterministic work ID once more, and the consumer's conditional claim makes the repeat harmless.
 - As for `new_match` work, clear it when returning a command to `pending` for redispatch.
 
-Status: Proposed. Accepted by: Graham Cohick (2026-12-06, API owner and database co-owner). Not yet recorded: Ryan Fusco, Luke Campbell.
+Status: Proposed. Accepted by: Graham Cohick (2026-12-06, API owner and database co-owner). Accepted by: Luke Campbell (2026-12-06, Matcher consumer). Pending: Ryan Fusco.
 
 #### DB-I04 amendment C: Jobicy Matcher work and enrollment receipts
 
@@ -446,6 +446,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| DB-I04 amendment A, send-marker extension | this file | Ryan Fusco and Luke Campbell: accept or change `matchQueueSentAt` on regeneration work (proposed 2026-12-06; Graham Cohick has accepted; the API side is built on branch `WEB-T10-send-marker`). |
+| DB-I04 amendment A, send-marker extension | this file | Ryan Fusco: accept or change `matchQueueSentAt` on regeneration work (proposed 2026-12-06; Graham Cohick has accepted; the API side is built on branch `WEB-T10-send-marker`). |
 | DB-Q11 | this file | Resolved 2026-12-06: the match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
 | JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

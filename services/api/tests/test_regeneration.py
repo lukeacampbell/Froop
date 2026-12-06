@@ -390,6 +390,20 @@ class SentMarker(RegenTestCase):
         self.assertEqual(command["state"], "ranking")
         self.assertNotIn("matchQueueSentAt", command)
 
+    def test_late_ack_does_not_stamp_a_requeued_command(self):
+        self.seed_match()
+        key = work(SUB, match_regeneration_work_id(KEY, POSTING))
+        table = boto3.resource("dynamodb").Table(self.table_name)
+
+        def claim_and_requeue(**kwargs):
+            # Persist the state left by a claim followed by a return to pending.
+            table.update_item(Key=key, UpdateExpression="ADD leaseGeneration :one",
+                              ExpressionAttributeValues={":one": 1})
+
+        with patch.object(self.queue, "send_message", side_effect=claim_and_requeue):
+            self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        self.assertNotIn("matchQueueSentAt", self.per_match_command())
+
     def test_a_replay_sends_and_stamps_nothing_more(self):
         self.seed_match()
         self.regenerate()

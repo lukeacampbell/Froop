@@ -10,3 +10,11 @@ requires-python = ">=3.12,<3.13"
 pythonpath = ["libs"]
 python_files = ["test_*.py"]
 addopts = "-q"
+
+[tool.ruff]
+extend-exclude = ["web", "infra/envs/dev/tests"]
+
+[tool.ruff.lint]
+# OPS-T06 criterion 1: the lint step fails on errors that break code (syntax errors, undefined
+# names, invalid comparisons and format strings, redefined tests), not on style or unused imports.
+select = ["E9", "F63", "F7", "F82", "F811"]

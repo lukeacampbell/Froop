@@ -581,7 +581,7 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
 
-**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes. Accepted by: Graham Cohick (2026-12-06, as consumer; checked against `libs/experience_bank/contracts/get_bank.example.json` and how `services/api` calls `create_upload`, `upload_status`, `get_bank`, and `delete_bank`). Waiting for: Luke Campbell.**
+**Return shapes and storage (EB-T01, 2026-12-02). Consumer interface confirmed. Accepted by: Graham Cohick (2026-12-06, as consumer; checked against `libs/experience_bank/contracts/get_bank.example.json` and how `services/api` calls `create_upload`, `upload_status`, `get_bank`, and `delete_bank`); Luke Campbell (2026-12-06, Matcher consumer; get_bank supplies the current docId and grouped section, entry, bullet and skill IDs used by ranking, including docId=None when no bank exists).**
 - **The package is a class:** `ExperienceBank(table, s3, uploads_bucket)`, or `ExperienceBank.from_env()` in a Lambda, which reads `TABLE_NAME`, `UPLOADS_BUCKET`, and the optional `UPLOAD_PENDING_TIMEOUT_SECONDS` (default 600, EB-021). Its methods are the functions above.
 - **`get_bank`** returns `{docId, status, header, sections: {category: [section]}, unclassified: [...]}`. The exact shape is in `libs/experience_bank/contracts/get_bank.example.json`, and a test keeps that file equal to the real output.
 - **`get_items`** returns `{items: {id: item}, missing: [ids]}`.
@@ -646,3 +646,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | _None yet._ | | |
+
+
+**Proposed EB-I03 extension for the JDM-T02 resumer.** Waiting for Ryan Fusco as provider. Expose the existing current_doc_id(sub) method to Matcher: strongly read the current pointer and return its docId or None. This readiness check avoids loading the full résumé for every waiting work item; the ranking write still checks the current document transactionally.

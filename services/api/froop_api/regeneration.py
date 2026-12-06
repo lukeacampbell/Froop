@@ -98,7 +98,14 @@ class RegenerationStore:
             current = self._get(match(sub, posting_key))
             if current is None:
                 raise ApiError(404, "not_found", "No such match.")
-            self._refuse_if_busy(current)
+            busy = self._busy(current)
+            if busy:
+                # The match may be busy with this very key: another request with it can
+                # commit between the replay read above and the match read. Read the key
+                # again, fresh, before refusing (JDM-I05: same key, same match, same 202).
+                if self._replay(sub, posting_key, request_id):
+                    return request_id
+                raise busy
             if self._admit(sub, posting_key, request_id, current):
                 return request_id
             # Something changed between the read and the write: look again.
@@ -114,15 +121,18 @@ class RegenerationStore:
         return request_id
 
     @staticmethod
-    def _refuse_if_busy(current):
+    def _busy(current):
+        """The 409 to give if the match can't take a regeneration now, else None."""
         if current.get("activeRegenerationRequestId"):
-            raise ApiError(409, "regeneration_in_progress", "A regeneration is already running for this match.")
+            return ApiError(409, "regeneration_in_progress", "A regeneration is already running for this match.")
         if current.get("renderStatus") == "pending":
-            raise ApiError(409, "render_in_progress", "This match's resume is still being made. Try again shortly.")
+            return ApiError(409, "render_in_progress", "This match's resume is still being made. Try again shortly.")
+        return None
 
     def _admit(self, sub, posting_key, request_id, current):
         old = current.get("generation")
-        generation = int(old) + 1 if old is not None else 1
+        # The Matcher creates every match at generation 1, so one without it counts as 1.
+        generation = (int(old) if old is not None else 1) + 1
         work_id = match_regeneration_work_id(request_id, posting_key)
         now = int(self.clock())
         request_item = dict(regeneration_request(sub, request_id), itemType="RegenerationRequest",

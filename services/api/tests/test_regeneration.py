@@ -173,6 +173,14 @@ class Criterion4AdmitsInOneWrite(RegenTestCase):
         items = spy.call_args.kwargs["TransactItems"]
         self.assertEqual([next(iter(i)) for i in items], ["Put", "Put", "Update"])
 
+    def test_a_match_without_a_generation_counts_as_generation_1(self):
+        item = {**match(SUB, POSTING), "itemType": "Match", "postingKey": POSTING, "renderStatus": "rendered"}
+        boto3.resource("dynamodb").Table(self.table_name).put_item(Item=item)
+        self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        claimed = self.get(match(SUB, POSTING))
+        self.assertEqual((claimed["generation"], claimed["activeRegenerationGeneration"]), (2, 2))
+        self.assertEqual(self.get(work(SUB, match_regeneration_work_id(KEY, POSTING)))["generation"], 2)
+
     def test_an_upper_case_key_is_the_same_request(self):
         self.seed_match()
         self.assertEqual(self.regenerate(key=KEY.upper()), (202, {"requestId": KEY}))
@@ -216,6 +224,67 @@ class Criterion5SameKeySameMatchReplays(RegenTestCase):
         self.assertEqual(self.regenerate(), first)
         self.assertEqual(self.items(), before)
         self.assertEqual(len(self.queue.sent), 1)
+
+
+    def other_request_with_the_same_key(self):
+        """A second store on the same table: the first request's twin, sending the same key."""
+        return RegenerationStore(self.client, self.table_name, sqs=self.queue, queue_url="https://sqs.test/match",
+                                 clock=self.store.clock)
+
+    def test_a_twin_that_commits_between_the_key_read_and_the_match_read_still_gets_202(self):
+        # B reads no request item; A commits; B then reads a match busy with A's (same) key.
+        self.seed_match()
+        twin = self.other_request_with_the_same_key()
+        real_get = self.store._get
+        match_key = match(SUB, POSTING)
+
+        def get(key):
+            if key == match_key and not twin_ran:
+                twin_ran.append(twin.request_match(SUB, POSTING, KEY))
+            return real_get(key)
+
+        twin_ran = []
+        with patch.object(self.store, "_get", side_effect=get):
+            self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        self.assertEqual(twin_ran, [KEY])
+        self.assertEqual(len(self.work_items()), 1)
+        self.assertEqual(len(self.queue.sent), 1)
+
+    def test_a_twin_that_commits_between_the_match_read_and_the_write_still_gets_202(self):
+        # B's transaction is cancelled by A's request-key put and claim; B reads again and replays.
+        self.seed_match()
+        twin = self.other_request_with_the_same_key()
+        real = self.store.client.transact_write_items
+        calls = []
+
+        def twin_first(**kwargs):
+            if not calls:  # the twin shares this client, so mark first: its own write goes straight through
+                calls.append("running")
+                calls[0] = twin.request_match(SUB, POSTING, KEY)
+            return real(**kwargs)
+
+        with patch.object(self.store.client, "transact_write_items", side_effect=twin_first):
+            self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        self.assertEqual(calls, [KEY])
+        self.assertEqual(len(self.work_items()), 1)
+        self.assertEqual(self.get(match(SUB, POSTING))["generation"], 2)
+
+    def test_another_key_racing_in_the_same_window_is_still_409(self):
+        self.seed_match()
+        twin = self.other_request_with_the_same_key()
+        real_get = self.store._get
+        match_key = match(SUB, POSTING)
+        ran = []
+
+        def get(key):
+            if key == match_key and not ran:
+                ran.append(twin.request_match(SUB, POSTING, OTHER_KEY))
+            return real_get(key)
+
+        with patch.object(self.store, "_get", side_effect=get):
+            status, payload = self.regenerate()
+        self.assertEqual((status, payload["error"]["code"]), (409, "regeneration_in_progress"))
+        self.assertIsNone(self.get(regeneration_request(SUB, KEY)))
 
 
 class Criterion6ConflictsAre409(RegenTestCase):

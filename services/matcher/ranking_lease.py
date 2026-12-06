@@ -55,6 +55,17 @@ def claim_match_message(client, table, body, *, lease_seconds, max_attempts, clo
     if raw is None:
         return None
     row = _decode(raw)
+    kind = row.get("workType")
+    if row.get("itemType") == "Work" and kind in ("upload_regenerate", "per_match_regenerate"):
+        # JDM-I05 commands stay durable for DB-AP16 until JDM-T08/T09 process them.
+        if kind == "upload_regenerate":
+            valid = row.get("targetDocId") and work_id == "regen-upload:" + row["targetDocId"]
+        else:
+            valid = (row.get("requestId") and row.get("postingKey")
+                     and work_id == f"regen:{row['requestId']}:{row['postingKey']}")
+        if not valid:
+            raise ValueError("Invalid regeneration work reference")
+        return None
     if (row["itemType"] != "Work" or row.get("workType") != "new_match"
             or row["sourceId"] != JOBICY_SOURCE_ID or row["workId"] != work_id
             or work_id != "new:" + row["postingKey"]):
@@ -127,7 +138,8 @@ def process_match_batch(client, table, event, rank, *, lease_seconds, max_attemp
                 if current.get("state", {}).get("S") in (None, "pending", "ranking"):
                     raise RetryClaim("Ranking outcome has not been persisted")
         except Exception as exc:
-            failure = {"event": "matcher_record_failed", "messageId": record["messageId"],
+            event_name = "matcher_record_retry" if isinstance(exc, RetryClaim) else "matcher_record_failed"
+            failure = {"event": event_name, "messageId": record["messageId"],
                        "errorType": type(exc).__name__}
             if isinstance(exc, ClientError):
                 failure["awsErrorCode"] = exc.response.get("Error", {}).get("Code", "Unknown")

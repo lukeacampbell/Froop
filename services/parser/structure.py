@@ -5,12 +5,18 @@ exact slice of the uploaded file (criterion 6); `text` comes from the shared
 EB-023 rules in experience_bank.latex_text. Sections whose heading isn't in the
 dictionary, or whose content no rule can read, are returned as leftovers for
 EB-T06. Nothing here calls Bedrock, and no student macro is expanded (EB-022).
+
+Which `%` starts a comment is decided once per upload by the shared EB-023 rule 1
+(experience_bank.latex_text.comment_ranges, the rule behind strip_comments), so the
+scan and `text` can't disagree: a `%` in a `\\href` or `\\url` address isn't a
+comment (EB-023 amendment A, EB-T10).
 """
 import re
+from bisect import bisect_right
 from dataclasses import dataclass, field
 
 from experience_bank import supported_templates
-from experience_bank.latex_text import to_text
+from experience_bank.latex_text import comment_ranges, to_text
 
 from reader import Deadline
 
@@ -36,6 +42,20 @@ _MACROS = {name: count for t in supported_templates()["templates"] for name, cou
 _SECTION = re.compile(r"\\section\*?(?![A-Za-z])")
 _END_DOCUMENT = re.compile(r"\\end\s*\{document\}")
 _LIST_ENVIRONMENT = re.compile(r"\\(begin|end)\s*\{(itemize|enumerate)\}(\[[^\]]*\])?")
+
+
+class Comments:
+    """The comments in one upload's body, as the shared rule finds them (EB-T10 criterion 4)."""
+
+    def __init__(self, text):
+        ranges = comment_ranges(text)
+        self._starts = [start for start, _ in ranges]
+        self._ends = [end for _, end in ranges]
+
+    def end_of(self, index):
+        """Where the comment containing `index` ends (its line break), or None if it isn't in one."""
+        k = bisect_right(self._starts, index) - 1
+        return self._ends[k] if k >= 0 and index < self._ends[k] else None
 
 
 @dataclass
@@ -91,21 +111,22 @@ def parse_resume(upload, deadline=None):
     """Parse an Upload from reader.read_upload into a ParsedResume."""
     deadline = deadline or Deadline()
     text, base = upload.body, upload.body_offset
+    comments = Comments(text)
     content_start = len("\\begin{document}") if upload.has_document_environment else 0
     if upload.has_document_environment:
         content_start = text.index("}", text.index("\\begin")) + 1
     # The first real \end{document}: one in a comment, or escaped, doesn't end the body.
-    end = next((m for m in _END_DOCUMENT.finditer(text, content_start) if _is_command(text, m.start())), None)
+    end = next((m for m in _END_DOCUMENT.finditer(text, content_start) if _is_command(text, m.start(), comments)), None)
     stop = end.start() if end else len(text)
 
-    heads = [m for m in _SECTION.finditer(text, content_start, stop) if _is_command(text, m.start())]
+    heads = [m for m in _SECTION.finditer(text, content_start, stop) if _is_command(text, m.start(), comments)]
     resume = ParsedResume()
     header_end = heads[0].start() if heads else stop
     resume.header = _span(text, base, content_start, header_end)
 
     for n, match in enumerate(heads):
         deadline.check()
-        heading_group = _group_at(text, match.end())
+        heading_group = _group_at(text, match.end(), comments)
         if heading_group is None:
             continue
         h_start, h_end, after = heading_group
@@ -116,7 +137,7 @@ def parse_resume(upload, deadline=None):
         if category is None:
             resume.leftovers.append(Leftover(heading, body, "unknown_heading"))
             continue
-        section, residual = _parse_section(text, base, after, body_end, heading, category, deadline)
+        section, residual = _parse_section(text, base, after, body_end, heading, category, deadline, comments)
         if section.is_empty():
             resume.leftovers.append(Leftover(heading, body, "unparsed_content"))
             continue
@@ -170,10 +191,10 @@ def all_spans(resume):
 
 # --- Sections --------------------------------------------------------------------------------
 
-def _parse_section(text, base, start, end, heading, category, deadline):
+def _parse_section(text, base, start, end, heading, category, deadline, comments):
     section = Section(heading, category)
     if category == "technical_skills":
-        section.skill_categories = _skill_lines(text, base, start, end)
+        section.skill_categories = _skill_lines(text, base, start, end, comments)
         if section.skill_categories:
             return section, None
 
@@ -182,11 +203,12 @@ def _parse_section(text, base, start, end, heading, category, deadline):
     i = start
     while i < end:
         deadline.check()
-        if text[i] == "%" and not _is_escaped(text, i):
-            i = _line_end(text, i, end)
+        comment_end = comments.end_of(i) if text[i] == "%" else None
+        if comment_end is not None:
+            i = min(comment_end, end)
             continue
         if text[i] == "{":
-            group = _group_at(text, i)
+            group = _group_at(text, i, comments)
             i = group[2] if group else i + 1
             continue
         if text[i] != "\\" or _is_escaped(text, i):
@@ -195,7 +217,7 @@ def _parse_section(text, base, start, end, heading, category, deadline):
         name = _command_name(text, i)
         cmd_end = i + 1 + len(name)
         if name in _MACROS:
-            args, after = _read_args(text, cmd_end, _MACROS[name])
+            args, after = _read_args(text, cmd_end, _MACROS[name], comments)
             if args is None:
                 i = cmd_end
                 continue
@@ -226,7 +248,7 @@ def _parse_section(text, base, start, end, heading, category, deadline):
             continue
         if name == "item":
             item_start = _skip_optional(text, cmd_end, end)
-            item_end = _item_end(text, item_start, end)
+            item_end = _item_end(text, item_start, end, comments)
             bullet = _span(text, base, item_start, item_end)
             if bullet:
                 (current.bullets if current else section.bullets).append(bullet)
@@ -237,30 +259,36 @@ def _parse_section(text, base, start, end, heading, category, deadline):
     return section, _residual(text, base, start, end, consumed)
 
 
-def _skill_lines(text, base, start, end):
-    """`\\textbf{Name}{: value, value}` lines (EB-016). Splitting respects braces and escapes."""
+def _skill_lines(text, base, start, end, comments):
+    """`\\textbf{Name}{: value, value}` lines (EB-016). Splitting respects braces, escapes, and comments."""
     categories = []
     for match in re.finditer(r"\\textbf(?![A-Za-z])", text[start:end]):
+        if not _is_command(text, start + match.start(), comments):
+            continue
         at = start + match.end()
-        name = _group_at(text, at)
+        name = _group_at(text, at, comments)
         if name is None:
             continue
-        values = _group_at(text, name[2])
+        values = _group_at(text, name[2], comments)
         if values is None or not text[values[0]:values[1]].lstrip().startswith(":"):
             continue
         v_start = text.index(":", values[0]) + 1
-        skills = [s for s in (_span(text, base, a, b) for a, b in _split_commas(text, v_start, values[1])) if s]
+        skills = [s for s in (_span(text, base, a, b) for a, b in _split_commas(text, v_start, values[1], comments)) if s]
         categories.append((Span(text[name[0]:name[1]], base + name[0]), skills))
     return categories
 
 
-def _split_commas(text, start, end):
+def _split_commas(text, start, end, comments):
     parts, depth, piece = [], 0, start
     i = start
     while i < end:
         ch = text[i]
         if ch == "\\":
             i += 2
+            continue
+        comment_end = comments.end_of(i) if ch == "%" else None
+        if comment_end is not None:
+            i = comment_end
             continue
         if ch == "{":
             depth += 1
@@ -312,11 +340,8 @@ def _is_escaped(text, index):
     return count % 2 == 1
 
 
-def _is_command(text, index):
-    if _is_escaped(text, index):
-        return False
-    line_start = text.rfind("\n", 0, index) + 1
-    return not any(text[k] == "%" and not _is_escaped(text, k) for k in range(line_start, index))
+def _is_command(text, index, comments):
+    return not _is_escaped(text, index) and comments.end_of(index) is None
 
 
 def _command_name(text, i):
@@ -326,13 +351,12 @@ def _command_name(text, i):
     return text[i + 1:j]
 
 
-def _line_end(text, i, end):
-    newline = text.find("\n", i, end)
-    return end if newline < 0 else newline
+def _group_at(text, i, comments):
+    """(inner start, inner end, index after) for the {...} group at or after whitespace from i.
 
-
-def _group_at(text, i):
-    """(inner start, inner end, index after) for the {...} group at or after whitespace from i."""
+    A comment inside the group is skipped, so a brace in it doesn't count. A `%` in a link
+    address isn't a comment (EB-023 amendment A), so it doesn't cut the group short.
+    """
     while i < len(text) and text[i] in " \t\r\n":
         i += 1
     if i >= len(text) or text[i] != "{":
@@ -343,8 +367,9 @@ def _group_at(text, i):
         if ch == "\\":
             j += 2
             continue
-        if ch == "%":
-            j = _line_end(text, j, len(text))
+        comment_end = comments.end_of(j) if ch == "%" else None
+        if comment_end is not None:
+            j = comment_end
             continue
         if ch == "{":
             depth += 1
@@ -356,10 +381,10 @@ def _group_at(text, i):
     return None
 
 
-def _read_args(text, i, count):
+def _read_args(text, i, count, comments):
     args = []
     for _ in range(count):
-        group = _group_at(text, i)
+        group = _group_at(text, i, comments)
         if group is None:
             return None, i
         args.append((group[0], group[1]))
@@ -377,7 +402,7 @@ def _skip_optional(text, i, end):
     return i
 
 
-def _item_end(text, i, end):
+def _item_end(text, i, end, comments):
     """Where an \\item's text ends: the next \\item, list end, Jake macro, or section end."""
     pattern = re.compile(r"\\(item(?![A-Za-z])|end\s*\{(itemize|enumerate)\}|resume[A-Za-z]+)")
     j = i
@@ -385,6 +410,6 @@ def _item_end(text, i, end):
         match = pattern.search(text, j, end)
         if match is None:
             return end
-        if _is_command(text, match.start()):
+        if _is_command(text, match.start(), comments):
             return match.start()
         j = match.end()

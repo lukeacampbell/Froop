@@ -136,3 +136,18 @@ def test_record_failure_logs_only_safe_fields(db, body, capsys):
         process_match_batch(*db, event, lambda _: None, clock=lambda: 100, lease_seconds=30, max_attempts=2)
     assert json.loads(capsys.readouterr().out) == {"event": "matcher_record_failed", "messageId": "delivery",
                                                   "errorType": "ClientError", "awsErrorCode": "ThrottlingException"}
+
+
+@pytest.mark.parametrize("kind,fields,ident", [
+    ("upload_regenerate", {"targetDocId": "doc"}, "regen-upload:doc"),
+    ("per_match_regenerate", {"requestId": "request", "postingKey": JOB}, "regen:request:" + JOB),
+])
+def test_regeneration_reference_preserves_durable_command(db, kind, fields, ident):
+    key = work("alice", ident)
+    command = {**key, **fields, "itemType": "Work", "workType": kind, "state": "pending"}
+    db[0].put_item(TableName=db[1], Item=_encode(command))
+    body = json.dumps({"schemaVersion": 1, "sub": "alice", "workId": ident})
+    event = {"Records": [{"messageId": "regen", "body": body}]}
+    assert process_match_batch(*db, event, lambda _: pytest.fail("new-match ranker called"),
+                               lease_seconds=30, max_attempts=2) == {"batchItemFailures": []}
+    assert read(db, key) == command

@@ -20,7 +20,6 @@ This plan builds the design in `architecture.md`: decisions WEB-001 to WEB-014 (
 | Waiting on | Tasks it blocks |
 |---|---|
 | DB-I04 amendment A (regeneration): Luke Campbell | T10, and through it T12 and T14 |
-| The first-subscription backlog question on JDM-I01 amendment A, and the Source record seed (JDM-T13): Luke Campbell | T07, and through it T13 |
 
 ## API foundations
 
@@ -150,7 +149,7 @@ Acceptance criteria (rewritten 2026-12-02 for the fixed Jobicy feed, WEB-015):
 5. Either request with any other `sourceId` returns 404 and writes nothing.
 6. `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh` return 404.
 7. One student's request never reads or changes another student's Subscription item.
-Status: Blocked (JDM-I01 amendment A doesn't yet say which side creates the backlog work on a first subscription, which decides whether this task writes Work items; and the Source record isn't seeded until JDM-T13)
+Status: Planned (2026-12-05). The worker creates the backlog work (Graham Cohick's answer on JDM-I01 amendment A, 2026-12-05), so this task writes only the Subscription item and no Work items. The worker seeds the Source record (JDM-T13, PR #44).
 
 ### WEB-T08: Matches feed and one match (`GET /matches`, `GET /matches/{postingKey}`)
 Depends on: WEB-T01, WEB-T04, WEB-006, WEB-007, DB-I03, DB-I04, DEL-I01, DB-T01, DB-T02

@@ -82,7 +82,7 @@ Acceptance criteria:
 4. Job content cannot alter instructions, call tools or execute markup; stored bank text stays unchanged.
 5. Persists validated ranking once; retries after persistence reuse it. Bank replacement before commit prevents stale output and triggers reranking against the current bank.
 6. A small versioned sample set includes relevant, unrelated and misleading job descriptions for judging ranking quality before model selection; no unstated precision guarantee is assumed.
-Status: Blocked pending predecessor JDM-T02 and provider acceptance of the EB-I03 transaction condition by Ryan Fusco. JDM-005 is Accepted and JDM-T05 has merged.
+Status: Blocked pending predecessor JDM-T02. JDM-005 and the EB-I03 current-document condition are accepted.
 
 ### JDM-T07: Apply settings and create matches
 Reject immutable snapshots above 128 KiB UTF-8 and serialized items above 300 KiB before the transaction. For subscription_backfill set the match deliveryMode to daily regardless of current Settings.

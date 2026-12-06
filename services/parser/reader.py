@@ -4,11 +4,20 @@ The upload is only ever treated as UTF-8 text (EB-009): nothing here, or
 anywhere in the parser, runs latex, pdflatex, or any other program. The file is
 split at \\begin{document}; the preamble is ignored, never checked, parsed, or
 stored (EB-026). The body is rejected if it holds a dangerous command.
+
+Which `%` hides a \\begin{document} is decided by the shared EB-023 rule 1
+(experience_bank.latex_text.comment_ranges, the rule behind strip_comments and the
+structure scan), so the reader, the scan, and `text` can't disagree: a `%` in a
+`\\href` or `\\url` address isn't a comment (EB-023 amendment A, EB-T11). The
+dangerous-command check doesn't skip comments: a command in one still counts.
 """
 import os
 import re
 import time
+from bisect import bisect_right
 from dataclasses import dataclass
+
+from experience_bank.latex_text import comment_ranges
 
 MAX_UPLOAD_BYTES = 1024 * 1024  # EB-018
 DEFAULT_TIME_LIMIT_SECONDS = 10.0  # EB-T03 criterion 4, a setting
@@ -82,16 +91,22 @@ def _is_escaped(text, index):
     return count % 2 == 1
 
 
-def _in_comment(text, index):
-    """True if an unescaped % comes earlier on the same line."""
-    line_start = text.rfind("\n", 0, index) + 1
-    return any(text[i] == "%" and not _is_escaped(text, i) for i in range(line_start, index))
-
-
 def _document_start(text):
+    """Where the first \\begin{document} outside a comment starts, or None.
+
+    The comments are found once per upload, and only if the file has a candidate.
+    """
+    starts = ends = None
     for match in _BEGIN_DOCUMENT.finditer(text):
-        if not _is_escaped(text, match.start()) and not _in_comment(text, match.start()):
-            return match.start()
+        index = match.start()
+        if _is_escaped(text, index):
+            continue
+        if starts is None:
+            ranges = comment_ranges(text)
+            starts, ends = [start for start, _ in ranges], [end for _, end in ranges]
+        k = bisect_right(starts, index) - 1
+        if k < 0 or index >= ends[k]:
+            return index
     return None
 
 

@@ -11,6 +11,7 @@ Jobicy contracts are reviewed. OPS-T01 must preserve existing implemented files;
 WEB tasks still wait for their dependencies and agreed interfaces. This records
 Luke's agreement only: the three-task exception remains Proposed until all three
 owners record agreement next to the phase table. The current phase is unchanged.
+*Update (2026-12-06): superseded. All three owners recorded agreement in the Early Starts table (2026-12-02), and Phase 2 began that day.*
 
 SYS-Q06 already records Ryan and Graham's agreement to a throwaway local TeX test
 outside the repository; Luke agrees on 2026-12-02. Its scope is local compilation

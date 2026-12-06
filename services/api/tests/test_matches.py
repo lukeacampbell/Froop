@@ -170,9 +170,90 @@ class Criterion1FeedOrderAndSize(MatchesTestCase):
         self.assertEqual(batch.call_count, 1)
         self.assertEqual([i["title"] for i in payload["items"]], ["Title jobicy.4", "Title jobicy.3", "Title jobicy.2"])
 
+    def test_a_page_cut_short_by_dynamodb_still_gets_a_cursor_and_loses_nothing(self):
+        # DynamoDB ends a Query at 1 MiB, with a LastEvaluatedKey, before `Limit` items. Emulate it.
+        keys = [f"jobicy.{n + 1}" for n in range(5)]
+        for n, key in enumerate(keys):
+            self.add(SUB, key, n)
+        real = self.table.query
+        with patch.object(self.table, "query", side_effect=lambda **kw: real(**{**kw, "Limit": min(kw["Limit"], 2)})) as query:
+            _, first = self.feed("limit=3")
+            self.assertEqual(self.keys_of(first), ["jobicy.5", "jobicy.4", "jobicy.3"])
+            self.assertIn("nextCursor", first)
+            _, second = self.feed(f"limit=3&cursor={first['nextCursor']}")
+            self.assertEqual(self.keys_of(second), ["jobicy.2", "jobicy.1"])
+            self.assertNotIn("nextCursor", second)
+            self.assertGreater(query.call_count, 2)
+
+    def test_a_cut_short_page_that_ends_the_partition_has_no_cursor(self):
+        for n in range(3):
+            self.add(SUB, f"jobicy.{n + 1}", n)
+        real = self.table.query
+        with patch.object(self.table, "query", side_effect=lambda **kw: real(**{**kw, "Limit": min(kw["Limit"], 1)})):
+            _, payload = self.feed("limit=3")
+        self.assertEqual(len(payload["items"]), 3)
+        self.assertNotIn("nextCursor", payload)
+
+    def test_a_truncated_page_with_a_last_evaluated_key_and_few_items_returns_a_cursor(self):
+        # The page the reviewer described: fewer than `limit` items and a LastEvaluatedKey.
+        for n in range(4):
+            self.add(SUB, f"jobicy.{n + 1}", n)
+        real = self.table.query
+        calls = []
+
+        def one_item_then_stop(**kw):
+            calls.append(kw)
+            return real(**{**kw, "Limit": 1})
+
+        with patch.object(self.table, "query", side_effect=one_item_then_stop):
+            _, payload = self.feed("limit=2")
+        self.assertEqual(self.keys_of(payload), ["jobicy.4", "jobicy.3"])
+        self.assertIn("nextCursor", payload)
+
     def test_an_empty_feed_is_an_empty_page(self):
         status, payload = self.feed()
         self.assertEqual((status, payload), (200, {"items": []}))
+
+
+class BatchReadThrottling(MatchesTestCase):
+    """The BatchGetItem fallback retries UnprocessedKeys a bounded number of times, with backoff."""
+
+    def setUp(self):
+        super().setUp()
+        self.sleeps = []
+        self.store = MatchStore(self.table, self.s3, BUCKET, self.signer, sleep=self.sleeps.append)
+        self.enterContext(patch.dict(app.dependency_overrides, {get_match_store: lambda: self.store}))
+        for n in range(2):
+            self.add(SUB, f"jobicy.{n + 1}", n)
+
+    def throttle(self, client, times):
+        real, state = client.batch_get_item, {"n": 0}
+
+        def batch(**kw):
+            state["n"] += 1
+            if state["n"] <= times:
+                return {"Responses": {}, "UnprocessedKeys": kw["RequestItems"]}
+            return real(**kw)
+
+        return patch.object(client, "batch_get_item", side_effect=batch), state
+
+    def test_transient_throttling_is_retried_with_growing_delays_and_succeeds(self):
+        patcher, state = self.throttle(self.table.meta.client, 3)
+        with patcher:
+            status, payload = self.feed()
+        self.assertEqual(status, 200)
+        self.assertEqual([i["title"] for i in payload["items"]], ["Title jobicy.2", "Title jobicy.1"])
+        self.assertEqual(state["n"], 4)
+        self.assertEqual(self.sleeps, [0.05, 0.1, 0.2])
+
+    def test_sustained_throttling_stops_and_answers_500_internal_error(self):
+        patcher, state = self.throttle(self.table.meta.client, 10**6)
+        with patcher:
+            status, payload = self.feed()
+        self.assertEqual(status, 500)
+        self.assertEqual(payload["error"]["code"], "internal_error")
+        self.assertEqual(state["n"], 5)
+        self.assertEqual(self.sleeps, [0.05, 0.1, 0.2, 0.4])
 
 
 def create_table_with_projected_display_fields(client, name="froop-test"):

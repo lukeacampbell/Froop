@@ -8,6 +8,7 @@ moto and a fake (root AGENTS.md). Every key comes from `froop_keys`, built from 
 import base64
 import json
 import re
+import time
 
 import froop_keys
 
@@ -16,6 +17,10 @@ from .errors import ApiError
 DEFAULT_LIMIT = 25
 MAX_LIMIT = 100
 FEED_DISPLAY_FIELDS = ("title", "company", "location")
+# BatchGetItem can return UnprocessedKeys under throttling: retry them a bounded number of
+# times with exponential backoff, then fail the request cleanly.
+BATCH_ATTEMPTS = 5
+BATCH_BASE_DELAY = 0.05
 _CURSOR_KEYS = ("PK", "SK", "GSI3PK", "GSI3SK")
 _GSI3SK = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z#[A-Za-z0-9._-]{1,200}")
 _GENERATION_FILE = re.compile(r"g(\d+)\.pdf")
@@ -67,7 +72,7 @@ def decode_cursor(cursor: str, sub: str) -> dict:
 
 # --- Display fields of the feed (DB-Q11) ----------------------------------------------
 
-def read_display_fields(table, sub: str, gsi_items: list[dict]) -> dict[str, dict]:
+def read_display_fields(table, sub: str, gsi_items: list[dict], sleep=time.sleep) -> dict[str, dict]:
     """`{postingKey: {title, company, location}}` for one page of the feed (DB-Q11).
 
     Luke Campbell accepted option 1 (2026-12-06): a match carries top-level `title`, `company`,
@@ -86,11 +91,11 @@ def read_display_fields(table, sub: str, gsi_items: list[dict]) -> dict[str, dic
         else:
             unprojected.append(item)
     if unprojected:
-        found.update(_read_snapshot_fields(table, sub, unprojected))
+        found.update(_read_snapshot_fields(table, sub, unprojected, sleep))
     return {posting_key_of(item): found[posting_key_of(item)] for item in gsi_items}
 
 
-def _read_snapshot_fields(table, sub: str, gsi_items: list[dict]) -> dict[str, dict]:
+def _read_snapshot_fields(table, sub: str, gsi_items: list[dict], sleep=time.sleep) -> dict[str, dict]:
     """The three display strings of `postingSnapshot`, for matches whose GSI3 item doesn't carry them."""
     keys = [froop_keys.match(sub, posting_key_of(item)) for item in gsi_items]
     found: dict[str, dict] = {}
@@ -99,7 +104,13 @@ def _read_snapshot_fields(table, sub: str, gsi_items: list[dict]) -> dict[str, d
     # drops the sort key, and a batch's answers come back in no fixed order.
     projection = ", ".join(["#key", *(f"#snap.#{f}" for f in FEED_DISPLAY_FIELDS)])
     pending = keys
+    attempt = 0
     while pending:
+        if attempt:
+            if attempt >= BATCH_ATTEMPTS:
+                raise ApiError(500, "internal_error", "Something went wrong.")
+            sleep(BATCH_BASE_DELAY * 2 ** (attempt - 1))
+        attempt += 1
         response = table.meta.client.batch_get_item(RequestItems={table.name: {
             "Keys": pending, "ProjectionExpression": projection, "ExpressionAttributeNames": names,
         }})
@@ -118,8 +129,8 @@ def posting_key_of(item: dict) -> str:
 # --- The store -----------------------------------------------------------------------
 
 class MatchStore:
-    def __init__(self, table, s3, resumes_bucket, signer):
-        self.table, self.s3, self.bucket, self.signer = table, s3, resumes_bucket, signer
+    def __init__(self, table, s3, resumes_bucket, signer, *, sleep=time.sleep):
+        self.table, self.s3, self.bucket, self.signer, self.sleep = table, s3, resumes_bucket, signer, sleep
 
     def list_matches(self, sub: str, limit: int = DEFAULT_LIMIT, cursor: str | None = None) -> dict:
         """`GET /matches`: one page, newest first (criteria 1 and 2)."""
@@ -135,9 +146,18 @@ class MatchStore:
         }
         if cursor is not None:
             query["ExclusiveStartKey"] = decode_cursor(cursor, sub)
-        found = self.table.query(**query)["Items"]
+        # DynamoDB can end a page early (1 MiB) before `Limit` items, with a LastEvaluatedKey.
+        # Keep querying from there until there are limit + 1 items or the partition is exhausted,
+        # so "more" is true exactly when an item exists past this page.
+        found = []
+        while True:
+            result = self.table.query(**{**query, "Limit": limit + 1 - len(found)})
+            found += result["Items"]
+            if len(found) > limit or "LastEvaluatedKey" not in result:
+                break
+            query["ExclusiveStartKey"] = result["LastEvaluatedKey"]
         page, more = found[:limit], len(found) > limit
-        display = read_display_fields(self.table, sub, page) if page else {}
+        display = read_display_fields(self.table, sub, page, self.sleep) if page else {}
         body = {"items": [{
             "postingKey": posting_key_of(item),
             **display[posting_key_of(item)],

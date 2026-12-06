@@ -530,3 +530,10 @@ Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discove
 Status: Proposed for Ryan Fusco and Graham Cohick as operations co-owners. JDM-T10 owns implementation.
 Create a separate hourly EventBridge Scheduler schedule at minute 17 targeting the recovery worker, with its own invoke role. The existing discovery schedule keeps its SQS target. Configure a maximum of 100 evaluated items per DynamoDB Scan page and a page budget per invocation (default one). Persist LastEvaluatedKey after successful processing; resume next tick and clear it only after a full sweep. A retried page is idempotent. Reserve enough Lambda time to checkpoint. Scope IAM to the Froop table and match queue: Scan, required reads/conditional and transactional writes, and sqs:SendMessage. Review the checkpoint key with database owners before deployment.
 Process due deferred_budget, waiting_bank with a current bank, expired ranking leases and pending unsent work. For current subscriptions without a receipt for that enrollment timestamp, invoke backfill, then dispatch committed per-posting work through the ordinary sender. The API only writes the Subscription. A failed send is recoverable under DB-AP16.
+
+**Ryan Fusco's review (2026-12-06): accepts once these conditions are in the amendment.**
+1. Recovery latency: at one page of 100 evaluated items per hour, a full sweep takes table size / 100 hours. Size the page budget so a sweep finishes within about a day at the expected table size, or use a sparse index holding only recoverable work.
+2. Failure handling: the schedule invokes the Lambda directly. State its retry policy, a dead-letter queue for failed invocations and an alarm (OPS-I04, OPS-I05).
+3. Checkpoint item: the scan cursor needs a DB-I04 item type and a key builder (DB-T02) before deployment, not only a review.
+4. Schedule minute: discovery also runs at minute 17. Use a different minute (for example 47) so the two don't contend for capacity and the Bedrock budget.
+5. Timeout: name the Lambda timeout and the time reserved for the checkpoint.

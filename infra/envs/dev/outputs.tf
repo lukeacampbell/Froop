@@ -19,3 +19,8 @@ output "discovery_dead_letter_queue_url" { value = one(module.ingestion[*].dead_
 
 # The spend caps in the units the budget package counts (JDM-I04): whole micro-USD.
 output "bedrock_caps_micro_usd" { value = local.bedrock_caps_micro_usd }
+
+output "parser_function_name" { value = one(module.resumes[*].parser_function_name) }
+output "parser_dead_letter_queue_url" { value = one(module.resumes[*].parser_dead_letter_queue_url) }
+output "renderer_function_name" { value = one(module.resumes[*].renderer_function_name) }
+output "notifier_function_name" { value = one(module.resumes[*].notifier_function_name) }

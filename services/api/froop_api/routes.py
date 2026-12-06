@@ -9,13 +9,19 @@ Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
 fixed Jobicy feed has no private-board or refresh routes.
 """
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
+from .applied import AppliedStore
+from .deps import get_applied_store
+from .models import AppliedOut
 from .auth import require_sub
 from .deps import get_bank, get_profile_store
 from .errors import ApiError
+from .deps import get_match_store
+from .matches import DEFAULT_LIMIT, MAX_LIMIT, MatchStore
+from .models import MatchesOut, MatchOut
 from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
@@ -111,24 +117,30 @@ def delete_subscription(sourceId: str, sub: str = Depends(require_sub), store: S
     return Response(status_code=204)
 
 
-@router.get("/matches")
-def get_matches(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T08")
+@router.get("/matches", response_model=MatchesOut, response_model_exclude_unset=True)
+def get_matches(
+    limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    cursor: str | None = None,
+    sub: str = Depends(require_sub),
+    store: MatchStore = Depends(get_match_store),
+):
+    return store.list_matches(sub, limit, cursor)
 
 
-@router.get("/matches/{postingKey}")
-def get_match(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T08")
+@router.get("/matches/{postingKey}", response_model=MatchOut)
+def get_match(postingKey: str, sub: str = Depends(require_sub), store: MatchStore = Depends(get_match_store)):
+    return store.get_match(sub, postingKey)
 
 
-@router.put("/matches/{postingKey}/applied")
-def put_applied(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T09")
+@router.put("/matches/{postingKey}/applied", response_model=AppliedOut)
+def put_applied(postingKey: str, sub: str = Depends(require_sub), store: AppliedStore = Depends(get_applied_store)):
+    return {"appliedAt": store.mark_applied(sub, postingKey)}
 
 
-@router.delete("/matches/{postingKey}/applied")
-def delete_applied(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T09")
+@router.delete("/matches/{postingKey}/applied", status_code=204)
+def delete_applied(postingKey: str, sub: str = Depends(require_sub), store: AppliedStore = Depends(get_applied_store)):
+    store.clear_applied(sub, postingKey)
+    return Response(status_code=204)
 
 
 @router.post("/matches/{postingKey}/regenerate")

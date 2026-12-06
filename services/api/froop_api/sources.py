@@ -32,6 +32,11 @@ def _iso(value):
     return str(value)
 
 
+def primary_key(key: dict) -> dict:
+    """Only PK and SK. GetItem and DeleteItem reject index attributes in `Key` (moto doesn't)."""
+    return {"PK": key["PK"], "SK": key["SK"]}
+
+
 class SourceStore:
     def __init__(self, table, *, clock=_now):
         self.table, self.clock = table, clock
@@ -43,8 +48,8 @@ class SourceStore:
 
     def list_sources(self, sub: str) -> dict:
         """`GET /sources`: the one catalog feed, marked with the caller's subscription."""
-        meta = self.table.get_item(Key=froop_keys.source_meta(SOURCE_ID)).get("Item") or {}
-        subscribed = "Item" in self.table.get_item(Key=froop_keys.subscription(sub, SOURCE_ID), ConsistentRead=True)
+        meta = self.table.get_item(Key=primary_key(froop_keys.source_meta(SOURCE_ID))).get("Item") or {}
+        subscribed = "Item" in self.table.get_item(Key=primary_key(froop_keys.subscription(sub, SOURCE_ID)), ConsistentRead=True)
         return {
             "catalog": [{
                 "sourceId": SOURCE_ID,
@@ -75,4 +80,4 @@ class SourceStore:
     def unsubscribe(self, sub: str, source_id: str) -> None:
         """`DELETE /subscriptions/{sourceId}`: idempotent. Historical matches stay (JDM-I01)."""
         self._require_feed(source_id)
-        self.table.delete_item(Key=froop_keys.subscription(sub, source_id))
+        self.table.delete_item(Key=primary_key(froop_keys.subscription(sub, source_id)))

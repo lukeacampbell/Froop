@@ -183,6 +183,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AppliedOut
+         * @description `PUT /matches/{postingKey}/applied` (WEB-I01).
+         */
+        AppliedOut: {
+            /** Appliedat */
+            appliedAt: string;
+        };
+        /**
          * ExperienceOut
          * @description `GET /experience` (WEB-I01). `reason` is present when the package gives one: always for
          *     a failed upload, and sometimes for a partial one (`parsed_with_unclassified`, EB-027). And
@@ -206,6 +214,58 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * MatchOut
+         * @description `GET /matches/{postingKey}` (WEB-I01). `regenerating` waits for DB-I04 amendment A.
+         */
+        MatchOut: {
+            /** Appliedat */
+            appliedAt?: string | null;
+            /** Createdat */
+            createdAt?: string | null;
+            /** Earlierresumes */
+            earlierResumes: components["schemas"]["ResumeLink"][];
+            /** Notifystatus */
+            notifyStatus?: string | null;
+            posting: components["schemas"]["PostingOut"];
+            /** Postingkey */
+            postingKey: string;
+            /** Renderreason */
+            renderReason?: string | null;
+            /** Renderstatus */
+            renderStatus?: string | null;
+            resume?: components["schemas"]["ResumeLink"] | null;
+        };
+        /**
+         * MatchSummary
+         * @description One match in the feed (WEB-I01).
+         */
+        MatchSummary: {
+            /** Appliedat */
+            appliedAt?: string | null;
+            /** Company */
+            company: string;
+            /** Createdat */
+            createdAt?: string | null;
+            /** Location */
+            location: string;
+            /** Postingkey */
+            postingKey: string;
+            /** Renderstatus */
+            renderStatus?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * MatchesOut
+         * @description `GET /matches`: `nextCursor` is absent on the last page (WEB-006).
+         */
+        MatchesOut: {
+            /** Items */
+            items: components["schemas"]["MatchSummary"][];
+            /** Nextcursor */
+            nextCursor?: string | null;
+        };
+        /**
          * MeOut
          * @description `GET /me` and `PUT /me` (WEB-I01).
          */
@@ -213,10 +273,32 @@ export interface components {
             profile: components["schemas"]["ProfileOut"];
             settings: components["schemas"]["SettingsOut"];
         };
+        /** PostingOut */
+        PostingOut: {
+            /** Applyurl */
+            applyUrl: string;
+            /** Company */
+            company: string;
+            /** Description */
+            description: string;
+            /** Location */
+            location: string;
+            /** Title */
+            title: string;
+        };
         /** ProfileOut */
         ProfileOut: {
             /** Email */
             email: string;
+        };
+        /** ResumeLink */
+        ResumeLink: {
+            /** Expiresat */
+            expiresAt: string;
+            /** Generation */
+            generation: number;
+            /** Url */
+            url: string;
         };
         /** SettingsBody */
         SettingsBody: {
@@ -377,7 +459,10 @@ export interface operations {
     };
     get_matches_matches_get: {
         parameters: {
-            query?: never;
+            query?: {
+                limit?: number;
+                cursor?: string | null;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -390,7 +475,16 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MatchesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -412,7 +506,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["MatchOut"];
                 };
             };
             /** @description Validation Error */
@@ -443,7 +537,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AppliedOut"];
                 };
             };
             /** @description Validation Error */
@@ -469,13 +563,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

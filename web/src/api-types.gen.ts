@@ -291,6 +291,14 @@ export interface components {
             /** Email */
             email: string;
         };
+        /**
+         * RegenerateOut
+         * @description `POST /matches/{postingKey}/regenerate` (WEB-I01): 202 with the Idempotency-Key as `requestId`.
+         */
+        RegenerateOut: {
+            /** Requestid */
+            requestId: string;
+        };
         /** ResumeLink */
         ResumeLink: {
             /** Expiresat */
@@ -583,7 +591,9 @@ export interface operations {
     post_regenerate_matches__postingKey__regenerate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 postingKey: string;
             };
@@ -592,12 +602,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RegenerateOut"];
                 };
             };
             /** @description Validation Error */

@@ -81,7 +81,8 @@ class ResumeLink(BaseModel):
 
 
 class MatchOut(BaseModel):
-    """`GET /matches/{postingKey}` (WEB-I01). `regenerating` waits for DB-I04 amendment A."""
+    """`GET /matches/{postingKey}` (WEB-I01). `regenerating` is true while the match has an
+    active regeneration request (DB-I04 amendment A)."""
 
     postingKey: str
     posting: PostingOut
@@ -92,6 +93,7 @@ class MatchOut(BaseModel):
     notifyStatus: str | None = None
     resume: ResumeLink | None = None
     earlierResumes: list[ResumeLink]
+    regenerating: bool = False
 
 
 class UploadLink(BaseModel):

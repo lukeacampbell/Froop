@@ -58,3 +58,16 @@ describe("criterion 3: the access token and 401", () => {
     expect(onUnauthorized).not.toHaveBeenCalled();
   });
 });
+
+describe("extra headers", () => {
+  it("sends a caller's header, and never lets it replace the token", async () => {
+    const { api, fetchMock } = setup(json(202, { requestId: "k" }));
+    await api.request("post", "/matches/{postingKey}/regenerate", undefined, {
+      "Idempotency-Key": "k",
+      Authorization: "Bearer someone-else",
+    });
+    const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
+    expect(headers["Idempotency-Key"]).toBe("k");
+    expect(headers.Authorization).toBe("Bearer access-token-1");
+  });
+});

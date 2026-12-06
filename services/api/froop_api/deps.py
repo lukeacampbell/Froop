@@ -12,6 +12,15 @@ from .profile import ProfileStore
 
 
 @lru_cache(maxsize=1)
+def get_applied_store():
+    import boto3
+
+    from .applied import AppliedStore
+
+    return AppliedStore(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))
+
+
+@lru_cache(maxsize=1)
 def get_profile_store() -> ProfileStore:
     import boto3
 

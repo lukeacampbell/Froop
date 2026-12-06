@@ -183,6 +183,14 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AppliedOut
+         * @description `PUT /matches/{postingKey}/applied` (WEB-I01).
+         */
+        AppliedOut: {
+            /** Appliedat */
+            appliedAt: string;
+        };
+        /**
          * ExperienceOut
          * @description `GET /experience` (WEB-I01). `reason` is present when the package gives one: always for
          *     a failed upload, and sometimes for a partial one (`parsed_with_unclassified`, EB-027). And
@@ -443,7 +451,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AppliedOut"];
                 };
             };
             /** @description Validation Error */
@@ -469,13 +477,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

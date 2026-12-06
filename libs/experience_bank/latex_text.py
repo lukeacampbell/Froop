@@ -24,20 +24,30 @@ _PUNCTUATION = [("---", "—"), ("--", "–"), ("``", '"'), ("''", '"'), ("~", "
 
 def to_text(source):
     """Plain text for one item's `source`, by EB-023 rules 1 to 9, in order."""
-    return " ".join(_Renderer(_strip_comments(source)).render(math=False).split())
+    return " ".join(_Renderer(strip_comments(source)).render(math=False).split())
 
 
 def strip_comments(source):
-    """Rule 1: an unescaped % and the rest of its line are removed. Also used by delivery (DEL-T02)."""
-    return _strip_comments(source)
+    """Rule 1: an unescaped % and the rest of its line are removed (EB-023, amendment A).
 
+    The one place that decides which `%` starts a comment (EB-T09 criterion 4): `text`
+    uses it, and so does the Renderer's sanitizer (DEL-T02), so the two can't drift.
 
-def _strip_comments(source):
-    """Rule 1: an unescaped % and the rest of its line are removed."""
+    A `%` inside the first `{...}` argument of `\\href` or `\\url` isn't a comment:
+    hyperref reads a top-level link address with `%` as an ordinary character, so that
+    argument is copied as written. A `%` anywhere else still starts one, including in an
+    `\\href` label, after a link, and before a link (which comments the link out).
+    """
     out, i = [], 0
     while i < len(source):
         ch = source[i]
-        if ch == "\\" and i + 1 < len(source):
+        if ch == "\\":
+            link = _LINK.match(source, i)
+            if link:
+                end = _group_end(source, link.end() - 1)
+                out.append(source[i:end])
+                i = end
+                continue
             out.append(source[i:i + 2])
             i += 2
         elif ch == "%":
@@ -47,6 +57,27 @@ def _strip_comments(source):
             out.append(ch)
             i += 1
     return "".join(out)
+
+
+_LINK = re.compile(r"\\(?:href|url)(?![A-Za-z])\s*\{")
+
+
+def _group_end(source, start):
+    """The index just after the `{...}` group that opens at `start` (the end if unclosed)."""
+    depth, i = 0, start
+    while i < len(source):
+        ch = source[i]
+        if ch == "\\":
+            i += 2
+            continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            depth -= 1
+            if depth == 0:
+                return i + 1
+        i += 1
+    return len(source)
 
 
 class _Renderer:

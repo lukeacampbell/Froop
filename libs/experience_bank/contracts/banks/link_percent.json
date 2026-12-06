@@ -1,0 +1,71 @@
+{
+ "docId": "sample-link-percent",
+ "status": "parsed",
+ "header": {
+  "itemId": "sample-link-percent.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{https://example.com/alex%20example}{\\underline{Portfolio}} $|$\n    \\url{https://example.com/cv%20v2} % raw percent-encoding in a link address is not a comment\n    % \\href{https://example.com/old%20site}{Old site} is commented out\n    $|$ \\href{https://example.com/talks}{Talks % hidden note\n    and demos}\n\\end{center}",
+  "text": "Alex Example 555-0100 | Portfolio | https://example.com/cv%20v2 | Talks and demos"
+ },
+ "sections": {
+  "projects": [
+   {
+    "docId": "sample-link-percent",
+    "itemType": "Section",
+    "itemId": "sample-link-percent.0002",
+    "category": "projects",
+    "position": 1,
+    "heading": {
+     "source": "Projects",
+     "text": "Projects"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-link-percent",
+      "itemType": "Entry",
+      "itemId": "sample-link-percent.0003",
+      "sectionId": "sample-link-percent.0002",
+      "entryType": "project",
+      "position": 0,
+      "fields": {
+       "left": {
+        "source": "\\textbf{Link Checker} $|$ \\emph{Python}",
+        "text": "Link Checker | Python"
+       },
+       "right": {
+        "source": "Jan. 2025 -- Mar. 2025",
+        "text": "Jan. 2025 – Mar. 2025"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-link-percent",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent.0004",
+        "sectionId": "sample-link-percent.0002",
+        "entryId": "sample-link-percent.0003",
+        "position": 0,
+        "source": "Checked 300 links a night and reported 40\\% fewer broken ones",
+        "text": "Checked 300 links a night and reported 40% fewer broken ones"
+       },
+       {
+        "docId": "sample-link-percent",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent.0005",
+        "sectionId": "sample-link-percent.0002",
+        "entryId": "sample-link-percent.0003",
+        "position": 1,
+        "source": "Wrote the \\href{https://example.com/a\\%20guide}{setup guide} for new users",
+        "text": "Wrote the setup guide for new users"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ]
+ },
+ "unclassified": []
+}

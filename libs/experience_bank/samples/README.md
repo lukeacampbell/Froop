@@ -35,5 +35,6 @@ Files are stored byte for byte (`.gitattributes`: `-text`), because the parser's
 | `subsubheading` | `\resumeSubSubheading` and `\resumeSubItem` |
 | `long` | 48 bullets, too long for one page (DEL-T03) |
 | `eb023_rules` | one bullet per EB-023 rule, in order |
+| `link_percent` | a raw `%` in `\href` and `\url` addresses isn't a comment, while a `%` after a link, before one, or in an `\href` label still is (EB-023 amendment A, EB-T09). Only in the header: a `\resumeItem` with one is EB-Q16 |
 
 `\{`, `\}`, and `\textbackslash` aren't in any sample yet: EB-023 rules 5 and 9 disagree about them (EB-Q15).

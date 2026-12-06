@@ -157,6 +157,19 @@ Acceptance criteria:
 5. One new EB-T08 sample has a raw-`%` link inside a `\resumeItem`, and every existing sample's `source` spans and expected output stay the same.
 Status: Done (2026-12-06). Merged to `main` in PR #54. Its unit tests pass in CI: `ci.yml` ran them on `main` at commit c05310d. EB-Q16 is resolved, and Ryan Fusco accepted this task on 2026-12-05. `strip_comments` now removes the ranges that a new `comment_ranges(source)` in `libs/experience_bank/latex_text.py` finds, and `services/parser/structure.py` skips exactly those ranges (once per upload) wherever it decides comments: `_group_at`, `_is_command`, the section loop, and the skills-line scan. `comment_ranges` isn't exported by the package and is used only inside this area, like `to_text`, so it isn't an EB-I03 addition. Tests: `services/parser/test_structure_link_percent.py` (criteria 1 to 5, including every existing sample's spans and expected output) and `libs/experience_bank/test_comment_ranges.py` (criterion 4). The new EB-T08 sample is `link_percent_items`, with its bank fixture.
 
+### EB-T12: Treat an unclosed link address as ordinary text in `comment_ranges`
+Depends on: EB-T10, EB-T11, EB-Q18
+Decision EB-Q18 (Accepted by Ryan Fusco, 2026-12-06). `_group_end` in `libs/experience_bank/latex_text.py` returns `len(source)` for an unclosed group, so an unclosed `\href{` or `\url{` hides every later `%` comment.
+Acceptance criteria:
+1. With an unclosed `\url{https://example.com` followed on a later line by `% \begin{document}`, `comment_ranges` returns that comment, so `strip_comments` removes it.
+2. A closed address that runs over a line break, and a `%` inside a closed address, are read exactly as before (EB-T09 and EB-T10 tests pass unchanged).
+3. `_group_end` reports an unclosed group (for example `None`), and `comment_ranges` then resumes scanning right after the opening brace.
+4. The reader (`services/parser`) and the Renderer's sanitizer still agree with `strip_comments` on an unclosed address, because they all use `comment_ranges`. Tests cover the reader's `\begin{document}` check with that input.
+5. Every EB-T08 sample gives the same result as before.
+Status: Planned
+  - Owner: Ryan Fusco
+  - Blocks: nothing
+
 ### EB-T11: Use the shared comment rule in the reader
 Depends on: EB-T03, EB-T10, EB-Q17
 Found 2026-12-05 during EB-T10 (EB-Q17). `services/parser/reader.py` still has its own comment check, `_in_comment`, used to find `\begin{document}`.

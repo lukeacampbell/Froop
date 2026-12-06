@@ -82,6 +82,14 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **If the package you need isn't built yet,** code against its interface in `architecture.md` with a fake in your own tests, and switch to the real package when it lands. Don't wait, and don't build it yourself.
 - **Each folder tests on its own.** `python scripts/run_tests.py <folder>` runs one folder's tests; with no argument it runs every folder, each in its own process (see the root `README.md`).
 
+## AWS deploy tracker
+
+`planning/architecture/build-and-operation/aws-deploy-tracker.md` is the living checklist for getting Froop onto AWS dev (due 2026-12-09).
+- Read it before any AWS or deploy work.
+- Whoever performs, verifies, or unblocks an AWS step updates that step's row in the same change: status, evidence, and date.
+- It never contains secrets, secret ARNs, email addresses, or tokens.
+- Planning-only edits to it may go straight to `main`. The `aws-deploy-tracker` subagent (`.claude/agents/`) can reconcile it on request.
+
 ## Git workflow
 
 *Accepted in OPS-016 (`planning/architecture/build-and-operation/architecture.md`, all three owners, 2026-12-02) and in force. The "Start from the latest" rule is a later addition confirmed by Luke Campbell (2026-12-04) and Graham Cohick (2026-12-06). The full rules and their reasons are in OPS-016.*

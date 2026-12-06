@@ -45,6 +45,14 @@ Acceptance criteria:
 Scope of #46 to #48: fan-out, unsent pending dispatch and fenced claims. Criterion 4 remains open after those slices. The deployed worker reads its page budget from environment configuration, uses the Lambda region and clears matchQueueSentAt on return to pending.
 Status: Planned (JDM-004, JDM-I02 and DB-I04 amendment C accepted). Deployment of scheduled recovery depends on the OPS-I05 scheduling amendment.
 
+New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
+`fanout_pending_page(client, table, posting_key)` per pending posting and continue
+on `more`. The pending record stores the completed subscriber page cursor. The
+worker creates deterministic `new:{postingKey}` work under each eligible user and
+acknowledges the posting after the final page. The subscriber GSI is eventually
+consistent. First-subscription backfill covers enrollment and remains separate.
+Queue dispatch, ranking, delivery, and deployment are later steps.
+
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
 Acceptance criteria:

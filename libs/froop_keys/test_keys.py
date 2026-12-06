@@ -104,6 +104,46 @@ def test_1_work_and_budget():
     assert k.platform_cost_day("2026-12-02") == {"PK": "COST#DAY#2026-12-02", "SK": "META"}
 
 
+REQUEST = "3f2b8c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f"
+
+
+def test_1_regeneration_keys_follow_db_i04_amendment_a():
+    assert k.work(SUB, k.upload_regeneration_work_id("doc7"))["SK"] == "WORK#regen-upload:doc7"
+    assert k.work(SUB, k.match_regeneration_work_id(REQUEST, "jobicy.42"))["SK"] == f"WORK#regen:{REQUEST}:jobicy.42"
+    assert k.regeneration_request(SUB, REQUEST) == {"PK": f"USER#{SUB}", "SK": f"REGENREQ#{REQUEST}"}
+
+
+def test_1_a_child_of_an_upload_fan_out_uses_the_upload_work_id_as_its_parent():
+    parent = k.upload_regeneration_work_id("doc7")
+    assert k.work(SUB, k.match_regeneration_work_id(parent, "jobicy.42"))["SK"] == "WORK#regen:regen-upload:doc7:jobicy.42"
+
+
+@pytest.mark.parametrize("bad", ["regen-upload:", "regen-upload:doc 7", "regen-uploads:doc7", "regen:doc7"])
+def test_1_a_malformed_upload_parent_is_refused(bad):
+    with pytest.raises(ValueError):
+        k.match_regeneration_work_id(bad, "jobicy.42")
+
+
+def test_1_the_request_key_item_takes_only_a_uuid():
+    with pytest.raises(ValueError):
+        k.regeneration_request(SUB, k.upload_regeneration_work_id("doc7"))
+
+
+@pytest.mark.parametrize("bad", ["", "not-a-uuid", REQUEST.upper(), "{" + REQUEST + "}", REQUEST + "x"])
+def test_1_regeneration_request_ids_are_lower_case_uuids(bad):
+    with pytest.raises(ValueError):
+        k.regeneration_request(SUB, bad)
+    with pytest.raises(ValueError):
+        k.match_regeneration_work_id(bad, "jobicy.42")
+
+
+def test_1_regeneration_work_ids_reject_unsafe_parts():
+    with pytest.raises(ValueError):
+        k.match_regeneration_work_id(REQUEST, "jobicy/42")
+    with pytest.raises(ValueError):
+        k.upload_regeneration_work_id("doc 7")
+
+
 def test_1_time_helpers_need_aware_datetimes():
     assert k.utc_hour(datetime(2026, 12, 2, 15, 30, tzinfo=UTC)) == "2026-12-02T15"
     with pytest.raises(ValueError):
@@ -154,7 +194,7 @@ def test_3_registry_covers_every_contract_item_type():
     expected = {"Profile", "Settings", "Subscription", "Match", "Source", "Posting", "DiscoveryCheckpoint",
                 "PendingDiscovery", "Work", "CostCounter", "CostReservation"}
     assert expected <= k.ITEM_TYPES
-    assert "RegenerationRequest" not in k.ITEM_TYPES  # waits on DB-I04 amendment A
+    assert "RegenerationRequest" in k.ITEM_TYPES  # DB-I04 amendment A
 
 
 # Criterion 4: the 300 KiB ceiling -------------------------------------------------------

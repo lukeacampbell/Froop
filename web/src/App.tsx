@@ -22,7 +22,7 @@ function Screen({ route, api }: { route: Route; api: Api }) {
     case "resume":
       return <Resume />;
     case "sources":
-      return <Sources />;
+      return <Sources api={api} />;
     case "matches":
       return <Matches />;
     case "match":

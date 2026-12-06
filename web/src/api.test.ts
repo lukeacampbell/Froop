@@ -1,6 +1,6 @@
 // WEB-T11 criterion 3.
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, createApi } from "./api";
+import { ApiError, createApi, pathWith } from "./api";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -56,5 +56,16 @@ describe("criterion 3: the access token and 401", () => {
     const { api, onUnauthorized } = setup(json(404, { error: { code: "not_found", message: "No such match." } }));
     await expect(api.getMe()).rejects.toMatchObject({ status: 404, code: "not_found", message: "No such match." });
     expect(onUnauthorized).not.toHaveBeenCalled();
+  });
+});
+
+describe("pathWith: filling a path's placeholders", () => {
+  it("fills and URL-encodes each value", () => {
+    expect(pathWith("/subscriptions/{sourceId}", { sourceId: "jobicy.engineering" })).toBe("/subscriptions/jobicy.engineering");
+    expect(pathWith("/subscriptions/{sourceId}", { sourceId: "a/b c" })).toBe("/subscriptions/a%2Fb%20c");
+  });
+
+  it("refuses a missing value instead of sending the placeholder", () => {
+    expect(() => pathWith("/subscriptions/{sourceId}", {})).toThrow("{sourceId}");
   });
 });

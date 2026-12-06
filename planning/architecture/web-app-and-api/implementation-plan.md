@@ -256,7 +256,13 @@ Acceptance criteria (rewritten 2026-12-02 for the fixed Jobicy feed, WEB-015):
 3. The student can subscribe and unsubscribe, and the screen shows the new state without a page reload.
 4. A 409 from subscribing is shown as "already subscribed", not as an error.
 5. The screen has no way to add a board, delete a source, or refresh.
-Status: Blocked (WEB-T07)
+Status: In Progress (2026-12-06). Built in `web/src/screens/Sources.tsx` on branch `WEB-T13-sources-screen`, stacked on WEB-T07's branch (PR #56) because it calls WEB-T07's endpoints; it merges after #56. 11 new tests in `Sources.test.tsx` and 2 in `api.test.ts` (57 in `web/`) pass, with a clean type-check and build. Breaking the 409 handling, the busy-button guard, the state update, the last-error line, or adding a Refresh button each fails a test.
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **Disabled while saving.** The Subscribe or Unsubscribe button is disabled while its request is out, so two clicks can't race (the issue Luke Campbell raised on the Settings screen, PR #60).
+- **A failed change keeps the old state** and shows an error. A 401 shows nothing, because the API client has already sent the student to sign in.
+- **"Last checked" is shown in the student's own time zone** from the API's ISO 8601 `lastSuccessAt`, and as "Not checked yet" when it's null. The last error shows the API's `lastErrorCode` as is: WEB-I01 defines no wording for the codes.
+- **`pathWith` in `api.ts`** fills `{sourceId}` in the schema path and URL-encodes it, so `request` still checks the method against the generated types. WEB-T08 to WEB-T10 can use it for `{postingKey}`.
+- **`App.tsx` now passes `api` to the screen,** as WEB-T15's branch (PR #60) does. The two branches change the same lines, so whichever merges second needs a one-line merge.
 
 ### WEB-T14: Matches and Match screens
 Depends on: WEB-T11, WEB-T08, WEB-T09, WEB-T10

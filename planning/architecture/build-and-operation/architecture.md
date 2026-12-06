@@ -520,7 +520,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | OPS-T01 criterion 4; Phase 2 working agreement | `implementation-plan.md`; `AGENTS.md` in this area and in `database` | Luke Campbell: review the per-folder `AGENTS.md` requirement and the Phase 2 rules added on 2026-11-23. |
-| OPS-T11, OPS-T12 (acceptance) | `implementation-plan.md` | Graham Cohick: record acceptance of the AWS account setup and teardown tasks (IAM user access in criterion 3, CI-only deploys in criterion 4), or say what to change (asked 2026-12-06 by Ryan Fusco, who has accepted them). |
 | OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell (OPS-015 accepted 2026-12-06; OPS-T11 and OPS-T12 acceptance still to record, re-asked 2026-12-06): review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
 | JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham Cohick accepts (2026-12-06)). |
 

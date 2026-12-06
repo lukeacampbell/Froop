@@ -41,20 +41,26 @@ export interface ApiDeps {
 }
 
 export interface Api {
-  request<P extends Path, M extends Method>(method: M, path: P, body?: JsonBody<P, M>): Promise<unknown>;
+  request<P extends Path, M extends Method>(
+    method: M,
+    path: P,
+    body?: JsonBody<P, M>,
+    headers?: Record<string, string>,
+  ): Promise<unknown>;
   getMe(): Promise<unknown>;
 }
 
 export function createApi(deps: ApiDeps): Api {
   const doFetch = deps.fetch ?? ((input: RequestInfo | URL, init?: RequestInit) => fetch(input, init));
 
-  async function request(method: string, path: string, body?: unknown): Promise<unknown> {
+  async function request(method: string, path: string, body?: unknown, extra?: Record<string, string>): Promise<unknown> {
     const token = await deps.getAccessToken();
     if (!token) {
       deps.onUnauthorized();
       throw new ApiError(401, "unauthorized", "Sign in to continue.");
     }
-    const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
+    // The token always wins over a caller's header of the same name.
+    const headers: Record<string, string> = { ...extra, Authorization: `Bearer ${token}` };
     if (body !== undefined) headers["Content-Type"] = "application/json";
     const response = await doFetch(`${deps.baseUrl}${path}`, {
       method: method.toUpperCase(),
@@ -75,7 +81,7 @@ export function createApi(deps: ApiDeps): Api {
   }
 
   return {
-    request: (method, path, body) => request(method, path, body),
+    request: (method, path, body, headers) => request(method, path, body, headers),
     getMe: () => request("get", "/me"),
   };
 }

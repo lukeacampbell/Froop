@@ -71,7 +71,7 @@ Consequences:
 
 ## Access Patterns
 
-Every way the data is read or written. They come from the RFC (pp.4–5) and the decisions since. Rows follow their defining contracts; only the regeneration amendment (DB-I04 amendment A) remains Proposed. Nothing goes into the table design unless a row here needs it.
+Every way the data is read or written. They come from the RFC (pp.4–5) and the decisions since. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) is Accepted (2026-12-06). Nothing goes into the table design unless a row here needs it.
 
 | ID | Access pattern | Needed by | Served by | Source |
 |---|---|---|---|---|
@@ -95,15 +95,15 @@ Every way the data is read or written. They come from the RFC (pp.4–5) and the
 | DB-AP18 | *Superseded by DB-AP25 (2026-12-02).* Persist dispatcher continuation/lease | dispatcher | SYSTEM#JDM / DISPATCH#{passType} | JDM-003 |
 | DB-AP19 | *Superseded for Jobicy (2026-12-02): no private sources (WEB-015).* List a user's private sources | web-app-and-api | GSI1 `USER#{sub}#SOURCES` (DB-I04) | RFC p.5, DB-I04 |
 | DB-AP20 | *Superseded by DB-AP23 (2026-12-02): feed absence isn't closure (JDM-013).* List a board's postings, to reconcile after a complete poll | job-discovery-and-matching | GSI1 `BOARD#{boardToken}#POSTINGS` (DB-I04) | JDM-002, DB-I04 |
-| DB-AP21 | Admit a regeneration request: request key, work item, and the match's active request, in one transaction | web-app-and-api (per match), job-discovery-and-matching (fan-out children) | `USER#{sub}` / `REGENREQ#…`, `WORK#…`, `MATCH#…` (DB-I04 amendment A, Proposed) | JDM-I05, WEB-013 |
-| DB-AP22 | Save and resume an upload regeneration's fan-out position | job-discovery-and-matching | `USER#{sub}` / `WORK#regen-upload:{docId}`, `fanoutCursor` (DB-I04 amendment A, Proposed) | JDM-I05 |
+| DB-AP21 | Admit a regeneration request: request key, work item, and the match's active request, in one transaction | web-app-and-api (per match), job-discovery-and-matching (fan-out children) | `USER#{sub}` / `REGENREQ#…`, `WORK#…`, `MATCH#…` (DB-I04 amendment A) | JDM-I05, WEB-013 |
+| DB-AP22 | Save and resume an upload regeneration's fan-out position | job-discovery-and-matching | `USER#{sub}` / `WORK#regen-upload:{docId}`, `fanoutCursor` (DB-I04 amendment A) | JDM-I05 |
 | DB-AP23 | List a source's recent postings, newest published first, for a new subscriber's first matches | job-discovery-and-matching | GSI1 `SOURCE#{sourceId}#POSTINGS` / `{publishedAt}#{postingKey}`, descending | DB-I04 amendment B revision 2, JDM-I01 amendment A |
 | DB-AP24 | Query, then acknowledge, pending discoveries | job-discovery-and-matching | `SOURCE#{sourceId}` / `begins_with(SK, "PENDING#")`, paginated | DB-I04 amendment B revision 2 |
 | DB-AP25 | Claim, save, and resume the feed's discovery checkpoint | job-discovery-and-matching (scraper) | `SOURCE#{sourceId}` / `DISCOVERY`, fenced conditional updates | DB-I04 amendment B, JDM-014 |
 
 ## Item Types
 
-The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) remains Proposed. The digest send claim (DEL-027) is Accepted (2026-12-06).
+The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) is Accepted (2026-12-06). The digest send claim (DEL-027) is Accepted (2026-12-06).
 
 | Item type | `PK` | `SK` | Written by (area) | Read by | Definition |
 |---|---|---|---|---|---|
@@ -120,7 +120,7 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Discovery checkpoint (`DiscoveryCheckpoint`) | `SOURCE#{sourceId}` | `DISCOVERY` | job-discovery-and-matching (scraper) | scraper | DB-I04 amendment B |
 | Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | scraper creates; Matcher checkpoints subscriberCursor and acknowledges | Matcher | DB-I04 amendments B and C |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
-| Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
+| Regeneration request key (`RegenerationRequest`) | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Accepted) |
 | Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
 
 ## Interfaces
@@ -438,5 +438,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | DB-Q11 | this file | Resolved 2026-12-06: the match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
-| DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
 | JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

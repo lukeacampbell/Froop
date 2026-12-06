@@ -144,6 +144,7 @@ Acceptance criteria:
 2. A teammate following the runbook from a fresh clone gets a working dev environment.
 3. The runbook says how to delete a student's data by hand (WEB-012, SYS-Q05).
 Status: Planned
+Companion: `aws-deploy-tracker.md` is the living status checklist for these steps and the rest of the AWS deploy (statuses and evidence per step). The runbook says how; the tracker says where we are. The `aws-deploy-tracker` subagent (`.claude/agents/aws-deploy-tracker.md`, proposed in a draft PR for OPS-T10) keeps it current.
 
 ## AWS account (Proposed, 2026-11-23)
 
@@ -177,14 +178,16 @@ Status: In Progress (2026-12-02; account setup only, which is not application co
   - S3 account-level Block Public Access
   - the credits check (criterion 2)
   - Bedrock model access (criterion 8)
+Accepted by: Ryan Fusco (2026-12-06), as account holder. Accepted by: Graham Cohick (2026-12-06), including IAM user access (criterion 3) and CI-only deploys (criterion 4). Accepted by: Luke Campbell (2026-12-06). All three owners have accepted the plan.
 
 ### OPS-T12: Tear down after the course
 Depends on: OPS-T11
 Acceptance criteria:
 1. A teardown date is set (*Rec:* one week after grades are posted).
-2. The runbook lists, in order: `terraform destroy` for dev; delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities; remove teammates' Identity Center access and the GitHub OIDC roles.
+2. The runbook lists, in order: `terraform destroy` for dev; delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities; remove teammates' IAM user and group access and the GitHub OIDC roles.
 3. A check one billing cycle later confirms the bill is $0.
-Status: Blocked (Proposed)
+Status: Blocked on completion of OPS-T11 and the end of the course.
+Accepted by: Ryan Fusco (2026-12-06). Accepted by: Graham Cohick (2026-12-06). Accepted by: Luke Campbell (2026-12-06).
 
 ## Repository workflow (Proposed, 2026-11-30)
 

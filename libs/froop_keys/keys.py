@@ -1,9 +1,8 @@
 """DB-T02: every DynamoDB key and index key in the Froop table.
 
-Formats come from DB-I01 to DB-I05 and DB-I04 amendment B revision 2 (Jobicy).
-Every builder validates its inputs, so a bad value fails here instead of
-writing a key nobody can query. Regeneration keys (DB-I04 amendment A) are
-added once that amendment is Accepted.
+Formats come from DB-I01 to DB-I05, DB-I04 amendment A (regeneration), and DB-I04
+amendment B revision 2 (Jobicy). Every builder validates its inputs, so a bad value
+fails here instead of writing a key nobody can query.
 """
 import re
 from datetime import datetime, timedelta, timezone
@@ -21,6 +20,7 @@ _ID = re.compile(r"[A-Za-z0-9._:-]{1,200}")  # docId, workId, attemptId, DOC# pa
 _HOUR = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _PUBLISHED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
+_UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")  # a request ID, lower case
 _CREATED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z")
 
 
@@ -172,6 +172,32 @@ def digest_send(sub, mode, window):
 
 def work(sub, work_id):
     return {"PK": user_pk(sub), "SK": f"WORK#{_check(work_id, _ID, 'work ID')}"}
+
+
+# --- Regeneration (DB-I04 amendment A) ----------------------------------------------
+
+def upload_regeneration_work_id(doc_id):
+    """The work ID of the command an upload with `regenerate: true` creates (JDM-I05)."""
+    return f"regen-upload:{_check(doc_id, _ID, 'docId')}"
+
+
+def match_regeneration_work_id(request_id, posting_key):
+    """The work ID of one match's regeneration. `request_id` is the parent request: the
+    Idempotency-Key UUID of a per-match command, or the upload command's work ID
+    (`regen-upload:{docId}`) for a child of an upload's fan-out (amendment A, JDM-I05)."""
+    return f"regen:{_parent_request_id(request_id)}:{_check(posting_key, _SAFE_KEY, 'posting key')}"
+
+
+def _parent_request_id(request_id):
+    if isinstance(request_id, str) and request_id.startswith("regen-upload:"):
+        upload_regeneration_work_id(request_id.removeprefix("regen-upload:"))
+        return request_id
+    return _check(request_id, _UUID, "request ID")
+
+
+def regeneration_request(sub, request_id):
+    """The request-key item (`RegenerationRequest`): it tells a replayed Idempotency-Key from a reused one."""
+    return {"PK": user_pk(sub), "SK": f"REGENREQ#{_check(request_id, _UUID, 'request ID')}"}
 
 
 def cost_reservation(sub, attempt_id):

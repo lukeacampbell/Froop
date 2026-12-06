@@ -65,12 +65,15 @@ function TermList({
   label,
   hint,
   terms,
+  disabled,
   onChange,
 }: {
   name: ListName;
   label: string;
   hint?: string;
   terms: string[];
+  /** True while a save is in flight, so the response can't overwrite an edit made meanwhile. */
+  disabled: boolean;
   onChange: (terms: string[]) => void;
 }) {
   const [draft, setDraft] = useState("");
@@ -78,6 +81,7 @@ function TermList({
 
   function add(event: FormEvent) {
     event.preventDefault();
+    if (disabled) return;
     const found = termProblem(terms, draft);
     if (found) {
       setProblem(found);
@@ -99,7 +103,7 @@ function TermList({
           {terms.map((term) => (
             <li key={term}>
               <span>{term}</span>{" "}
-              <button type="button" aria-label={`Remove ${term} from ${label}`} onClick={() => onChange(terms.filter((t) => t !== term))}>
+              <button type="button" aria-label={`Remove ${term} from ${label}`} disabled={disabled} onClick={() => onChange(terms.filter((t) => t !== term))}>
                 Remove
               </button>
             </li>
@@ -113,7 +117,7 @@ function TermList({
           name={name}
           value={draft}
           maxLength={MAX_TERM_LENGTH}
-          disabled={terms.length >= MAX_TERMS}
+          disabled={disabled || terms.length >= MAX_TERMS}
           onChange={(event) => {
             setDraft(event.target.value);
             setProblem(null);
@@ -122,7 +126,7 @@ function TermList({
             if (event.key === "Enter") add(event);
           }}
         />{" "}
-        <button type="button" disabled={terms.length >= MAX_TERMS} onClick={add}>
+        <button type="button" disabled={disabled || terms.length >= MAX_TERMS} onClick={add}>
           Add
         </button>
         <span className="hint"> {terms.length} of {MAX_TERMS} terms</span>
@@ -206,6 +210,7 @@ export function Settings({ api }: { api: Api }) {
                   name="deliveryMode"
                   value={mode.value}
                   checked={settings.deliveryMode === mode.value}
+                  disabled={saving}
                   onChange={() => change({ ...settings, deliveryMode: mode.value })}
                 />{" "}
                 {mode.label}
@@ -220,6 +225,7 @@ export function Settings({ api }: { api: Api }) {
               label={list.label}
               hint={list.hint}
               terms={settings[list.name]}
+              disabled={saving}
               onChange={(terms) => change({ ...settings, [list.name]: terms })}
             />
           ))}

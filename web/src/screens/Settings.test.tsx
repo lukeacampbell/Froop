@@ -174,6 +174,32 @@ describe("criterion 4: saving", () => {
     expect(await screen.findByText("Settings saved.")).toBeTruthy();
   });
 
+  it("disables the editable controls while saving, so a late response can't overwrite an edit", async () => {
+    let finish!: (value: unknown) => void;
+    const { api, request } = fakeApi(STORED, (body) => new Promise((resolve) => (finish = () => resolve(me(body as SettingsValues)))));
+    await renderScreen(api);
+    fireEvent.click(screen.getByRole("button", { name: "Save settings" }));
+    await waitFor(() => expect(putCalls(request)).toHaveLength(1));
+
+    // Mid-save: every editable control is disabled, and an attempted edit changes nothing.
+    for (const radio of screen.getAllByRole("radio")) expect((radio as HTMLInputElement).disabled).toBe(true);
+    for (const label of ["Title includes", "Title excludes", "Location includes"]) {
+      expect((screen.getByLabelText(`New term for ${label}`) as HTMLInputElement).disabled).toBe(true);
+      expect((within(group(`Add to ${label}`)).getByRole("button", { name: "Add" }) as HTMLButtonElement).disabled).toBe(true);
+    }
+    for (const remove of screen.getAllByRole("button", { name: /^Remove / })) expect((remove as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.change(screen.getByLabelText("New term for Title excludes"), { target: { value: "staff" } });
+    fireEvent.keyDown(screen.getByLabelText("New term for Title excludes"), { key: "Enter" });
+    fireEvent.click(screen.getByRole("radio", { name: /Instant/ }));
+
+    finish(undefined);
+    expect(await screen.findByText("Settings saved.")).toBeTruthy();
+    // What is shown is what was saved, and the controls work again.
+    expect((screen.getByRole("radio", { name: /Daily digest/ }) as HTMLInputElement).checked).toBe(true);
+    expect(screen.getByRole("list", { name: "Title excludes terms" }).textContent).not.toContain("staff");
+    expect((screen.getByRole("radio", { name: /Instant/ }) as HTMLInputElement).disabled).toBe(false);
+  });
+
   it("shows a 400 as a message and keeps what the student entered", async () => {
     const { api } = fakeApi(
       STORED,

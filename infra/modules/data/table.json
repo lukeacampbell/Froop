@@ -45,7 +45,7 @@
         ],
         "Projection": {
           "ProjectionType": "INCLUDE",
-          "NonKeyAttributes": ["createdAt", "renderStatus", "notifyStatus", "appliedAt", "generation", "pdfKey"]
+          "NonKeyAttributes": ["createdAt", "renderStatus", "notifyStatus", "appliedAt", "generation", "pdfKey", "title", "company", "location"]
         }
       }
     ]

@@ -1,0 +1,56 @@
+# WEB-T16 criterion 6 (WEB-014 amendment): a pull request that changes the API or the dashboard
+# regenerates the dashboard's TypeScript types from the API's OpenAPI schema, and fails if they
+# differ from the committed web/src/api-types.gen.ts. Fix a failure with `npm run generate:types`
+# in web/ and commit the result.
+# A separate workflow so it doesn't touch ci.yml while OPS-T06 (PR #61) rewrites it; it can move
+# into ci.yml's dashboard job later.
+name: API types
+
+on:
+  pull_request:
+    paths:
+      - 'services/api/**'
+      - 'libs/**'
+      - 'web/**'
+      - '.github/workflows/api-types.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'services/api/**'
+      - 'libs/**'
+      - 'web/**'
+      - '.github/workflows/api-types.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  api-types:
+    name: Dashboard types match the API schema
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Install the API's requirements (the schema comes from the API's own code)
+        run: python -m pip install -r services/api/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install the dashboard's packages (openapi-typescript at the locked version)
+        run: npm ci
+        working-directory: web
+      - name: Regenerate the types
+        run: npm run generate:types
+        working-directory: web
+        env:
+          FROOP_API_PYTHON: python
+      - name: Fail if they differ from the committed ones
+        run: |
+          if ! git diff --exit-code -- web/src/api-types.gen.ts; then
+            echo "::error file=web/src/api-types.gen.ts::The committed types don't match the API's schema. Run 'npm run generate:types' in web/ and commit the result."
+            exit 1
+          fi

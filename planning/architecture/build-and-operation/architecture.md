@@ -241,7 +241,7 @@ Consequences:
 - The dashboard's build settings come from Terraform outputs, so nothing is hard-coded in the repository.
 
 ### OPS-013: Deploy only a dev environment for this version
-Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell(2026-12-3).
+Status: Accepted. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell (2026-12-03).
 Date: 2026-11-23
 Context: The project is due in mid-December 2026 and runs on free-tier budgets (OPS-009). The RFC (p.6–7) and OPS-001, OPS-005, and OPS-012 assume two environments, `envs/dev` and `envs/prod`. A second environment doubles the bootstrap, the deploy paths, the manual steps (SES recipients, Bedrock model access, catalog seed), and the chance of an unexpected bill, and the demo doesn't need it.
 Decision:
@@ -251,9 +251,9 @@ Decision:
 Alternatives:
 - Dev and prod, as in the RFC. Rejected for now: twice the setup and cost for no demo benefit.
 Consequences:
-- OPS-T02, OPS-T03, and OPS-T06 drop their prod parts once this is Accepted.
+- OPS-T02, OPS-T03, and OPS-T06 drop their prod parts (done 2026-12-06, now that this is Accepted).
 - Settings that were "per environment" (the sign-up switch WEB-004, CORS origins WEB-010, the caps OPS-002/OPS-010, the budget OPS-009) are set once, in dev's `tfvars`.
-- The revised RFC's "Environments and state" and CI/CD sections change once this is Accepted.
+- The revised RFC's "Environments and state" and CI/CD sections change (done 2026-12-06, now that this is Accepted).
 
 ### OPS-014: The CloudFront signing key pair is made by hand, never by Terraform
 Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.

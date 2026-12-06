@@ -148,3 +148,38 @@ class Criterion5NothingElseChanges(AppliedTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class Criterion2RepeatIsOneAtomicWrite(AppliedTestCase):
+    """A repeat PUT is a single UpdateItem, so it has no read to race with a DELETE."""
+
+    def test_put_is_one_update_with_if_not_exists_and_no_read(self):
+        calls = []
+        real_update = self.table.update_item
+        self.table.update_item = lambda **kw: (calls.append(("update", kw)), real_update(**kw))[1]
+        self.table.get_item = lambda **kw: self.fail("PUT must not read the item back")
+        invoke("PUT", f"/matches/{KEY}/applied", sub=SUB)
+        self.clock_value = LATER
+        status, payload = invoke("PUT", f"/matches/{KEY}/applied", sub=SUB)
+        self.assertEqual((status, payload), (200, {"appliedAt": FIRST}))
+        self.assertEqual(len(calls), 2)
+        for _, kw in calls:
+            self.assertEqual(kw["UpdateExpression"], "SET appliedAt = if_not_exists(appliedAt, :now)")
+            self.assertEqual(kw["ConditionExpression"], "attribute_exists(PK)")
+            self.assertEqual(kw["ReturnValues"], "ALL_NEW")
+            self.assertEqual(set(kw["Key"]), {"PK", "SK"})
+
+    def test_a_delete_between_two_puts_is_not_a_404_for_the_first(self):
+        # The old flow (failed condition, then GetItem) returned 404 here if the DELETE landed between.
+        invoke("PUT", f"/matches/{KEY}/applied", sub=SUB)
+        real_update = self.table.update_item
+
+        def update_then_clear(**kw):
+            result = real_update(**kw)
+            self.table.update_item = real_update
+            self.table.delete_item(Key=froop_keys.match(SUB, KEY))
+            return result
+
+        self.table.update_item = update_then_clear
+        status, payload = invoke("PUT", f"/matches/{KEY}/applied", sub=SUB)
+        self.assertEqual((status, payload), (200, {"appliedAt": FIRST}))

@@ -36,22 +36,21 @@ class AppliedStore:
         """`PUT .../applied`: set `appliedAt` once, and return the first value on a repeat."""
         key = self._key(sub, posting_key)
         now = self.clock()
+        # One atomic write: set it only if absent, and read back the stored value (ALL_NEW: UPDATED_NEW omits an unchanged attribute). No second
+        # read, so a concurrent DELETE can't turn an existing match into a 404.
         try:
-            self.table.update_item(
+            response = self.table.update_item(
                 Key=key,
-                UpdateExpression="SET appliedAt = :now",
-                ConditionExpression="attribute_exists(PK) AND attribute_not_exists(appliedAt)",
+                UpdateExpression="SET appliedAt = if_not_exists(appliedAt, :now)",
+                ConditionExpression="attribute_exists(PK)",
                 ExpressionAttributeValues={":now": now},
+                ReturnValues="ALL_NEW",
             )
-            return now
         except ClientError as error:
             if error.response["Error"]["Code"] != "ConditionalCheckFailedException":
                 raise
-        # Either it was already marked (keep the first time) or there is no such match.
-        item = self.table.get_item(Key=key, ConsistentRead=True, ProjectionExpression="appliedAt").get("Item")
-        if not item or "appliedAt" not in item:
-            raise _no_such_match()
-        return item["appliedAt"]
+            raise _no_such_match() from None
+        return response["Attributes"]["appliedAt"]
 
     def clear_applied(self, sub: str, posting_key: str) -> None:
         """`DELETE .../applied`: clear `appliedAt`, whether or not it was set."""

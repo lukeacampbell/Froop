@@ -36,6 +36,11 @@ class SourcesTestCase(unittest.TestCase):
         self.table.put_item(Item={**froop_keys.discovery_checkpoint(), "itemType": "DiscoveryCheckpoint",
                                   "leaseOwner": "secret-lease", "cursor": "secret-cursor"})
         self.store = SourceStore(self.table, clock=lambda: NOW)
+        # moto accepts extra attributes in Key; real DynamoDB rejects them. Record what is sent.
+        self.keyed = []
+        self.table.meta.client.meta.events.register(
+            "provide-client-params.dynamodb.*", lambda params, model, **kw: self.keyed.append(
+                (model.name, params.get("Key"))))
         self.enterContext(patch.dict(app.dependency_overrides, {get_source_store: lambda: self.store}))
 
     def item(self, sub, source_id=FEED):
@@ -84,7 +89,8 @@ class Criterion2ReadsTheSourceRecordOnly(SourcesTestCase):
         self.table.query = self.table.scan = lambda **kw: self.fail("GET /sources must read by key only")
         status, payload = invoke("GET", "/sources", sub=SUB)
         self.assertEqual(status, 200)
-        self.assertEqual(reads, [froop_keys.source_meta(FEED), froop_keys.subscription(SUB, FEED)])
+        pk = lambda key: {"PK": key["PK"], "SK": key["SK"]}
+        self.assertEqual(reads, [pk(froop_keys.source_meta(FEED)), pk(froop_keys.subscription(SUB, FEED))])
 
     def test_the_response_has_no_checkpoint_fields(self):
         _, payload = invoke("GET", "/sources", sub=SUB)
@@ -196,3 +202,22 @@ class Criterion7OneStudentAtATime(SourcesTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class KeyShape(SourcesTestCase):
+    """GetItem and DeleteItem Keys carry exactly PK and SK; PutItem keeps the index attributes."""
+
+    def test_get_and_delete_send_only_the_primary_key(self):
+        invoke("POST", f"/subscriptions/{FEED}", sub=SUB)
+        invoke("GET", "/sources", sub=SUB)
+        invoke("DELETE", f"/subscriptions/{FEED}", sub=SUB)
+        keyed = [(name, key) for name, key in self.keyed if key is not None]
+        self.assertTrue({"GetItem", "DeleteItem"} <= {name for name, _ in keyed})
+        for name, key in keyed:
+            self.assertEqual({"PK", "SK"}, set(key), name)
+
+    def test_put_keeps_the_index_attributes(self):
+        invoke("POST", f"/subscriptions/{FEED}", sub=SUB)
+        stored = self.item(SUB)
+        self.assertEqual(froop_keys.subscription(SUB, FEED)["GSI1PK"], stored["GSI1PK"])
+        self.assertEqual(froop_keys.subscription(SUB, FEED)["GSI1SK"], stored["GSI1SK"])

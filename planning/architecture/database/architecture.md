@@ -118,7 +118,7 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Work | USER#{sub} | WORK#{workId} | job-discovery-and-matching | JDM workers | DB-I04 |
 | *Dispatcher checkpoint (superseded for Jobicy, 2026-12-02: no dispatcher)* | SYSTEM#JDM | DISPATCH#{passType} | job-discovery-and-matching | dispatcher | DB-I04 |
 | Discovery checkpoint (`DiscoveryCheckpoint`) | `SOURCE#{sourceId}` | `DISCOVERY` | job-discovery-and-matching (scraper) | scraper | DB-I04 amendment B |
-| Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | job-discovery-and-matching (scraper) | Matcher | DB-I04 amendment B revision 2 |
+| Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | scraper creates; Matcher checkpoints subscriberCursor and acknowledges | Matcher | DB-I04 amendments B and C |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
 | Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
 | Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
@@ -195,7 +195,7 @@ Contract:
 Accepted by: Ryan Fusco (2026-11-19; the complexity risk in JDM-Q04 still stands), Graham Cohick (2026-11-19; the pending regeneration amendment below comes back to him separately). Luke Campbell (2026-11-21). DB-I01/I03 are Accepted; DB-I02 remains Proposed pending DB-Q10.
 
 #### DB-I04 amendment A: Regeneration commands
-Status: Proposed. Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.
+Status: Accepted (2026-12-06). Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.
 Written by: web-app-and-api (creates commands), job-discovery-and-matching (every later state change)
 Consumers: job-discovery-and-matching, web-app-and-api, delivery (reads `generation`)
 Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
@@ -222,7 +222,19 @@ Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
 - **Delivery:** unchanged. The Renderer already drops a render whose `generation` is lower than the match's (DEL-017), so an older render that finishes late loses.
 - **Retention:** commands, child work, and request-key items have no TTL while the match exists, like other final work (DB-I04).
 - **New access patterns:** DB-AP21 (admit a regeneration request in one transaction) and DB-AP22 (save and resume the fan-out cursor). Finding pending commands reuses DB-AP16, and choosing matches reuses DB-AP13.
-Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
+Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell (2026-12-06, Matcher consumer and database co-owner). Retaining the durable command and generation lets replay preserve the intended match and delivery state.
+
+#### DB-I04 amendment C: Jobicy Matcher work and enrollment receipts
+
+Status: Accepted. Accepted by: Luke Campbell (2026-12-05), Ryan Fusco (2026-12-05, build-and-operation and database co-owner) and Graham Cohick (2026-12-05, build-and-operation and database co-owner; JDM-I02 producer), per the conditional acceptance recorded in Ryan’s review of PR #52.
+For this amendment, workType distinguishes new_match, upload_regenerate, per_match_regenerate and subscription_backfill. The completed receipt has no posting or lease fields. Recovery skips receipts. Regeneration command details remain in amendment A.
+Access patterns reuse DB-AP16 for work recovery, DB-AP23 for enrollment selection and DB-AP24 for pending discovery. To record posting_expired before acknowledging a pending posting, emit an OPS-I04 JSON log event with postingKey and sourceId; no per-user Work exists for this outcome.
+
+- PendingDiscovery stores optional subscriberCursor, the last fully committed subscriber-page DynamoDB key. Advance it only after all eligible work for that page is durable.
+- Per-posting Work uses workType=new_match and the deterministic new:{postingKey} work ID. matchQueueSentAt is an optional epoch-second SQS acknowledgement. Clear it when returning work to pending for redispatch.
+- Enrollment-created new-match work carries discoveryOrigin=subscription_backfill. JDM-T07 stores deliveryMode=daily on a newly created backlog match. Existing work preserves its origin and progress.
+- One completed Work receipt per user at backfill:jobicy.engineering has workType=subscription_backfill, subscriptionCreatedAt and ordered postingKeys (up to 25). Commit it with the selected work, checking current membership and settings. Re-enrollment may replace it only under the new membership timestamp; replay returns the original selection. Receipts do not enter the match queue.
+- Ranking uses the existing renderPayload (serialized JDM-I03 payload, at most 200 KiB), docId and rankingVersion fields.
 
 #### DB-I05: Profile and Settings items
 Status: Accepted (2026-11-19). Proposed by Graham Cohick, whose area writes both items (answers his part of DB-Q01). Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).

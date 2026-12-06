@@ -581,7 +581,7 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
 
-**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes.**
+**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes. Accepted by: Graham Cohick (2026-12-06, as consumer; checked against `libs/experience_bank/contracts/get_bank.example.json` and how `services/api` calls `create_upload`, `upload_status`, `get_bank`, and `delete_bank`). Waiting for: Luke Campbell.**
 - **The package is a class:** `ExperienceBank(table, s3, uploads_bucket)`, or `ExperienceBank.from_env()` in a Lambda, which reads `TABLE_NAME`, `UPLOADS_BUCKET`, and the optional `UPLOAD_PENDING_TIMEOUT_SECONDS` (default 600, EB-021). Its methods are the functions above.
 - **`get_bank`** returns `{docId, status, header, sections: {category: [section]}, unclassified: [...]}`. The exact shape is in `libs/experience_bank/contracts/get_bank.example.json`, and a test keeps that file equal to the real output.
 - **`get_items`** returns `{items: {id: item}, missing: [ids]}`.

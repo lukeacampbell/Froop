@@ -81,7 +81,7 @@ Acceptance criteria:
 5. `upload_status(sub, docId=None)` returns one of `none`, `awaiting_file`, `pending`, `parsed`, `parsed_with_unclassified`, `failed`, or `expired`, with a reason when failed. It reports `expired` when `uploadExpiresAt` has passed with no file, and `failed` with reason `timeout` when the upload has been `pending` for more than the configured limit (default 10 minutes, EB-021). Given a `docId`, it also says whether that upload is the current bank.
 6. `supported_templates()` returns the macro list used by T04 and by the delivery template (DEL-001). `allowed_commands()` returns the EB-023 command lists, used by T04 and by the Renderer (DEL-023).
 7. Every function is scoped to the given `sub`, and no function returns another student's items.
-Status: Done (2026-12-05). Merged to `main` in PR #15. Its unit tests pass in CI: `ci.yml` ran them on `main` at commit cca3455. All seven criteria are built and tested in `libs/experience_bank/test_bank.py`. The return shapes it documents under EB-I03 are still `Proposed`, waiting for Graham Cohick and Luke Campbell to confirm them as consumers.
+Status: Done (2026-12-05). Merged to `main` in PR #15. Its unit tests pass in CI: `ci.yml` ran them on `main` at commit cca3455. All seven criteria are built and tested in `libs/experience_bank/test_bank.py`. The return shapes it documents under EB-I03 are still `Proposed`: Graham Cohick confirmed them as a consumer (2026-12-06), and they wait for Luke Campbell.
 
 ### EB-T02: Issue upload links (`create_upload`)
 Depends on: EB-T01, EB-018, EB-019, EB-I01, OPS-I02

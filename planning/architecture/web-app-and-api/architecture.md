@@ -580,4 +580,3 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| EB-I03 return shapes | `experience-bank/architecture.md` | Graham Cohick: as a consumer, confirm the return shapes and the `ExperienceBank` class that EB-T01 documents under EB-I03 (Proposed 2026-12-02). WEB-T06 already uses them (added 2026-12-05). |

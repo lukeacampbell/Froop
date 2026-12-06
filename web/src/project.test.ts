@@ -78,11 +78,17 @@ describe("criterion 9: generated API types", () => {
   });
 
   it("is the only place request and response shapes are declared", () => {
-    // The Settings screen (WEB-T15) reads and writes the settings fields by name, so it is
-    // allowed to mention them. It declares no shape: its types come from the generated file.
-    for (const file of shipped.filter((f) => !f.endsWith("api-types.gen.ts") && !/[\\/]Settings\.tsx$/.test(f))) {
-      const text = readFileSync(file, "utf8");
-      expect(text, file).not.toMatch(/deliveryMode|titleIncludes|renderStatus|postingSnapshot/);
+    // A screen may read and write the API's fields by name (the Settings screen has to), but it
+    // may not declare them: no annotation such as `deliveryMode: string` or `titleIncludes: string[]`.
+    const declared = /\b(deliveryMode|titleIncludes|titleExcludes|locationIncludes|renderStatus|postingSnapshot)\??\s*:\s*(string|number|boolean|unknown|null|any|Array|\w+\[\])/;
+    for (const file of shipped.filter((f) => !f.endsWith("api-types.gen.ts"))) {
+      expect(readFileSync(file, "utf8"), file).not.toMatch(declared);
     }
+  });
+
+  it("is where the Settings screen takes its types from", () => {
+    const screen = readFileSync(join(web, "src", "screens", "Settings.tsx"), "utf8");
+    expect(screen).toMatch(/from "\.\.\/api-types\.gen"/);
+    expect(screen).not.toMatch(/\b(interface)\b/);
   });
 });

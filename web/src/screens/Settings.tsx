@@ -5,8 +5,11 @@ import type { Api } from "../api";
 import { ApiError } from "../api";
 import type { components } from "../api-types.gen";
 
+// Every shape comes from the generated file (WEB-T11 criterion 9); none is declared here.
+type Me = components["schemas"]["MeOut"];
 export type SettingsValues = components["schemas"]["SettingsBody"];
-type ListName = "titleIncludes" | "titleExcludes" | "locationIncludes";
+/** The settings fields that hold a list of terms. */
+type ListName = { [K in keyof SettingsValues]: SettingsValues[K] extends string[] ? K : never }[keyof SettingsValues];
 
 // The limits of WEB-008 and DB-I05, checked here so a request is never sent for them (criterion 3).
 export const MAX_TERMS = 20;
@@ -39,7 +42,7 @@ export function termProblem(terms: string[], term: string): string | null {
 }
 
 function readSettings(payload: unknown): SettingsValues {
-  const settings = (payload as { settings?: Partial<SettingsValues> } | null)?.settings;
+  const settings = (payload as Partial<Me> | null)?.settings as Partial<SettingsValues> | undefined;
   if (
     !settings ||
     typeof settings.deliveryMode !== "string" ||

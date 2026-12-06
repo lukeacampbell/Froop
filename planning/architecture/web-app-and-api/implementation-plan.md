@@ -257,11 +257,11 @@ Acceptance criteria:
 4. Saving sends the whole settings object with `PUT /me`. A 400 from the API is shown as a message, and the form keeps what the student entered.
 5. The screen tells the student that an empty "title includes" list matches every posting.
 Status: In Progress (2026-12-06). Built on branch `WEB-T15-settings-screen`; it becomes Done once the PR merges and CI runs the dashboard's tests (WEB-T16 isn't built yet, so for now the tests are run locally).
-Implementation notes (2026-12-06), for Graham Cohick to confirm:
+Implementation notes (2026-12-06), confirmed by Graham Cohick (2026-12-06):
 - **The screen loads its own copy with `GET /me`** when it opens, through `api.request`, rather than reusing the shell's call. The shell's `GET /me` (WEB-T11 criterion 4) stays as it is and its result isn't shared. This costs one extra request when the student opens Settings.
 - **The form also refuses an empty term and a repeat (ignoring case)** before any request, the two other cases the API answers 400 for (WEB-T05 criterion 5). At 20 terms the list's add controls are switched off, and the input stops at 60 characters.
 - **After a successful save the screen shows what `PUT /me` returned** (terms trimmed, as stored).
-- **`web/src/project.test.ts` was changed by one condition:** its "only place shapes are declared" check now skips `Settings.tsx`, because a settings form has to name the fields. The screen declares no shape of its own; its type is `components["schemas"]["SettingsBody"]` from the generated file.
+- **`web/src/project.test.ts` rule for "the only place shapes are declared" now checks declarations, not names, and has no exception for any file.** The old check forbade the words `deliveryMode`, `titleIncludes`, `renderStatus`, and `postingSnapshot` anywhere outside the generated file, which no settings form can meet, because it has to read and write those fields. The rule's purpose (WEB-T11 criterion 9) is that no shape is written by hand, so the check now forbids a type annotation on any of those fields (`deliveryMode: string`, `titleIncludes: string[]`) in every shipped file, and a second test requires `Settings.tsx` to import its types from the generated file and declare no `interface`. `Settings.tsx` takes `MeOut` and `SettingsBody` from `api-types.gen.ts`, and derives the names of the list fields from `SettingsBody` rather than redeclaring them.
 - **Delivery mode** is three radio buttons, with the labels `Instant`, `Hourly digest`, and `Daily digest`.
 
 ### WEB-T16: Build and publish the dashboard in CI

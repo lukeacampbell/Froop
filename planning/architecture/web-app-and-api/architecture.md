@@ -592,3 +592,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
+| OPS-T11, OPS-T12 | `build-and-operation/implementation-plan.md` | Graham Cohick: record acceptance of the AWS account setup and teardown tasks (Ryan Fusco accepted 2026-12-06). Nothing can be applied to the account until all three owners agree. |

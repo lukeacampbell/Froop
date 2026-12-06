@@ -13,6 +13,8 @@ later state change. Two commands:
 After a write commits, the work reference is sent to the match queue (JDM-I02). Sending
 is best effort: the pending work item is the source of truth, and the dispatcher's
 recovery scan finds work that was never sent (JDM-004).
+Once SQS accepts it, the command is stamped `matchQueueSentAt` (DB-I04), as the Matcher
+stamps its own work, so recovery can tell sent work from unsent.
 """
 import json
 import logging
@@ -186,4 +188,28 @@ class RegenerationStore:
                                   MessageBody=json.dumps({"schemaVersion": 1, "sub": sub, "workId": work_id}))
         except Exception as error:  # noqa: BLE001 - recovery picks the work up (JDM-004)
             log.warning(json.dumps({"event": "match_queue_send_failed", "workId": work_id,
+                                    "errorType": type(error).__name__}))
+            return
+        self._stamp_sent(sub, work_id)
+
+    def _stamp_sent(self, sub, work_id):
+        """Record that SQS accepted the reference (`matchQueueSentAt`, DB-I04), so recovery
+        doesn't send it again. Only a command that is still pending and unstamped is marked:
+        once the Matcher has claimed it, the marker is the Matcher's. Like the send, this is
+        best effort. Without the marker, recovery sends the reference once more, and the
+        consumer's conditional claim makes that harmless."""
+        try:
+            self.client.update_item(
+                TableName=self.table, Key=_encode(work(sub, work_id)),
+                UpdateExpression="SET matchQueueSentAt = :now",
+                ConditionExpression="#s = :pending AND attribute_not_exists(matchQueueSentAt)",
+                ExpressionAttributeNames={"#s": "state"},
+                ExpressionAttributeValues=_encode({":now": int(self.clock()), ":pending": "pending"}))
+        except ClientError as error:
+            if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
+                return  # already claimed, or already stamped
+            log.warning(json.dumps({"event": "match_queue_stamp_failed", "workId": work_id,
+                                    "errorType": type(error).__name__}))
+        except Exception as error:  # noqa: BLE001 - the request has succeeded; recovery resends
+            log.warning(json.dumps({"event": "match_queue_stamp_failed", "workId": work_id,
                                     "errorType": type(error).__name__}))

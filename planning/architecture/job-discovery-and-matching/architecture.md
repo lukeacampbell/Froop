@@ -233,6 +233,7 @@ remain Proposed until their other owners confirm them.
   preserving the existing user-selectable instant mode for genuinely new matches.
   Ask Ryan to confirm backfill routing for an instant-mode user before implementing
   it; this does not change the render payload or silently rewrite their Settings.
+  *Ryan Fusco's answer (2026-12-06): confirmed. Backfilled matches go to the dashboard and the next digest, never an instant burst of emails, and the student's Settings are not changed. Delivery's side is DEL-028.*
 - **Student defaults:** accept DB-I05 amendment A's five title terms for newly
   created Settings only. Reason: internship-only defaults unnecessarily suppress
   junior roles. Existing literal-substring matching is unchanged; the defaults
@@ -244,6 +245,7 @@ remain Proposed until their other owners confirm them.
   Explicit provider-aware eligibility replaces the old active-field assumption.
   DB-I04 amendment B revision 2 in database/architecture.md is the proposed contract. Ryan must
   confirm the publication-time choice; Graham must confirm the eligibility rule.
+  *Ryan Fusco (2026-12-06): the publication-time choice is confirmed, as accepted in his 2026-12-02 answer to revision 2 in database/architecture.md; only Graham's eligibility rule is open.*
 - **JDM-Q10:** use one shared dev state key, `froop/dev/terraform.tfstate`; remove
   reserved concurrency while retaining event-source maximum 2 and fenced leases;
   require Ryan's approval on the protected froop-dev environment before deployment.
@@ -291,6 +293,7 @@ private-board endpoints.
 - Initial backlog appears in the dashboard/next digest; new discoveries obey the
   user's configured delivery mode. Ryan confirms instant-user backfill routing
   before implementation. Unsubscribe stops new work, not historical matches.
+  *Ryan Fusco (2026-12-06): backfill routing confirmed (dashboard and next digest only); see DEL-028 in delivery.*
 - DB-I04 amendment B revision 2 supplies the required catalog/postings queries.
 
 Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, consumer: web-app-and-api; PR #6 approval). Both owners have accepted. One point Graham Cohick raised in that approval is still open and doesn't block this acceptance: the amendment doesn't say which side creates the backlog work on a first subscription, the API or the worker. WEB-T07 stays Blocked until it does.
@@ -372,7 +375,7 @@ Jobicy. The shared text converter has no provider dependency.
 | JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
 | JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; Ryan accepts with conditions and Graham's subsequent in-person agreement was reported by Luke (2026-12-03); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
 | JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; Ryan accepts with conditions and Graham's subsequent in-person agreement was reported by Luke (2026-12-03); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
-| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Answered by Ryan; Luke included attribution in proposed DB-I04 amendment B revision 2; implementation pending |
+| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Answered by Ryan (confirmed again 2026-12-06: `jobicy.{id}` is compatible, and the email wording is DEL-025); Luke included attribution in proposed DB-I04 amendment B revision 2; implementation pending |
 | JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Scope agreed; Luke updated JDM-001/JDM-013, SYS-Q04 and the revised RFC (2026-12-02); shared implementation contracts remain pending |
 
 **JDM-Q08 - API, settings and enrollment.** Graham: the deployed source proposal
@@ -400,6 +403,7 @@ Luke's response (2026-12-02): accept WEB-015's opt-in model and newest-25
 filtered onboarding, as specified in JDM-015 / JDM-I01 amendment A. Please confirm
 publication-time ordering and META health fields; delivery backfill routing remains
 pending Ryan. Luke accepts the default-title amendment at DB-I05 amendment A.
+*Ryan Fusco (2026-12-06): backfill routing is answered above (dashboard and next digest, no instant burst, Settings unchanged; DEL-028). Publication-time ordering was accepted by him on 2026-12-02 (DB-I04 amendment B revision 2).*
 
 **JDM-Q09 - Shared schema and recovery.** All owners: review DB-I04 amendment B
 against `libs/froop_keys` and `services/scraper/dynamo_discovery.py`. It adds
@@ -535,7 +539,7 @@ collector. Shared scope acceptance and browser/EC2 expansion are not implied.
 in JDM-013, SYS-Q04 and the revised RFC. Database and operations adoption are still
 pending separately. Luke accepts Ryan's attribution-in-snapshot requirement.
 
-**Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
+**Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan *(Ryan Fusco, 2026-12-06: no longer waiting; he accepted JDM-I05 and the WEB-Q08 clarification, EB-I03, 2026-11-19 to 2026-11-23)*. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
 
 
 - **JDM-Q01:** Graham: agree JDM-I01, settings (`titleIncludes`, `titleExcludes`, `locationIncludes`, `deliveryMode`), and durable regeneration command producer contract. Upload regeneration must wait for successful bank replacement; per-match commands must authorize `sub` and use an idempotent request ID. Blocks JDM-T03/T07/T09; API task IDs now exist: WEB-T07 and WEB-T10.
@@ -591,6 +595,7 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | DB-Q11 | `database/architecture.md` | Resolved by DB-Q11 (2026-12-06). JDM-T07 writes the three immutable snapshot display fields at match creation; GSI3 projects them for the feed. |
 | WEB-015 | `web-app-and-api/architecture.md` | Luke Campbell: Graham Cohick answered JDM-Q08 (2026-12-02). Amend JDM-I01 for the one fixed feed, and accept or change the first-matches rule (last 7 days, newest 25). |
 | DB-I05 amendment A | `database/architecture.md` | Luke Campbell: as a co-owner and reader, accept the new default title filter (`intern`, `junior`, `entry`, `new grad`, `graduate`). |
+| OPS-T11, OPS-T12 | `build-and-operation/implementation-plan.md` | Luke Campbell: record acceptance of the AWS account setup and teardown tasks (Ryan Fusco accepted 2026-12-06; Graham Cohick asked). Needed before JDM-T10 can deploy. |
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |
 | Repository `AGENTS.md` | `AGENTS.md` at the repository root | Luke Campbell: check the Code Map rows for this area's folders, and add a Phase 2 block to this area's `AGENTS.md` like the ones in the other areas (added 2026-11-23). |
 | EB-I03 return shapes | `experience-bank/architecture.md` | Resolved 2026-12-06: Luke confirmed the ExperienceBank class and EB-I03 return shapes for Matcher. |

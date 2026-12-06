@@ -166,3 +166,27 @@ run "a_render_queue_with_a_short_visibility_timeout_is_refused" {
   }
   expect_failures = [aws_lambda_event_source_mapping.render]
 }
+
+# OPS-T03 criterion 3: log retention is a setting, not 14 in code (OPS-015).
+run "log_retention_is_a_setting" {
+  command = plan
+  variables {
+    log_retention_days = 30
+  }
+  assert {
+    condition = alltrue([
+      aws_cloudwatch_log_group.parser.retention_in_days == 30,
+      aws_cloudwatch_log_group.renderer.retention_in_days == 30,
+      aws_cloudwatch_log_group.notifier.retention_in_days == 30,
+    ])
+    error_message = "All three resumes log groups follow log_retention_days."
+  }
+}
+
+run "log_retention_defaults_to_14_days" {
+  command = plan
+  assert {
+    condition     = aws_cloudwatch_log_group.renderer.retention_in_days == 14
+    error_message = "OPS-015's default is 14 days."
+  }
+}

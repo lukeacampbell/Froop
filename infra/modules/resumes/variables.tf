@@ -54,6 +54,12 @@ variable "resume_link_domain" { type = string }
 
 variable "alarm_topic_arn" { type = string }
 
+variable "log_retention_days" {
+  description = "How long the parser's, Renderer's, and Notifier's logs are kept (OPS-015)."
+  type        = number
+  default     = 14
+}
+
 variable "permissions_boundary_arn" {
   type    = string
   default = null

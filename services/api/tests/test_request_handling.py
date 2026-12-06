@@ -4,6 +4,7 @@ Every request goes through the real Lambda entry point (`handler.handler`) as an
 API Gateway HTTP API (payload 2.0) event, so the tests cover the same path a
 deployed request takes, including how the authorizer's claims arrive.
 """
+import inspect
 import json
 import os
 import logging
@@ -132,9 +133,27 @@ ROUTES = [
 ]
 
 
-# Routes whose handlers are still placeholders. `/me` (WEB-T05), `/uploads` and
-# `/experience` (WEB-T06), and regeneration (WEB-T10) are built.
-STUB_ROUTES = [route for route in ROUTES if (route[0], route[1]) not in BUILT]
+def is_placeholder(method, path):
+    """True while the route's handler is still the `not_built` stub, whatever task builds it."""
+    for route in routes.router.routes:
+        if method in route.methods and route.path_regex.match(path):
+            return "not_built(" in inspect.getsource(route.endpoint)
+    raise AssertionError(f"{method} {path} is not registered")
+
+
+# Routes whose handlers are still placeholders, found from the handlers themselves, so
+# building a route needs no change here. A built route has its own test file and the
+# fake-backed checks below only for the routes in BUILT.
+STUB_ROUTES = [route for route in ROUTES if is_placeholder(route[0], route[1])]
+
+# WEB-T10 built the last placeholder, so the tests that need a handler to stand in for any
+# handler use regeneration, with the fake store's `request_match` as the handler's work.
+STUB_METHOD, STUB_PATH = "POST", "/matches/jobicy.123/regenerate"
+STUB_HEADERS = {"Idempotency-Key": KEY}
+
+
+def stub_handler(**kwargs):
+    return patch.object(FAKE_REGEN, "request_match", **kwargs)
 
 
 def assert_error_shape(test, payload):
@@ -257,13 +276,14 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
                 self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_sub_in_query_is_ignored(self):
-        with patch.object(routes, "not_built", return_value={}) as handler_body:
-            invoke("GET", "/matches", sub=SUB, query=f"sub={OTHER_SUB}&userId={OTHER_SUB}")
+        with stub_handler(return_value=KEY) as handler_body:
+            invoke(STUB_METHOD, STUB_PATH, sub=SUB, query=f"sub={OTHER_SUB}&userId={OTHER_SUB}",
+                   headers=STUB_HEADERS)
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_sub_in_path_is_ignored(self):
-        with patch.object(routes, "not_built", return_value={}) as handler_body:
-            invoke("GET", f"/matches/{OTHER_SUB}", sub=SUB)
+        with stub_handler(return_value=KEY) as handler_body:
+            invoke(STUB_METHOD, f"/matches/{OTHER_SUB}/regenerate", sub=SUB, headers=STUB_HEADERS)
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_sub_in_body_is_rejected_not_used(self):
@@ -302,16 +322,16 @@ class Criterion4ErrorShape(unittest.TestCase):
         for status_code, code in [(404, "not_found"), (409, "conflict"), (429, "too_many_requests")]:
             with self.subTest(status=status_code):
                 error = routes.ApiError(status_code, code, "Example.")
-                with patch.object(routes, "not_built", side_effect=error):
-                    status, payload = invoke("GET", "/matches/jobicy.1", sub=SUB)
+                with stub_handler(side_effect=error):
+                    status, payload = invoke(STUB_METHOD, STUB_PATH, sub=SUB, headers=STUB_HEADERS)
                 self.assertEqual(status, status_code)
                 self.assertEqual(payload, {"error": {"code": code, "message": "Example."}})
 
     def test_unhandled_exception_is_500_with_no_detail(self):
         secret = "database password hunter2 at /var/task/froop_api/routes.py"
-        with patch.object(routes, "not_built", side_effect=RuntimeError(secret)):
+        with stub_handler(side_effect=RuntimeError(secret)):
             with self.assertLogs("froop.api", level="INFO") as logs:
-                status, payload = invoke("GET", "/matches", sub=SUB)
+                status, payload = invoke(STUB_METHOD, STUB_PATH, sub=SUB, headers=STUB_HEADERS)
         self.assertEqual(status, 500)
         self.assertEqual(payload, {"error": {"code": "internal_error", "message": "Something went wrong."}})
         text = json.dumps(payload) + "\n".join(logs.output)
@@ -365,12 +385,12 @@ class Criterion6Logs(unittest.TestCase):
 
     def test_each_request_logs_route_status_and_sub_as_json(self):
         with self.assertLogs("froop.api", level="INFO") as logs:
-            invoke("GET", "/matches/jobicy.123", sub=SUB)
+            invoke(STUB_METHOD, STUB_PATH, sub=SUB, headers=STUB_HEADERS)
         record = json.loads(logs.records[-1].getMessage())
-        self.assertEqual(record["route"], "/matches/{postingKey}")
-        self.assertEqual(record["status"], 501)
+        self.assertEqual(record["route"], "/matches/{postingKey}/regenerate")
+        self.assertEqual(record["status"], 202)
         self.assertEqual(record["sub"], SUB)
-        self.assertEqual(record["method"], "GET")
+        self.assertEqual(record["method"], "POST")
 
     def test_no_token_email_or_resume_text_in_logs(self):
         calls = [("GET", "/health", None)] + ROUTES + [("GET", "/no-such-endpoint", None)]
@@ -424,9 +444,9 @@ class Criterion7DevClaims(unittest.TestCase):
     def test_dev_header_works_when_the_setting_is_on(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
-            with patch.object(routes, "not_built", return_value={}) as handler_body:
-                status, _ = invoke("GET", "/matches", headers=self.HEADERS)
-        self.assertEqual(status, 200)
+            with stub_handler(return_value=KEY) as handler_body:
+                status, _ = invoke(STUB_METHOD, STUB_PATH, headers={**self.HEADERS, **STUB_HEADERS})
+        self.assertEqual(status, 202)
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_setting_on_without_the_header_is_still_401(self):
@@ -452,8 +472,8 @@ class Criterion7DevClaims(unittest.TestCase):
     def test_authorizer_claims_win_over_the_dev_header(self):
         with patch.dict(os.environ, {"FROOP_DEV_AUTH": "1"}):
             os.environ.pop("AWS_LAMBDA_FUNCTION_NAME", None)
-            with patch.object(routes, "not_built", return_value={}) as handler_body:
-                invoke("GET", "/matches", sub=SUB, headers={"x-froop-dev-sub": OTHER_SUB})
+            with stub_handler(return_value=KEY) as handler_body:
+                invoke(STUB_METHOD, STUB_PATH, sub=SUB, headers={"x-froop-dev-sub": OTHER_SUB, **STUB_HEADERS})
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
 

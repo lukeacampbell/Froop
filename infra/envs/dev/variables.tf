@@ -78,7 +78,7 @@ variable "budget_alert_percents" {
   default = [50, 80, 100]
 }
 variable "log_retention_days" {
-  description = "OPS-015. New modules take it; the existing ones keep 14 days in code until they're changed to read it."
+  description = "OPS-015: how long every Lambda's logs are kept. The app, ingestion, and resumes modules all read it."
   type        = number
   default     = 14
 }
@@ -185,12 +185,62 @@ variable "parser" {
     max_section_chars       = number
     max_output_tokens       = number
     bedrock_timeout_seconds = number
+    request_overhead_tokens = optional(number, 1000) # EB-024 amendment A; older tfvars omit it
   })
   default = {
     timeout_seconds         = 120, memory_mb = 512, max_retry_attempts = 1, time_limit_seconds = 10,
     pending_timeout_seconds = 600, max_leftover_sections = 3, max_section_chars = 6000,
-    max_output_tokens       = 1500, bedrock_timeout_seconds = 20
+    max_output_tokens       = 1500, bedrock_timeout_seconds = 20, request_overhead_tokens = 1000
   }
+}
+variable "bedrock_pricing" {
+  description = "Verified micro-USD per 1000 tokens, keyed by AWS region then exact model ID (JDM-I04). Empty disables model calls."
+  type = object({
+    version = string
+    regions = map(map(object({ input_per_1000 = number, output_per_1000 = number })))
+  })
+  default = { version = "", regions = {} }
+}
+variable "bedrock_pricing_version" {
+  type    = string
+  default = ""
+}
+
+# --- Delivery (DEL-T03, DEL-T06, DEL-T07), for the resumes module ---
+variable "digest_schedules_enabled" {
+  description = "Digests send real email, so the schedules start off."
+  type        = bool
+  default     = false
+}
+variable "digest_link_ttl_seconds" {
+  type    = number
+  default = 604800
+}
+variable "render_compile_timeout_seconds" {
+  type    = number
+  default = 20
+}
+variable "fit" {
+  type = object({
+    decay          = number
+    line_budget    = number
+    chars_per_line = number
+    max_attempts   = number
+  })
+  default = { decay = 0.85, line_budget = 56, chars_per_line = 95, max_attempts = 5 }
+}
+variable "render_max_concurrency" {
+  type    = number
+  default = 2
+}
+variable "render_queue" {
+  description = "INTERIM (OPS-Q14): the render queue, until JDM-T10's ingestion module outputs it. The resumes module is composed only when this is set. Delete this variable when the ingestion module provides the queue."
+  type = object({
+    arn                        = string
+    dead_letter_queue_name     = string
+    visibility_timeout_seconds = number
+  })
+  default = null
 }
 
 variable "discovery_lease_seconds" {

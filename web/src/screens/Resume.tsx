@@ -158,6 +158,8 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
   const [problem, setProblem] = useState<string | null>(null);
   const [statusReadFailed, setStatusReadFailed] = useState(false);
   const [regenerationQueued, setRegenerationQueued] = useState(false);
+  /** Changes after each upload, so the browser's file box empties along with `file`. */
+  const [fileBox, setFileBox] = useState(0);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const alive = useRef(true);
@@ -224,6 +226,7 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
         return;
       }
       setFile(null);
+      setFileBox((n) => n + 1);
       setRegenerationQueued(regenerate);
       // The file is with Froop now. A failed status read must not ask the student to upload
       // again: with regenerate chosen, a second upload would start a second regeneration.
@@ -241,6 +244,8 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
     setStatusReadFailed(false);
     try {
       await pollUntilSettled();
+      // The file has been read (or refused), so "once it has read this file" no longer applies.
+      if (alive.current) setRegenerationQueued(false);
     } catch (error) {
       if (alive.current && !(error instanceof ApiError && error.status === 401)) setStatusReadFailed(true);
     }
@@ -253,6 +258,7 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
       await api.request("delete", "/experience");
       // Criterion 6: afterwards the screen shows that there is no bank.
       setExperience({ status: "none", bank: null });
+      setRegenerationQueued(false);
       setConfirmingDelete(false);
     } catch (error) {
       if (!(error instanceof ApiError && error.status === 401)) setProblem("Froop couldn't delete your experience bank. Try again.");
@@ -283,6 +289,7 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
             <h2>Upload a resume</h2>
             <p>Upload your resume as one LaTeX (.tex) file of up to 1 MB, written with Jake's resume template.</p>
             <input
+              key={fileBox}
               type="file"
               aria-label="Resume file"
               accept=".tex"

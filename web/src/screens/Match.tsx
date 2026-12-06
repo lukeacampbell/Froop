@@ -19,6 +19,11 @@ const DELIVERY: Record<string, string> = {
   failed: "Froop couldn't make a resume for this job.",
 };
 
+const MISSING = "This match doesn't exist.";
+/** Shown while a regeneration runs, and taken down when it ends. */
+const MAKING = "Froop is making a new resume for this job.";
+const ALREADY_MAKING = "A new resume is already being made for this job.";
+
 const EMAIL: Record<string, string> = {
   pending: "Email not sent yet",
   sending: "Email sending",
@@ -82,7 +87,7 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
       .then((m) => !cancelled && setData(m))
       .catch((error: unknown) => {
         if (cancelled || (error instanceof ApiError && error.status === 401)) return;
-        setLoadProblem(error instanceof ApiError && error.status === 404 ? "This match doesn't exist." : "Froop couldn't load this match.");
+        setLoadProblem(error instanceof ApiError && error.status === 404 ? MISSING : "Froop couldn't load this match.");
       });
     return () => {
       cancelled = true;
@@ -91,6 +96,8 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
 
   // Criterion 8: while a regeneration runs, check again until it's done.
   const regenerating = data?.regenerating === true;
+  // Once it's done, a "being made" message is no longer true, so it isn't shown.
+  const shownMessage = !regenerating && (message === MAKING || message === ALREADY_MAKING) ? null : message;
   useEffect(() => {
     if (!regenerating) return;
     let cancelled = false;
@@ -157,7 +164,7 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
       if (!stillShowing(key)) return;
       pressKey.current = null;
       setData((d) => d && { ...d, regenerating: true });
-      setMessage("Froop is making a new resume for this job.");
+      setMessage(MAKING);
     } catch (error) {
       if (!stillShowing(key)) return;
       if (error instanceof ApiError && error.status === 409) {
@@ -169,7 +176,7 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
           setMessage("Froop didn't start a new resume for this job. Press Regenerate resume again.");
         } else {
           setData((d) => d && { ...d, regenerating: true });
-          setMessage("A new resume is already being made for this job.");
+          setMessage(ALREADY_MAKING);
         }
       } else if (!(error instanceof ApiError && error.status === 401)) {
         // No answer, or the API failed: the press can be retried with the same key.
@@ -185,9 +192,12 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
       <section>
         <h1>Match</h1>
         <p role="alert">{loadProblem}</p>
-        <button type="button" onClick={() => setAttempt((n) => n + 1)}>
-          Try again
-        </button>
+        {/* Asking again can't make a missing match appear, so only a failed load offers it. */}
+        {loadProblem !== MISSING && (
+          <button type="button" onClick={() => setAttempt((n) => n + 1)}>
+            Try again
+          </button>
+        )}
         <p>
           <a href="#/matches">Back to matches</a>
         </p>
@@ -246,7 +256,7 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
           Try again
         </button>
       )}
-      {message && <p role="status">{message}</p>}
+      {shownMessage && <p role="status">{shownMessage}</p>}
 
       {data.earlierResumes.length > 0 && (
         <>

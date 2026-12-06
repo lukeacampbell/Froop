@@ -189,14 +189,30 @@ describe("criterion 3: send to the link, then check until parsed or failed", () 
     expect(request.mock.calls.filter(([m, p]) => m === "post" && p === "/uploads")).toHaveLength(1);
   });
 
-  it("says a chosen regeneration runs once the file is read", async () => {
-    const { api } = fakeApi([{ status: "none" }, { status: "parsed", bank: bank() }]);
-    render(<Resume api={api} sendFile={ok} pollMs={1} />);
+  it("says a chosen regeneration runs once the file is read, until it has been read", async () => {
+    const reading = { status: "pending", docId: "doc2" };
+    const { api } = fakeApi([{ status: "none" }, reading, reading, reading, { status: "parsed", bank: bank() }]);
+    render(<Resume api={api} sendFile={ok} pollMs={5} />);
     await ready();
     fireEvent.click(screen.getByLabelText(/Regenerate resumes/));
     choose(tex());
     fireEvent.click(screen.getByRole("button", { name: "Upload" }));
     expect(await screen.findByText(/regenerate the resumes for your existing matches once it has read this file/)).toBeTruthy();
+    await screen.findByRole("heading", { name: "Your experience bank" });
+    await waitFor(() => expect(screen.queryByText(/once it has read this file/)).toBeNull());
+  });
+
+  it("empties the file box after an upload, so it never shows a file the screen no longer holds", async () => {
+    const { api } = fakeApi([{ status: "none" }, { status: "parsed", bank: bank() }]);
+    render(<Resume api={api} sendFile={ok} pollMs={1} />);
+    await ready();
+    const before = screen.getByLabelText("Resume file");
+    choose(tex());
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    await screen.findByRole("heading", { name: "Your experience bank" });
+    const after = screen.getByLabelText("Resume file") as HTMLInputElement;
+    expect(after).not.toBe(before); // a fresh, empty box
+    expect(after.files?.length ?? 0).toBe(0);
   });
 
   it("keeps checking on load while an earlier upload is still being read", async () => {

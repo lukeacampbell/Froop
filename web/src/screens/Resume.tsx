@@ -156,6 +156,8 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
   const [regenerate, setRegenerate] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  const [statusReadFailed, setStatusReadFailed] = useState(false);
+  const [regenerationQueued, setRegenerationQueued] = useState(false);
   const [confirmingDelete, setConfirmingDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const alive = useRef(true);
@@ -202,6 +204,8 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
       return;
     }
     setUploading(true);
+    setStatusReadFailed(false);
+    setRegenerationQueued(false);
     try {
       // Criterion 2: the keep-or-regenerate choice goes with POST /uploads.
       const link = (await api.request("post", "/uploads", { regenerate })) as UploadOut;
@@ -220,7 +224,10 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
         return;
       }
       setFile(null);
-      await pollUntilSettled();
+      setRegenerationQueued(regenerate);
+      // The file is with Froop now. A failed status read must not ask the student to upload
+      // again: with regenerate chosen, a second upload would start a second regeneration.
+      await checkStatus();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) return;
       if (error instanceof ApiError && error.status === 501) {
@@ -231,6 +238,15 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
       }
     } finally {
       if (alive.current) setUploading(false);
+    }
+  }
+
+  async function checkStatus() {
+    setStatusReadFailed(false);
+    try {
+      await pollUntilSettled();
+    } catch (error) {
+      if (alive.current && !(error instanceof ApiError && error.status === 401)) setStatusReadFailed(true);
     }
   }
 
@@ -296,6 +312,19 @@ export function Resume({ api, sendFile, pollMs = 2000 }: { api: Api; sendFile?: 
             </button>
           </form>
           {problem && <p role="alert">{problem}</p>}
+          {regenerationQueued && !problem && (
+            <p>Froop will regenerate the resumes for your existing matches once it has read this file.</p>
+          )}
+          {statusReadFailed && (
+            <>
+              <p role="alert">
+                Your file was uploaded, but Froop couldn't check how reading it is going. You don't need to upload it again.
+              </p>
+              <button type="button" onClick={() => void checkStatus()}>
+                Check again
+              </button>
+            </>
+          )}
 
           {bank && (
             <>

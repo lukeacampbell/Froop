@@ -167,6 +167,38 @@ describe("criterion 3: send to the link, then check until parsed or failed", () 
     expect(request.mock.calls.filter(([m]) => m === "get")).toHaveLength(1);
   });
 
+  it("after the file is sent, a failed status read never asks to upload again, and checking again resends nothing", async () => {
+    const send = vi.fn(ok);
+    const { api, request } = fakeApi([
+      { status: "none" },
+      new ApiError(503, "internal_error", "Down."),
+      { status: "parsed", docId: "doc2", bank: bank() },
+    ]);
+    render(<Resume api={api} sendFile={send} pollMs={1} />);
+    await ready();
+    fireEvent.click(screen.getByLabelText(/Regenerate resumes/));
+    choose(tex());
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert.textContent).toContain("don't need to upload it again");
+    expect(alert.textContent).not.toContain("couldn't upload");
+    fireEvent.click(screen.getByRole("button", { name: "Check again" }));
+    expect(await screen.findByRole("heading", { name: "Your experience bank" })).toBeTruthy();
+    expect(screen.queryByRole("alert")).toBeNull();
+    expect(send).toHaveBeenCalledTimes(1);
+    expect(request.mock.calls.filter(([m, p]) => m === "post" && p === "/uploads")).toHaveLength(1);
+  });
+
+  it("says a chosen regeneration runs once the file is read", async () => {
+    const { api } = fakeApi([{ status: "none" }, { status: "parsed", bank: bank() }]);
+    render(<Resume api={api} sendFile={ok} pollMs={1} />);
+    await ready();
+    fireEvent.click(screen.getByLabelText(/Regenerate resumes/));
+    choose(tex());
+    fireEvent.click(screen.getByRole("button", { name: "Upload" }));
+    expect(await screen.findByText(/regenerate the resumes for your existing matches once it has read this file/)).toBeTruthy();
+  });
+
   it("keeps checking on load while an earlier upload is still being read", async () => {
     const { api } = fakeApi([{ status: "pending" }, { status: "parsed", bank: bank() }]);
     render(<Resume api={api} sendFile={ok} pollMs={1} />);

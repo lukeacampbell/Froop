@@ -581,7 +581,7 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
 
-**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes. Accepted by: Graham Cohick (2026-12-06, as consumer; checked against `libs/experience_bank/contracts/get_bank.example.json` and how `services/api` calls `create_upload`, `upload_status`, `get_bank`, and `delete_bank`). Waiting for: Luke Campbell.**
+**Return shapes and storage (EB-T01, 2026-12-02). Consumer interface confirmed. Accepted by: Graham Cohick (2026-12-06, as consumer; checked against `libs/experience_bank/contracts/get_bank.example.json` and how `services/api` calls `create_upload`, `upload_status`, `get_bank`, and `delete_bank`); Luke Campbell (2026-12-06, Matcher consumer; get_bank supplies the current docId and grouped section, entry, bullet and skill IDs used by ranking, including docId=None when no bank exists).**
 - **The package is a class:** `ExperienceBank(table, s3, uploads_bucket)`, or `ExperienceBank.from_env()` in a Lambda, which reads `TABLE_NAME`, `UPLOADS_BUCKET`, and the optional `UPLOAD_PENDING_TIMEOUT_SECONDS` (default 600, EB-021). Its methods are the functions above.
 - **`get_bank`** returns `{docId, status, header, sections: {category: [section]}, unclassified: [...]}`. The exact shape is in `libs/experience_bank/contracts/get_bank.example.json`, and a test keeps that file equal to the real output.
 - **`get_items`** returns `{items: {id: item}, missing: [ids]}`.
@@ -619,7 +619,7 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
 - **EB-Q17: The reader's `\begin{document}` check has its own comment rule.** `services/parser/reader.py` decides comments with `_in_comment`, which treats any unescaped `%` earlier on the line as a comment. So a raw-`%` link address before `\begin{document}` on the same line hides the document start, and the upload is rejected as having no document body. EB-T10 fixed only `structure.py`. Found during EB-T10 (2026-12-05).
   - *Resolved (Ryan Fusco, 2026-12-05): the reader uses the same rule as `strip_comments` and the structure scan, as task EB-T11.*
   - Owner: Ryan Fusco
-  - Blocks: nothing. Until EB-T11 is built, only an upload with a raw-`%` link on the same line as `\begin{document}` is affected.
+  - Blocks: nothing. EB-T11 is Done (PR #55), so this no longer affects uploads.
 - **EB-Q16: The parser's structure scan still treats a `%` in a link address as a comment.** EB-T09 fixed `text` (rule 1) and the Renderer, but `services/parser/structure.py` decides comments on its own while it finds sections and macro arguments (`_group_at`, `_is_command`, and the section loop). So `\resumeItem{Notes at \url{https://example.com/a%20b} for the team}` loses its closing brace at the `%`, and the whole section goes to the leftover path as `unparsed_content` (EB-T06, a Bedrock call) instead of becoming bullets. A raw-`%` link in the header, or anywhere outside a macro argument, parses correctly. Found while writing EB-T09's sample (2026-12-05), which keeps its raw-`%` links in the header for this reason.
   - *Proposed answer (Ryan Fusco's agent, 2026-12-05): a new task in this area makes the structure scan skip a `\href` or `\url` address the way `strip_comments` does, with a new EB-T08 sample that has a raw-`%` link inside a `\resumeItem`. The `source` spans of every current sample stay the same.*
   - *Resolved (Ryan Fusco, 2026-12-05): the proposed answer is accepted, as task EB-T10.*
@@ -646,3 +646,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | _None yet._ | | |
+
+
+**Proposed EB-I03 extension for the JDM-T02 resumer.** Waiting for Ryan Fusco as provider. Expose the existing current_doc_id(sub) method to Matcher: strongly read the current pointer and return its docId or None. This readiness check avoids loading the full résumé for every waiting work item; the ranking write still checks the current document transactionally.

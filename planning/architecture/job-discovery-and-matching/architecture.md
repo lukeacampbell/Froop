@@ -80,7 +80,7 @@ Consequences: API help text, catalog data, scraper image requirements, demo and 
 Evidence: [Greenhouse Job Board API](https://docs.greenhouse.io/job-board), Authentication and List jobs, checked 2026-11-18.
 
 ### JDM-002: Use stable provider identity and explicit availability
-Status: Proposed
+Status: Historical Greenhouse proposal. Deployed Jobicy identity and eligibility follow JDM-013 and DB-I04 amendment B revision 2.
 Date: 2026-11-18
 Context: Greenhouse-only discovery does not need fuzzy cross-provider deduplication.
 Decision: `postingKey = gh:{boardToken}:{jobPostId}`; use the API's job-post `id`, not `internal_job_id`. Preserve the validated board token's spelling. Catalog sources use `gh:{boardToken}`; user-added sources use `private:{sub}:gh:{boardToken}`. Shared posting records contain only public job content; never expose another user's private source or subscription. The same board added through either route maps to the same posting. Distinct post IDs remain distinct, even if titles match.
@@ -98,10 +98,10 @@ Alternatives: One schedule per source is deferred until scale justifies it.
 Consequences: A successful poll reconciles every active posting with current subscribers, rechecking authoritative subscriptions rather than trusting a stale subscriber index alone. This handles new subscribers, missing banks, and prior enqueue failures. Dispatcher uses paginated, filtered table scans initially, checkpointing across bounded invocations; this is a small-demo tradeoff, not a scaling claim. OPS-I05 covers resources and limits; DB-I04 covers access patterns. Failed sources are isolated and visible.
 
 ### JDM-004: Persist work before queueing; make retries safe
-Status: Proposed
+Status: Accepted. Accepted by: Luke Campbell (2026-12-05, Jobicy work persistence and recovery).
 Date: 2026-11-18
 Context: DynamoDB writes and SQS sends are not one transaction.
-Decision: Store per-user work under `WORK#` before sending a match-queue reference. New-match work ID is deterministic for `(sub, postingKey)`; regeneration uses `(sub, postingKey, requestId)`. Queue messages refer to work IDs. Claim work with a conditional lease and fencing generation. Persist ranking output before delivery, then transactionally create/update the match and mark the work `render_pending`. Send the stored render payload and mark work `complete` only after SQS acknowledges. Dispatcher retries due work and expired leases. Every state update checks lease ownership/generation; duplicate messages cannot overwrite newer work.
+Decision: Store per-user work under `WORK#` before sending a match-queue reference. New-match work ID is deterministic for `(sub, postingKey)`; regeneration uses `(sub, postingKey, requestId)`. Queue messages refer to work IDs. Claim work with a conditional lease and fencing generation. Persist ranking output before delivery, then transactionally create/update the match and mark the work `render_pending`. Send the stored render payload and mark work `complete` only after SQS acknowledges. A bounded Jobicy recovery pass resumes unsent pending work, due deferred_budget work, waiting_bank work with a current bank, and expired ranking leases. JDM-T10 wires the schedule. Every state update checks lease ownership/generation; duplicate messages cannot overwrite newer work.
 Reasoning: A crash can cause a repeated send, but cannot permanently lose a committed match. Saving ranking output also avoids needless repeat AI calls.
 Alternatives: DynamoDB Streams/outbox infrastructure is deferred; silent best-effort enqueue is rejected.
 Consequences: Renderer must deduplicate by `(sub, postingKey, docId, requestId)` and reject stale generations (JDM-I03). Only one render-changing operation per match is active at a time; regeneration waits until the prior delivery operation is terminal, preventing old workers replacing new PDFs. New-match conditional creation preserves one match per user/posting. Recheck subscription before starting a new match; regeneration authorizes the owned match instead. DLQ messages remain recoverable by operator redrive; exhausted attempts are `failed`, not automatically requeued forever. Delivery uses Ryan’s at-most-once email policy (DEL-018): an uncertain send is not retried automatically and may result in no email; the dashboard retains the result.
@@ -307,11 +307,11 @@ Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, co
   - *have the handler check that the lease outlasts the function's actual timeout*
 - *Drop JDM-T13 criterion 4's migration of revision 1 data: nothing was deployed, so there's nothing to migrate.*
 
-#### JDM-I02: Internal work queues
-Status: Proposed
-Consumers: JDM dispatcher, scraper, Matcher; build-and-operation
-Contract: UTF-8 JSON with `schemaVersion: 1`. Scrape payload `{sourceId, requestId}`; source record supplies the validated board token and scope. Match payload `{sub, workId}`; canonical work record supplies posting, reason and current generation. No arbitrary URLs or resume text in queues. Unknown versions/malformed payloads are rejected with structured errors and bounded retry/DLQ handling. Source/work IDs are opaque strings to infrastructure. All handlers are idempotent; partial SQS batch failures report only failed messages.
-Accepted by: —
+#### JDM-I02: Match-work and discovery queues
+Status: Accepted. Accepted by: Luke Campbell (2026-12-05), Ryan Fusco (2026-12-05, build-and-operation and database co-owner) and Graham Cohick (2026-12-05, build-and-operation and database co-owner; JDM-I02 producer), per the conditional acceptance recorded in Ryan’s review of PR #52.
+Producers: Matcher for new and backlog matches; API for JDM-I05 regeneration commands. Consumer: Matcher. Build-and-operation owns queue wiring.
+Route by the authoritative Work type after validating the reference. Until JDM-T08/T09 handle regeneration, acknowledge a valid regeneration reference only after confirming its durable command under that user. Leave the command pending for DB-AP16 recovery. Unknown types and malformed references remain individual failures.
+Match queue contract: Each UTF-8 JSON message contains exactly `{"schemaVersion":1,"sub":"<student>","workId":"<work>"}`. The durable Work row supplies the posting, reason and generation. Duplicate references are safe. Reject malformed messages and unknown versions as individual SQS batch failures; bounded redelivery ends in the DLQ. Operators redrive after fixing the cause. Discovery has a separate SQS queue (JDM-014). EventBridge Scheduler sends the fixed UTF-8 JSON body `{"schemaVersion":1,"sourceId":"jobicy.engineering"}`; the scraper Lambda consumes it, checkpoints progress, and sends the same body to that queue for a continuation. No match work reference or requestId is required on discovery messages.
 
 #### JDM-I03: Render request
 Status: Accepted
@@ -584,10 +584,18 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| DB-Q11 | `database/architecture.md` | Luke Campbell: say whether the Matcher will also write `title`, `company`, and `location` as top-level attributes on a match, so the matches feed can read them from GSI3. |
+| DB-Q11 | `database/architecture.md` | Resolved by DB-Q11 (2026-12-06). JDM-T07 writes the three immutable snapshot display fields at match creation; GSI3 projects them for the feed. |
 | WEB-015 | `web-app-and-api/architecture.md` | Luke Campbell: Graham Cohick answered JDM-Q08 (2026-12-02). Amend JDM-I01 for the one fixed feed, and accept or change the first-matches rule (last 7 days, newest 25). |
 | DB-I05 amendment A | `database/architecture.md` | Luke Campbell: as a co-owner and reader, accept the new default title filter (`intern`, `junior`, `entry`, `new grad`, `graduate`). |
 | MQ-2026-11-19-02 | `questions/2026-11-19-instructor-meeting.md` | Luke Campbell: the instructor said Playwright is valid on a short-lived EC2 instance set up with Ansible. Decide whether to change JDM-001 (Greenhouse JSON only) (2026-11-24). |
 | Repository `AGENTS.md` | `AGENTS.md` at the repository root | Luke Campbell: check the Code Map rows for this area's folders, and add a Phase 2 block to this area's `AGENTS.md` like the ones in the other areas (added 2026-11-23). |
-| EB-I03 return shapes | `experience-bank/architecture.md` | Luke Campbell: as a consumer (the Matcher), confirm the return shapes and the `ExperienceBank` class that EB-T01 documents under EB-I03 (Proposed 2026-12-02) (added 2026-12-05). |
+| EB-I03 return shapes | `experience-bank/architecture.md` | Resolved 2026-12-06: Luke confirmed the ExperienceBank class and EB-I03 return shapes for Matcher. |
 | DEL-Q17 | `delivery/architecture.md` | Luke Campbell: as JDM-I03's provider, accept or change Ryan Fusco's proposed optional `rankedSectionBullets` for bullets with no role or project (added 2026-12-05). |
+
+
+**Review requests from JDM-T02 (#52)**
+
+| Owner | Requested decision |
+|---|---|
+| Ryan Fusco | Review current_doc_id(sub) as EB-I03 provider and the proposed OPS-I05 scheduled recovery invocation as operations coordinator. |
+| Graham Cohick | Review the proposed OPS-I05 scheduled worker and its permissions. The API continues writing enrollment and producing regeneration references under JDM-I05. |

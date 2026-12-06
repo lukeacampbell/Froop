@@ -574,6 +574,13 @@ Answered: WEB-Q08 (JDM-011 and the EB-019 amendment, 2026-11-23), WEB-Q01 (EB-01
   - Owner: group
   - Blocks: nothing yet
 
+- **WEB-Q09: WEB-T16 criterion 4 ("prod is published only when the deploy is started by hand") conflicts with OPS-013.** Found 2026-12-06 while recording how OPS-T06's PR #61 overlaps WEB-T16. OPS-013 (Accepted) deploys only `envs/dev`, builds no prod workflow, and says `deploy.yml` applies dev on every push to `main`. WEB-T16 criterion 4 assumes a prod environment. The two can't both hold.
+  - Options: drop criterion 4 from WEB-T16 (OPS-013 stands); or reopen OPS-013 for a manual prod deploy.
+  - **Proposed (Ryan Fusco, 2026-12-06): drop criterion 4**, because OPS-013 is Accepted by all three owners and outranks the plan.
+  - **Answered by Graham Cohick (2026-12-06): accepted.** Criterion 4 is removed from WEB-T16. OPS-013 stands. Resolved.
+  - Owner: Graham Cohick
+  - Blocks: nothing. WEB-T16 can be built without criterion 4.
+
 ## Requests From Other Areas
 
 Pointers to items defined in other areas that this area's owner has to act on. Answer each one where it's defined, then delete its row (see "Coordinating Across Areas" in `planning/architecture/AGENTS.md`).

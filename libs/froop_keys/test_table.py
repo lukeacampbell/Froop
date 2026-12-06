@@ -42,7 +42,7 @@ def test_5_projections_hold_only_what_readers_need(table):
     assert gsi(table, "GSI2")["Projection"] == {"ProjectionType": "KEYS_ONLY"}
     assert gsi(table, "GSI3")["Projection"] == {
         "ProjectionType": "INCLUDE",
-        "NonKeyAttributes": ["createdAt", "renderStatus", "notifyStatus", "appliedAt", "generation", "pdfKey"]}
+        "NonKeyAttributes": ["createdAt", "renderStatus", "notifyStatus", "appliedAt", "generation", "pdfKey", "title", "company", "location"]}
 
 
 def test_6_ttl_attribute_is_expires_at():

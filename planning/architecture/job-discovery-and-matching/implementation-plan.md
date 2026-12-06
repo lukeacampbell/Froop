@@ -90,7 +90,7 @@ Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
 Acceptance criteria:
 1. Per JDM-009, normalized literal substrings apply: intern matches Internship and Internal; missing Settings skips the user. Empty filters include all subscribed jobs; OR within include dimensions, AND across dimensions, exclusions win, and missing location never implies remote eligibility.
 2. Rechecks authoritative ownership/subscription before new-match creation; filtered jobs incur no ranking calls.
-3. Transaction creates the match, immutable snapshot, DB-I03 digest keys for the next strictly future hourly boundary or daily 13:00 UTC (including exact-boundary cases), and render-pending work consistently.
+3. Transaction creates the match, immutable snapshot, DB-I03 digest keys for the next strictly future hourly boundary or daily 13:00 UTC (including exact-boundary cases), and render-pending work consistently. The same conditional write copies `title`, `company`, and `location` from the snapshot to top-level match attributes. The JDM-T07 producer test must call match creation, reread the stored match, and assert all three equal their snapshot values, including after replay (DB-Q11).
 4. Duplicate poll/queue execution creates no second match and does not reset delivery state or resend completed work.
 5. Reject immutable snapshots above 128 KiB UTF-8 and serialized items above 300 KiB before the transaction. For subscription_backfill set the match deliveryMode to daily regardless of current Settings.
 Status: Blocked (predecessor JDM-T06 and JDM-004/005; settings and delivery contracts agreed)

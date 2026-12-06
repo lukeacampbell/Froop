@@ -185,7 +185,13 @@ Acceptance criteria:
 3. `DELETE /matches/{postingKey}/applied` clears it and returns 204, whether or not it was set.
 4. Both return 404 for a match that doesn't exist or belongs to another student, and neither creates a match.
 5. Neither changes any other attribute of the match, including its delivery state.
-Status: Planned (after DB-T02)
+Status: In Progress (2026-12-06). Built on branch `WEB-T09-mark-applied`; it becomes Done once the PR merges and `ci.yml` runs its tests.
+Implementation notes (2026-12-06), confirmed by Graham Cohick (2026-12-06; the WEB-I01 clarification is recorded on the `PUT /matches/{postingKey}/applied` entry in `architecture.md`):
+- **`PUT` writes `appliedAt` with a condition** that the match exists and `appliedAt` isn't set. When the condition fails, one consistent read tells a repeat (return the stored first time, no write) from a missing match (404). `DELETE` removes `appliedAt` with the condition that the match exists, so neither call creates a match.
+- **`appliedAt` is the API's clock** in ISO 8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`), the same format as `createdAt` on Profile.
+- **A `postingKey` that isn't a valid key** (the `froop_keys` pattern) answers 404, the same as a missing match.
+- **The shared request-handling tests no longer list built routes** (`services/api/tests/test_request_handling.py`). They find the still-unbuilt routes from the handlers, and use `POST /matches/{postingKey}/regenerate` (unbuilt until WEB-T10) wherever a test needs a stub handler. Building a route then needs no edit there. The same change is in the WEB-T07 and WEB-T08 branches, so the three merge in any order without conflicts in that file. The branches also add their store getter (`deps.py`), response models (`models.py`), and imports (`routes.py`) in different places in those files, so the WEB-T07, WEB-T08, and WEB-T09 branches merge into `main` in any order with no conflict (checked by merging all three, with WEB-T15 and DB-T01's PR #63, in two orders).
+- **The dashboard's generated types were regenerated** for the `PUT` response.
 
 ### WEB-T10: Regeneration requests
 Depends on: WEB-T06, WEB-T08, WEB-013, JDM-I05, DB-I04 (with its regeneration amendment), WEB-Q08

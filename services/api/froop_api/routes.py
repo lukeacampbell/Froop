@@ -13,6 +13,9 @@ from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
+from .applied import AppliedStore
+from .deps import get_applied_store
+from .models import AppliedOut
 from .auth import require_sub
 from .deps import get_bank, get_profile_store
 from .errors import ApiError
@@ -124,14 +127,15 @@ def get_match(postingKey: str, sub: str = Depends(require_sub), store: MatchStor
     return store.get_match(sub, postingKey)
 
 
-@router.put("/matches/{postingKey}/applied")
-def put_applied(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T09")
+@router.put("/matches/{postingKey}/applied", response_model=AppliedOut)
+def put_applied(postingKey: str, sub: str = Depends(require_sub), store: AppliedStore = Depends(get_applied_store)):
+    return {"appliedAt": store.mark_applied(sub, postingKey)}
 
 
-@router.delete("/matches/{postingKey}/applied")
-def delete_applied(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T09")
+@router.delete("/matches/{postingKey}/applied", status_code=204)
+def delete_applied(postingKey: str, sub: str = Depends(require_sub), store: AppliedStore = Depends(get_applied_store)):
+    store.clear_applied(sub, postingKey)
+    return Response(status_code=204)
 
 
 @router.post("/matches/{postingKey}/regenerate")

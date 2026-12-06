@@ -7,9 +7,7 @@ reduced to its text arguments (DEL-002), so the words stay the same and only
 formatting can be lost. Comments are dropped, stray special characters are
 escaped, and unbalanced braces are repaired, so one item can't break the page.
 """
-import re
-
-from experience_bank import allowed_commands, supported_templates
+from experience_bank import allowed_commands, strip_comments, supported_templates
 
 _COMMANDS = allowed_commands()
 TEMPLATE_MACROS = {name for t in supported_templates()["templates"] for name in t["macros"]}
@@ -22,58 +20,14 @@ _BARE_SPECIALS = {"#": "\\#", "&": "\\&"}
 
 
 def sanitize_source(source):
-    """The item's LaTeX with every disallowed command reduced to its text arguments."""
-    return _Sanitizer(_strip_comments_keeping_links(source)).run()
+    """The item's LaTeX with every disallowed command reduced to its text arguments.
 
-
-_LINK = re.compile(r"\\(?:href|url)(?![A-Za-z])\s*\{")
-
-
-def _strip_comments_keeping_links(source):
-    """`strip_comments`, except that a `\\href` or `\\url` address is copied as written.
-
-    In LaTeX, hyperref reads a top-level link's address with `%` as an ordinary
-    character, so `\\url{https://example.com/a%20b}` isn't a comment. Stripping first
-    cut the address at the `%` and lost the rest of the line, including an `\\href`'s
-    label (Luke Campbell's second PR #22 review). `_plain_url` then escapes the `%`.
+    Comments go first, by experience_bank's `strip_comments` (EB-T09): the one helper
+    that decides which `%` starts a comment, for both `text` and the Renderer. A `%` in
+    an `\\href` or `\\url` address isn't one (EB-023 amendment A); `_plain_url` then
+    escapes it (Luke Campbell's PR #22 review).
     """
-    out, i = [], 0
-    while i < len(source):
-        ch = source[i]
-        if ch == "\\":
-            link = _LINK.match(source, i)
-            if link:
-                end = _group_end(source, link.end() - 1)
-                out.append(source[i:end])
-                i = end
-                continue
-            out.append(source[i:i + 2])
-            i += 2
-        elif ch == "%":
-            newline = source.find("\n", i)
-            i = len(source) if newline < 0 else newline
-        else:
-            out.append(ch)
-            i += 1
-    return "".join(out)
-
-
-def _group_end(source, start):
-    """The index just after the `{...}` group that opens at `start` (the end if unclosed)."""
-    depth, i = 0, start
-    while i < len(source):
-        ch = source[i]
-        if ch == "\\":
-            i += 2
-            continue
-        if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                return i + 1
-        i += 1
-    return len(source)
+    return _Sanitizer(strip_comments(source)).run()
 
 
 class _Sanitizer:

@@ -1,0 +1,31 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | Portfolio | https://example.com/cv%20v2 | Talks and demos"
+  },
+  "sections": [
+    {
+      "heading": "Projects",
+      "category": "projects",
+      "entries": [
+        {
+          "entryType": "project",
+          "fields": {
+            "left": "Link Checker | Python",
+            "right": "Jan. 2025 – Mar. 2025"
+          },
+          "bullets": [
+            "Checked 300 links a night and reported 40% fewer broken ones",
+            "Wrote the setup guide for new users"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    }
+  ],
+  "leftovers": [],
+  "note": "A raw % in an \\href or \\url address isn't a comment (EB-023 amendment A, EB-T09). A % anywhere else still is: after a link, before a link (commenting it out), and in an \\href label. Raw % addresses are only in the header: a \\resumeItem argument with one is EB-Q16."
+}

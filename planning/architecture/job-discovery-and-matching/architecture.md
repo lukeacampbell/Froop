@@ -607,4 +607,3 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | Owner | Requested decision |
 |---|---|
 | Ryan Fusco | Review current_doc_id(sub) as EB-I03 provider and the proposed OPS-I05 scheduled recovery invocation as operations coordinator. |
-| Graham Cohick | Review the proposed OPS-I05 scheduled worker and its permissions. The API continues writing enrollment and producing regeneration references under JDM-I05. |

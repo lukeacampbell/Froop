@@ -60,3 +60,17 @@ def test_3_the_entrypoint_runs_the_check_before_handing_over_to_the_lambda_runti
              if ln.strip() and not ln.startswith("#")]
     assert lines.index("python -m froop_runtime") < lines.index('exec /lambda-entrypoint.sh "$@"')
     assert "set -e" in lines
+
+
+def test_1_the_base_image_prunes_tests_and_fixtures_but_keeps_the_code(tmp_path):
+    from froop_runtime.prune import prune
+
+    for relative in ("froop_keys/keys.py", "froop_keys/test_keys.py", "froop_budget/__init__.py",
+                     "froop_budget/README.md", "experience_bank/bank.py", "experience_bank/conftest.py",
+                     "experience_bank/samples/clean.tex", "experience_bank/contracts/README.md"):
+        path = tmp_path / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text("x")
+    prune(tmp_path)
+    left = sorted(p.relative_to(tmp_path).as_posix() for p in tmp_path.rglob("*") if p.is_file())
+    assert left == ["experience_bank/bank.py", "froop_budget/__init__.py", "froop_keys/keys.py"]

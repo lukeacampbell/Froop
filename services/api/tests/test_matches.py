@@ -412,7 +412,7 @@ class Criterion3OneMatch(MatchesTestCase):
                         "applyUrl": "https://example.com/jobicy.1", "description": "Description of jobicy.1"},
             "createdAt": created_at(5), "appliedAt": "2026-12-06T09:00:00Z",
             "renderStatus": "failed", "renderReason": "template_error", "notifyStatus": "sent",
-            "resume": None, "earlierResumes": [],
+            "resume": None, "earlierResumes": [], "regenerating": False,
         })
 
     def test_the_posting_is_the_matchs_own_copy_not_the_live_posting(self):
@@ -598,9 +598,12 @@ class Criterion7SigningKey(MatchesTestCase):
 
 
 class Criterion8Regenerating(MatchesTestCase):
-    @unittest.skip("WEB-T08 criterion 8 waits for DB-I04 amendment A (still Proposed); not built.")
     def test_regenerating_is_true_while_a_request_is_active_and_false_otherwise(self):
-        pass
+        self.add(SUB, "jobicy.1")
+        self.assertIs(invoke("GET", "/matches/jobicy.1", sub=SUB)[1]["regenerating"], False)
+        self.add(SUB, "jobicy.1", activeRegenerationRequestId="3f2b8c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f",
+                 activeRegenerationGeneration=2)
+        self.assertIs(invoke("GET", "/matches/jobicy.1", sub=SUB)[1]["regenerating"], True)
 
 
 class OneStudentAtATime(MatchesTestCase):

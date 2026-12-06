@@ -1,4 +1,4 @@
-"""Materialize the first Jobicy enrollment without starting delivery (JDM-T13)."""
+"""Commit first-enrollment Jobicy work for the scheduled worker to dispatch (JDM-T13)."""
 from datetime import datetime
 from decimal import Decimal
 import time
@@ -61,6 +61,7 @@ def backfill_subscription(client, table, sub, created_at, *, clock=time.time, pa
     now = int(clock())
     receipt = dict(receipt_key, itemType="Work", workId=receipt_id, workType="subscription_backfill",
                    state="complete", subscriptionCreatedAt=created_at, postingKeys=selected, createdAt=now)
+    # Three fixed actions plus two per selected posting: at most 53 transaction actions.
     actions = [
         {"ConditionCheck": {"TableName": table, "Key": _encode(member_key),
                             "ConditionExpression": "createdAt = :at AND itemType = :kind AND sourceId = :source",

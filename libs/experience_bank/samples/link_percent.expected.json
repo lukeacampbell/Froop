@@ -27,5 +27,5 @@
     }
   ],
   "leftovers": [],
-  "note": "A raw % in an \\href or \\url address isn't a comment (EB-023 amendment A, EB-T09). A % anywhere else still is: after a link, before a link (commenting it out), and in an \\href label. Raw % addresses are only in the header: a \\resumeItem argument with one is EB-Q16."
+  "note": "A raw % in an \\href or \\url address isn't a comment (EB-023 amendment A, EB-T09). A % anywhere else still is: after a link, before a link (commenting it out), and in an \\href label. Raw % addresses here are only in the header; ones inside Jake's macros are in link_percent_items (EB-T10)."
 }

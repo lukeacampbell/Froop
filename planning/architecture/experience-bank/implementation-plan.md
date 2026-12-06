@@ -155,4 +155,14 @@ Acceptance criteria:
 3. A `%` anywhere else inside a macro argument still starts a comment, as EB-023 rule 1 says.
 4. The scan uses the same rule as `strip_comments` (EB-T09), so the parser and `text` can't disagree on which `%` starts a comment.
 5. One new EB-T08 sample has a raw-`%` link inside a `\resumeItem`, and every existing sample's `source` spans and expected output stay the same.
-Status: Planned (2026-12-05). EB-Q16 is resolved, and Ryan Fusco accepted this task on 2026-12-05.
+Status: In Progress (2026-12-05). EB-Q16 is resolved, and Ryan Fusco accepted this task on 2026-12-05. Built on branch `EB-T10-parser-link-percent`, stacked on EB-T09's branch. `strip_comments` now removes the ranges that a new `comment_ranges(source)` in `libs/experience_bank/latex_text.py` finds, and `services/parser/structure.py` skips exactly those ranges (once per upload) wherever it decides comments: `_group_at`, `_is_command`, the section loop, and the skills-line scan. `comment_ranges` isn't exported by the package and is used only inside this area, like `to_text`, so it isn't an EB-I03 addition. Tests: `services/parser/test_structure_link_percent.py` (criteria 1 to 5, including every existing sample's spans and expected output) and `libs/experience_bank/test_comment_ranges.py` (criterion 4). The new EB-T08 sample is `link_percent_items`, with its bank fixture.
+
+### EB-T11: Use the shared comment rule in the reader
+Depends on: EB-T03, EB-T10, EB-Q17
+Found 2026-12-05 during EB-T10 (EB-Q17). `services/parser/reader.py` still has its own comment check, `_in_comment`, used to find `\begin{document}`.
+Acceptance criteria:
+1. With `\href{https://example.com/a%20b}{My doc}` before `\begin{document}` on the same line, the reader finds the document start.
+2. A real comment before `\begin{document}` on the same line still hides it, as EB-023 rule 1 says.
+3. The reader decides comments with `comment_ranges` from `libs/experience_bank`, and `_in_comment` is removed, so the reader, the structure scan, and `text` can't disagree.
+4. Every EB-T03 test and every EB-T08 sample gives the same result as before.
+Status: Planned (2026-12-05). EB-Q17 is resolved, and Ryan Fusco accepted this task on 2026-12-05.

@@ -32,31 +32,43 @@ def strip_comments(source):
 
     The one place that decides which `%` starts a comment (EB-T09 criterion 4): `text`
     uses it, and so does the Renderer's sanitizer (DEL-T02), so the two can't drift.
+    The parser's structure scan uses the same rule through `comment_ranges` (EB-T10).
 
     A `%` inside the first `{...}` argument of `\\href` or `\\url` isn't a comment:
     hyperref reads a top-level link address with `%` as an ordinary character, so that
     argument is copied as written. A `%` anywhere else still starts one, including in an
     `\\href` label, after a link, and before a link (which comments the link out).
     """
-    out, i = [], 0
+    out, at = [], 0
+    for start, end in comment_ranges(source):
+        out.append(source[at:start])
+        at = end
+    out.append(source[at:])
+    return "".join(out)
+
+
+def comment_ranges(source):
+    """Where rule 1 finds comments: a `(start, end)` pair for each, as offsets into `source`.
+
+    `start` is the `%` that starts the comment, and `end` is its line break (which isn't
+    part of the comment) or the end of `source`. `strip_comments` removes exactly these
+    ranges, and the parser's structure scan (EB-T10) skips exactly these, so the two
+    can't disagree on which `%` starts a comment.
+    """
+    ranges, i = [], 0
     while i < len(source):
         ch = source[i]
         if ch == "\\":
             link = _LINK.match(source, i)
-            if link:
-                end = _group_end(source, link.end() - 1)
-                out.append(source[i:end])
-                i = end
-                continue
-            out.append(source[i:i + 2])
-            i += 2
+            i = _group_end(source, link.end() - 1) if link else i + 2
         elif ch == "%":
             newline = source.find("\n", i)
-            i = len(source) if newline < 0 else newline
+            end = len(source) if newline < 0 else newline
+            ranges.append((i, end))
+            i = end
         else:
-            out.append(ch)
             i += 1
-    return "".join(out)
+    return ranges
 
 
 _LINK = re.compile(r"\\(?:href|url)(?![A-Za-z])\s*\{")

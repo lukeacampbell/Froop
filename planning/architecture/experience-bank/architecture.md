@@ -581,7 +581,7 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 
 Function names may change before acceptance. What a function returns may change only with the consumers' agreement.
 
-**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes.**
+**Return shapes and storage (EB-T01, 2026-12-02). Proposed: Graham Cohick and Luke Campbell, as consumers, to confirm the return shapes. Accepted by: Graham Cohick (2026-12-06, as consumer; checked against `libs/experience_bank/contracts/get_bank.example.json` and how `services/api` calls `create_upload`, `upload_status`, `get_bank`, and `delete_bank`). Waiting for: Luke Campbell.**
 - **The package is a class:** `ExperienceBank(table, s3, uploads_bucket)`, or `ExperienceBank.from_env()` in a Lambda, which reads `TABLE_NAME`, `UPLOADS_BUCKET`, and the optional `UPLOAD_PENDING_TIMEOUT_SECONDS` (default 600, EB-021). Its methods are the functions above.
 - **`get_bank`** returns `{docId, status, header, sections: {category: [section]}, unclassified: [...]}`. The exact shape is in `libs/experience_bank/contracts/get_bank.example.json`, and a test keeps that file equal to the real output.
 - **`get_items`** returns `{items: {id: item}, missing: [ids]}`.
@@ -608,6 +608,14 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - *Resolved (2026-11-23): both parts are answered, and EB-I01 is Accepted.*
   - Owner: Graham Cohick (API), group (shared sections)
   - Blocks: nothing
+- **EB-Q18: What should `comment_ranges` do with a link address that's never closed?** If an `\href{` or `\url{` address has no closing brace, `comment_ranges` (EB-T10) treats the rest of the file as the address, so no later `%` starts a comment. For the reader (EB-T11) this means a later `% \begin{document}` can become the split, where the old rule skipped it. The dangerous-command check then covers more of the file, never less, so it's still safe, and no EB-T08 sample has this case. Found during EB-T11 (2026-12-05).
+  - Options: stop the address at the end of its line, or treat an unclosed address as ordinary text so the normal comment rule applies.
+  - **Proposed decision (Ryan Fusco, 2026-12-06; Proposed, not Accepted): treat an unclosed address as ordinary text.** If `\href{` or `\url{` has no matching closing brace anywhere in the file, `comment_ranges` doesn't treat it as a link. It resumes scanning right after the opening brace, so the normal rule applies and every later unescaped `%` starts a comment.
+    - *Why not stop at the end of the line:* a closed address may legitimately run over a line break, and an end-of-line rule would change how those are read, which the current code and its tests (EB-T09, EB-T10) get right.
+    - *Why this is safe:* a file with an unclosed brace doesn't compile, so there is no valid reading to preserve. `strip_comments`, the structure scan, the reader (EB-T11), and the Renderer's sanitizer all use `comment_ranges`, so they still agree with one another. What changes is that commented-out text after the bad address is stripped like any other comment, instead of being read as part of the address. The dangerous-command check is applied to the text left after comments are removed, as it is for every other file.
+    - *Where:* `_group_end` in `libs/experience_bank/latex_text.py` returns `len(source)` for an unclosed group. Change it to report "unclosed" (for example `None`), and have `comment_ranges` then advance by `link.end()` instead of jumping to the end. Add tests in `libs/experience_bank` (an unclosed `\url{` followed by `% \begin{document}` on a later line) and in the parser's structure and reader tests, as part of EB-T11 or a small follow-up task, once this is Accepted.
+  - Owner: Ryan Fusco
+  - Blocks: nothing. Malformed input only; the result is never less safe.
 - **EB-Q17: The reader's `\begin{document}` check has its own comment rule.** `services/parser/reader.py` decides comments with `_in_comment`, which treats any unescaped `%` earlier on the line as a comment. So a raw-`%` link address before `\begin{document}` on the same line hides the document start, and the upload is rejected as having no document body. EB-T10 fixed only `structure.py`. Found during EB-T10 (2026-12-05).
   - *Resolved (Ryan Fusco, 2026-12-05): the reader uses the same rule as `strip_comments` and the structure scan, as task EB-T11.*
   - Owner: Ryan Fusco
@@ -623,12 +631,12 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - Owner: Ryan Fusco
   - Blocks: EB-T04 criterion 9 for these three escapes, and an EB-T08 sample for them
 - **EB-Q14: Where do Bedrock model prices live?** EB-024 turns the parser's worst-case tokens into micro-USD for `reserve(...)` (JDM-I04), so it needs a price per input and output token. The Matcher's configuration mentions a "pricing version", but no price settings exist.
-  - JDM-T05 implementation: operations supplies one versioned price table for both callers. The shared package loads it with `budget_from_env` and checks the independent version pin per OPS-I05 amendment A (`BEDROCK_PRICING` and `BEDROCK_PRICING_VERSION`). Rates stay in deployment configuration. Amendment A is still `Proposed`: Ryan Fusco accepted it (2026-12-03, PR #38), and it waits for Graham Cohick and Luke Campbell.
+  - JDM-T05 implementation: operations supplies one versioned price table for both callers. The shared package loads it with `budget_from_env` and checks the independent version pin per OPS-I05 amendment A (`BEDROCK_PRICING` and `BEDROCK_PRICING_VERSION`). Rates stay in deployment configuration. Amendment A is Accepted (2026-12-06).
   - *Ryan Fusco's proposed answer (2026-11-24): the reservation package (JDM-T05) holds one price table per model ID (input and output micro-USD per 1,000 tokens, with a version), and offers a helper that turns a model ID and token counts into `upperBoundMicroUsd`. Both callers use it.*
   - **Luke Campbell's answer (2026-12-02):** agree to the versioned table and shared helper in JDM-T05. Key prices by model ID and AWS region; store input/output micro-USD per 1,000 tokens. Compute the sum with integer arithmetic and round upward to whole micro-USD. Reject missing prices/version mismatches before reserving or calling Bedrock. Both parser and Matcher use the same helper so their budget estimates cannot drift. Verify actual prices when selecting the model; no prices are invented here. This resolves the ownership decision, not the unimplemented package dependency.
   - Owner: Luke Campbell
   - *Resolved (2026-12-02): Ryan Fusco proposed and Luke Campbell agreed.*
-  - *Still open (2026-12-04): the agreement above settles who owns the price table and how both callers use it. Where the rates live now rests on OPS-I05 amendment A, which is `Proposed`. EB-Q14 closes once amendment A is Accepted.*
+  - *Resolved (2026-12-06): OPS-I05 amendment A is Accepted by all three owners (Ryan Fusco 2026-12-03, Luke Campbell 2026-12-04, Graham Cohick 2026-12-06). Rates live in deployment configuration (`BEDROCK_PRICING`, `BEDROCK_PRICING_VERSION`) and both callers read them through the shared package.*
   - Blocks: nothing. JDM-T05 merged in PR #38, and EB-T06 uses it (Done, PR #28).
 
 ## Requests From Other Areas

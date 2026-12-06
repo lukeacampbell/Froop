@@ -5,7 +5,7 @@
 | Status | Revised. It reflects Accepted decisions only. |
 | Based on | `architecture/inputs/Froop_inital_architecture.pdf` (RFC 0001, last updated 2026-11-03) |
 | Repository | https://github.com/lukeacampbell/Froop |
-| Last updated | 2026-12-02 |
+| Last updated | 2026-12-06 |
 
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
 
@@ -19,6 +19,7 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 
 | Date | Decision | Sections changed |
 |---|---|---|
+| 2026-12-06 | OPS-013: Deploy only a dev environment | Modules, Environments and state, CI/CD |
 | 2026-11-29 | JDM-014 | Discovery implementation: DynamoDB worker, SQS, hourly schedule and dev deployment config; shared rollout remains pending JDM-Q07 |
 | 2026-11-27 | JDM-013 | Discovery provider changed to Jobicy in Luke's scope; shared source/data/UI/demo amendments marked pending JDM-Q07 |
 | 2026-11-16 | EB-001: Accept only a single LaTeX resume or CV | Summary, Goals, Architecture diagram, Data Model, API, Demo Plan |
@@ -233,19 +234,19 @@ Accepted OPS choices (2026-11-21): services/, libs/, infra/ and web/ share one r
 
 Each module creates its own Lambdas, queues, roles, and alarms.
 
-**Environments and state.** `envs/dev` and `envs/prod` use the same modules with different settings. A small bootstrap setup, run once by hand, creates the state bucket, the GitHub OIDC provider, the CI roles, and the ECR repositories. State is stored in a versioned, encrypted S3 bucket. Each environment has its own state file, and a lock file stops two people from applying at the same time.
+**Environments and state.** Only `envs/dev` is deployed in this version, and the demo runs from it (OPS-013). There is no `envs/prod`; the modules stay environment-agnostic, so a prod environment can be added later by a new decision. A small bootstrap setup, run once by hand, creates the state bucket, the GitHub OIDC provider, the CI roles, and the ECR repositories. State is stored in a versioned, encrypted S3 bucket, and a lock file stops two people from applying at the same time.
 
 **Not in Terraform.** Stay in the SES sandbox with verified demo recipients (OPS-008); production access is deferred. The job catalog is data, so a seed script loads it from a JSON file in the repo.
 
-**Setup.** To set up a new environment, run bootstrap, run `deploy.yml`, then run the seed script. After that, a teammate only needs to clone the repo and push to main.
+**Setup.** To set up the dev environment, run bootstrap, run `deploy.yml`, then run the seed script. After that, a teammate only needs to clone the repo and push to main.
 
 ## CI/CD
 
 `deploy.yml` runs on every push to main:
 - PRs and deploys run lint, unit tests, Terraform format/validate and a plan (OPS-005).
 - It builds one image per Lambda (API, parser, dispatcher, scraper, Matcher, Renderer, Notifier), using shared bases, and pushes commit-tagged images to seven ECR repositories with last-10 retention (OPS-004).
-- It builds web/ and publishes the dashboard assets after the dev Terraform deployment; production publication is manual (OPS-012).
-- It runs `terraform apply` for dev. Prod deploys only when we run it by hand.
+- It builds web/ and publishes the dashboard assets after the dev Terraform deployment (OPS-012, OPS-013).
+- It runs `terraform apply` for dev. There is no prod environment in this version (OPS-013).
 - It authenticates to AWS with GitHub's OIDC token, so no AWS keys are stored in GitHub.
 
 ## Security

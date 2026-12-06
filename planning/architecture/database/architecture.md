@@ -103,7 +103,7 @@ Every way the data is read or written. They come from the RFC (pp.4–5) and the
 
 ## Item Types
 
-The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) and the digest send claim (DEL-027) remain Proposed.
+The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) remains Proposed. The digest send claim (DEL-027) is Accepted (2026-12-06).
 
 | Item type | `PK` | `SK` | Written by (area) | Read by | Definition |
 |---|---|---|---|---|---|
@@ -121,7 +121,7 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | scraper creates; Matcher checkpoints subscriberCursor and acknowledges | Matcher | DB-I04 amendments B and C |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
 | Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
-| Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Proposed) |
+| Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
 
 ## Interfaces
 
@@ -321,6 +321,12 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   1. **Top-level copies.** The Matcher also writes `title`, `company`, and `location` as top-level attributes when it creates a match, and GSI3 projects them. One index query serves a page of the feed.
   2. **Base-table read.** The API queries GSI3 for a page, then reads those matches from the base table (one `BatchGetItem` of up to 100 keys) for the three fields. No schema change, but a second request for every page, and it reads whole match items, snapshots included.
   - **Graham Cohick's recommendation:** option 1. It adds three small strings to each match and keeps the feed to one query. Changing a GSI's projection later means deleting and recreating the index, so it's cheapest to settle before OPS-T04 first deploys the table. If it isn't settled by then, WEB-T08 uses option 2.
+  - **Ryan Fusco's recommendation (2026-12-06; Proposed, for Luke Campbell to accept or change): option 1, as Graham Cohick recommends.** Reasons:
+    - The match item holds the whole posting inside `postingSnapshot`, including a plain-text description that can be up to 128 KiB (the snapshot limit above). Option 2 reads those whole items back for every page of the feed just to show three short strings, and DynamoDB charges reads by item size.
+    - The three copies are small and never drift, because the snapshot is immutable: the Matcher writes `title`, `company`, and `location` once, in the same conditional transaction that creates the match (DB-I04 "Match core"). Delivery still reads the snapshot for emails, so nothing else changes.
+    - A GSI's projection can't be changed in place. Nothing is deployed yet (OPS-T04 hasn't applied the table), so changing `infra/modules/data/table.json` now costs nothing, and later it means recreating the index.
+    - What it takes, once Luke Campbell accepts: (a) add `title`, `company`, and `location` to GSI3's `NonKeyAttributes` in `table.json` (DB-T01 criterion 5 and its test); (b) add the three attributes to the "Match core" list in DB-I04, as top-level copies of the snapshot values; (c) the Matcher (JDM-T06, `services/matcher/`) writes them, with a test that they equal the snapshot's; (d) WEB-T08 reads them from GSI3. Only these three are copied; the apply URL and attribution stay in the snapshot, because the feed doesn't show them.
+    - If it isn't settled before the table is first deployed, WEB-T08 uses option 2, as Graham Cohick noted.
   - Owner: Luke Campbell (writes Match items), Ryan Fusco (coordinator; `table.json`)
   - Blocks: nothing. WEB-T08 can be built either way; the answer decides which read it uses.
 

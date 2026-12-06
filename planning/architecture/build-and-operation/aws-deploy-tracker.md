@@ -1,7 +1,7 @@
 # Froop AWS deploy tracker
 
 **Purpose.** The single living checklist of everything needed to get Froop working on AWS dev (`us-east-1`, one environment, OPS-013) by the project deadline, **2026-12-09**. It is the status companion to the OPS-T10 manual-steps runbook: the runbook says *how*, this file says *where we are*.
-**Last updated:** 2026-12-06 (Ryan Fusco's agent, from `main` at commit fd9e2e7, PRs and workflow runs via `gh`, and the task statuses in the area plans). Nothing here was re-checked against AWS itself unless a row says so.
+**Last updated:** 2026-12-06 (Luke Campbell verified AWS-14 and updated AWS-44 and AWS-50; other rows retain evidence from `main` at commit fd9e2e7, PRs and workflow runs via `gh`, and the task statuses in the area plans). Nothing here was re-checked against AWS itself unless a row says so.
 
 ## How to update (rules)
 
@@ -33,7 +33,7 @@
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
 | AWS-13 | Environment `froop-dev`: deployment branches `main` only, account-owner reviewer | Luke (repo owner) | AWS-26 | Not started (unverified) | Listed as still to do in OPS-T11; a free private repo can't use environment reviewers or branch rules without GitHub Pro | OPS-T11 c5, bootstrap README |
-| AWS-14 | Repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION` (`us-east-1`), `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `FROOP_PERMISSIONS_BOUNDARY_ARN`, `FROOP_TABLE_NAME`, `SCRAPER_ECR_REPOSITORY_URL` (they must be repository variables, not environment-only, because the plan job runs in no environment) | Luke, from Ryan's `terraform output` | AWS-26 | Not started (unverified) | Names from `infra/bootstrap/README.md`, PR #61, and `discovery.yml` | OPS-T11 c5, OPS-T06 |
+| AWS-14 | Repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION` (`us-east-1`), `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `FROOP_PERMISSIONS_BOUNDARY_ARN`, `FROOP_TABLE_NAME`, `SCRAPER_ECR_REPOSITORY_URL` (they must be repository variables, not environment-only, because the plan job runs in no environment) | Luke, from Ryan's `terraform output` | AWS-26 | Not started | 2026-12-06: GitHub lists zero repository variables. Seven identifiers are environment-only in `froop-dev`; AWS_PLAN_ROLE_ARN is absent from both scopes. | OPS-T11 c5, OPS-T06 |
 | AWS-15 | Optional repository variable `TF_VARS_JSON` (one JSON line: `render_queue`, `ses_sender_address`, `bedrock_pricing`, parser settings) | Ryan | AWS-06 to AWS-08, AWS-20 | Not started | Introduced by PR #61 | OPS-T06 |
 | AWS-16 | Make `ci.yml` a required check on `main`; branch protection (no force push or deletion); squash-only merges | Luke | PR #61 merged | Not started (unverified) | OPS-T06 criterion 4 and OPS-T13 criteria 3 and 5 are repository settings | OPS-T06 c4, OPS-T13 |
 | AWS-17 | OIDC roles `froop-github-deploy` (main, `froop-dev`) and `froop-github-plan` (PRs) trust `lukeacampbell/Froop` | Ryan | none | Done | Created by the bootstrap apply, 2026-12-03 (27 resources) | OPS-T02, OPS-T11 c5 |
@@ -88,13 +88,13 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 
 | ID | Risk | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
-| AWS-44 | OPS-T11 and OPS-T12 are Proposed: Ryan accepted (2026-12-06); Graham Cohick and Luke Campbell have not recorded theirs | Graham, Luke | none | Blocked | Requests rows added 2026-12-06 | OPS-T11 |
+| AWS-44 | All three owners accept the account setup and teardown plans | Ryan, Graham, Luke | none | Done | All three acceptances recorded in the implementation plan, 2026-12-06 | OPS-T11, OPS-T12 |
 | AWS-45 | OPS-I05 recovery amendment is Proposed and does not yet meet Ryan's conditions (sweep latency, retry and DLQ and alarm, schedule minute, timeout); the DB-I04 checkpoint item and key builder must exist before JDM-T10 deploys the worker | Luke, Graham, Ryan | none | Blocked | Review recorded 2026-12-06 | OPS-I05 |
 | AWS-46 | No workflow has run `deploy.yml` on GitHub; Docker and TeX-install steps are untested on a real runner; the TeX install once hung on a CTAN mirror | Ryan | AWS-21 | Not started | PR #61 body | OPS-T06 |
 | AWS-47 | Bedrock cost: caps are `cost_cap_*` variables; budget alert not built (OPS-T09) | Ryan | AWS-25a | Not started | | OPS-002, OPS-T09 |
 | AWS-48 | SES sandbox: only verified recipients can receive mail; production access is a separate request | Ryan | AWS-08 | Not started | | OPS-008 |
 | AWS-49 | Two deploy paths (`discovery.yml` and `deploy.yml`) share one state and lock; use one at a time | Luke, Ryan | AWS-21 | Not started | JDM-Q10 temporary exception | OPS-I01 |
-| AWS-50 | Teardown after the course (OPS-T12) is Blocked (Proposed) | Ryan | AWS-44 | Blocked | | OPS-T12 |
+| AWS-50 | Teardown after the course (OPS-T12) awaits account setup and the teardown date | Ryan | AWS-44 | Blocked | | OPS-T12 |
 
 ## Critical path (2026-12-06)
 

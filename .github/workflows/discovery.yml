@@ -5,6 +5,7 @@ on:
     paths:
       - 'services/scraper/**'
       - 'libs/froop_keys/**'
+      - 'libs/froop_runtime/**'
       - 'infra/**'
       - '.github/workflows/discovery.yml'
   workflow_dispatch:
@@ -47,7 +48,10 @@ jobs:
           terraform -chdir=infra/envs/dev test
           terraform -chdir=infra/modules/ingestion init -backend=false -input=false
           terraform -chdir=infra/modules/ingestion test
-      - run: docker build --platform linux/amd64 -f services/scraper/Dockerfile -t froop-discovery-test .
+      # OPS-T05: the scraper image is built FROM the shared base image, so the base is built first.
+      - run: |
+          docker build --platform linux/amd64 -f libs/froop_runtime/Dockerfile -t froop-base:local .
+          docker build --platform linux/amd64 -f services/scraper/Dockerfile -t froop-discovery-test .
 
   deploy:
     needs: checks
@@ -95,6 +99,7 @@ jobs:
           repository="${ECR_REPOSITORY_URL#*/}"
           tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
+          docker build --platform linux/amd64 -f libs/froop_runtime/Dockerfile -t froop-base:local .
           docker build --platform linux/amd64 -f services/scraper/Dockerfile -t "$ECR_REPOSITORY_URL:$tag" .
           docker push "$ECR_REPOSITORY_URL:$tag"
           digest="$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)"

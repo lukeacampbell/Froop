@@ -509,14 +509,14 @@ In paths, `sourceId` is `jobicy.engineering` and `postingKey` is `jobicy.{id}` (
 Accepted by: Graham Cohick (2026-11-23, provider; the dashboard, its consumer, is in this area).
 
 #### WEB-I02: Student identity
-Status: Proposed (waiting for Luke Campbell)
+Status: Accepted (2026-12-06).
 Consumers: experience-bank, job-discovery-and-matching, delivery, database
 Contract:
 - A student is identified everywhere by the `sub` claim of their Cognito access token: a fixed string that never changes for that account and is never given to another.
 - Only the API turns a token into a `sub`. Other areas receive it already checked, in an S3 key the API issued (EB-I01), an item the API wrote, or a message that came from one.
 - The email address is not part of the identity. It is in the Profile item (DB-I05).
 - Deleting a Cognito user doesn't delete that student's data (WEB-012).
-Accepted by: Graham Cohick (2026-11-23, provider), Ryan Fusco (2026-11-23, consumer: experience-bank, delivery). Waiting for: Luke Campbell (consumer: job-discovery-and-matching; co-owner of database).
+Accepted by: Graham Cohick (2026-11-23, provider), Ryan Fusco (2026-11-23, consumer: experience-bank, delivery). Accepted by: Luke Campbell (2026-12-06, Matcher consumer and database co-owner). The verified Cognito sub keeps ownership stable when a student changes email.
 
 ### Consumes
 
@@ -576,7 +576,8 @@ Answered: WEB-Q08 (JDM-011 and the EB-019 amendment, 2026-11-23), WEB-Q01 (EB-01
 
 - **WEB-Q09: WEB-T16 criterion 4 ("prod is published only when the deploy is started by hand") conflicts with OPS-013.** Found 2026-12-06 while recording how OPS-T06's PR #61 overlaps WEB-T16. OPS-013 (Accepted) deploys only `envs/dev`, builds no prod workflow, and says `deploy.yml` applies dev on every push to `main`. WEB-T16 criterion 4 assumes a prod environment. The two can't both hold.
   - Options: drop criterion 4 from WEB-T16 (OPS-013 stands); or reopen OPS-013 for a manual prod deploy.
-  - **Proposed (Ryan Fusco, 2026-12-06; Proposed, not Accepted): drop criterion 4**, because OPS-013 is Accepted by all three owners and outranks the plan. Graham Cohick to accept or change.
+  - **Proposed (Ryan Fusco, 2026-12-06): drop criterion 4**, because OPS-013 is Accepted by all three owners and outranks the plan.
+  - **Answered by Graham Cohick (2026-12-06): accepted.** Criterion 4 is removed from WEB-T16. OPS-013 stands. Resolved.
   - Owner: Graham Cohick
   - Blocks: nothing. WEB-T16 can be built without criterion 4.
 

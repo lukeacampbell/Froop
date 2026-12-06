@@ -434,7 +434,7 @@ Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Ever
 
 #### OPS-I05 amendment B: Jobicy discovery worker
 
-Proposed by Luke Campbell (2026-12-04) for operations-owner review. Records the
+Status: Proposed. Proposed by: Luke Campbell (2026-12-04) for operations-owner review. Accepted by: Ryan Fusco (2026-12-06), Graham Cohick (2026-12-06). Waiting for: Luke Campbell (to record his acceptance of the amendment as written). Reviewed against `infra/modules/ingestion/` and `infra/envs/dev/`: the minute-17 hourly schedule, batch size 1, event-source maximum concurrency 2, 120-second timeout, 720-second visibility, `discovery_lease_seconds` (180, at least 180) and `discovery_interval_seconds` (3600, at least 3600) and `log_retention_days` (14) match the text, and it is the OPS-I05 follow-up 4 and 5 that Ryan Fusco asked for under JDM-Q10. Records the
 implemented discovery path under JDM-Q10. EventBridge Scheduler sends the fixed
 Jobicy engineering source directly to SQS at minute 17 UTC each hour. Discovery
 starts disabled. SQS invokes the 120-second scraper with batches of one and up

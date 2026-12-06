@@ -185,7 +185,7 @@ variable "parser" {
     max_section_chars       = number
     max_output_tokens       = number
     bedrock_timeout_seconds = number
-    request_overhead_tokens = number
+    request_overhead_tokens = optional(number, 1000) # EB-024 amendment A; older tfvars omit it
   })
   default = {
     timeout_seconds         = 120, memory_mb = 512, max_retry_attempts = 1, time_limit_seconds = 10,

@@ -193,3 +193,30 @@ run "resumes_on" {
     error_message = "All three images, the app module, the sender, and the render queue turn the resumes module on, wired to the data, ops, and app modules."
   }
 }
+
+# A tfvars written before request_overhead_tokens existed still plans: the field defaults to 1000.
+run "an_older_complete_parser_override_still_plans" {
+  command = plan
+  variables {
+    api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    signing_public_key_path = "tests/fixtures/test_public_key.pem"
+    parser_image_uri        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    renderer_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    notifier_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ses_sender_address      = "froop@example.com"
+    render_queue = {
+      arn                        = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
+      dead_letter_queue_name     = "froop-dev-render-dlq"
+      visibility_timeout_seconds = 960
+    }
+    parser = {
+      timeout_seconds         = 90, memory_mb = 1024, max_retry_attempts = 1, time_limit_seconds = 10,
+      pending_timeout_seconds = 600, max_leftover_sections = 3, max_section_chars = 6000,
+      max_output_tokens       = 1500, bedrock_timeout_seconds = 20
+    }
+  }
+  assert {
+    condition     = var.parser.request_overhead_tokens == 1000 && var.parser.memory_mb == 1024 && length(module.resumes) == 1
+    error_message = "An old-shaped parser override must plan, with request_overhead_tokens defaulting to 1000."
+  }
+}

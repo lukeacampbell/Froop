@@ -22,13 +22,13 @@ function Screen({ route, api }: { route: Route; api: Api }) {
     case "resume":
       return <Resume api={api} />;
     case "sources":
-      return <Sources />;
+      return <Sources api={api} />;
     case "matches":
       return <Matches />;
     case "match":
       return <Match postingKey={route.postingKey} />;
     case "settings":
-      return <Settings />;
+      return <Settings api={api} />;
   }
 }
 

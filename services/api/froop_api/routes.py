@@ -3,8 +3,7 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06), and the matches
-feed and one match (WEB-T08).
+task by task. A route is built once its handler calls a store instead of `not_built`.
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
@@ -15,10 +14,12 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
-from .deps import get_bank, get_match_store, get_profile_store
+from .deps import get_bank, get_profile_store
 from .errors import ApiError
+from .deps import get_match_store
 from .matches import DEFAULT_LIMIT, MAX_LIMIT, MatchStore
-from .models import ExperienceOut, MatchesOut, MatchOut, MeOut, SettingsBody, UploadBody, UploadOut
+from .models import MatchesOut, MatchOut
+from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
 

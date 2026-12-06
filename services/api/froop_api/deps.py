@@ -7,9 +7,7 @@ first time a request needs it (OPS-I01), and tests replace it with
 import os
 from functools import lru_cache
 
-from .matches import MatchStore
 from .profile import ProfileStore
-from .signing import ResumeLinkSigner
 
 
 
@@ -24,21 +22,16 @@ def get_profile_store() -> ProfileStore:
     )
 
 
-@lru_cache(maxsize=1)
-def get_bank():
-    """The experience bank package (EB-I03), the only way the API touches the bank (EB-010)."""
-    from experience_bank import ExperienceBank
-
-    return ExperienceBank.from_env()
-
-
 # WEB-007: a dashboard link works for 15 minutes. Settable, like every limit (OPS-I01).
 DEFAULT_LINK_TTL_SECONDS = "900"
 
 
 @lru_cache(maxsize=1)
-def get_match_store() -> MatchStore:
+def get_match_store():
     import boto3
+
+    from .matches import MatchStore
+    from .signing import ResumeLinkSigner
 
     signer = ResumeLinkSigner(
         boto3.client("secretsmanager"),
@@ -53,3 +46,11 @@ def get_match_store() -> MatchStore:
         os.environ["RESUMES_BUCKET"],
         signer,
     )
+
+
+@lru_cache(maxsize=1)
+def get_bank():
+    """The experience bank package (EB-I03), the only way the API touches the bank (EB-010)."""
+    from experience_bank import ExperienceBank
+
+    return ExperienceBank.from_env()

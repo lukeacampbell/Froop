@@ -572,7 +572,7 @@ Contract: A Python package owned by this area (EB-010). It is the only supported
 - `supported_templates()`: the supported templates and their macros (EB-015), used by the parser and by the delivery template
 - `allowed_commands()`: the formatting and layout commands, escapes, and math symbols of EB-023 rules 3 to 7, used by the parser to build `text` and by the Renderer as its allowed list (DEL-023). *(Added 2026-11-24, Ryan Fusco, as provider and as delivery's owner. Only delivery uses it, and no existing function's return value changes, so the other consumers are unaffected.)*
 
-**Proposed EB-I03 extension for JDM-T06.** Status: Proposed. Accepted by: Luke Campbell (2026-12-04, consumer). Waiting for: Ryan Fusco (provider).
+**EB-I03 extension for JDM-T06.** Status: Accepted. Accepted by: Luke Campbell (2026-12-04, consumer), Ryan Fusco (2026-12-05, provider; PR #49 approval).
 - `current_document_condition(sub, doc_id)` returns the body of a low-level DynamoDB `ConditionCheck`. Matcher wraps it unchanged as `{"ConditionCheck": body}` in the checkpoint or match-handoff transaction.
 - The condition passes only while that user's current bank has the supplied docId. Replacement or deletion cancels the whole transaction with `ConditionalCheckFailed` at this entry. Matcher reranks if a replacement exists and waits for a bank if none exists.
 - The bank may change again before rendering. JDM-I03 carries docId and EB-I03 get_items reports missing IDs at render time. The deployed Matcher role requires dynamodb:ConditionCheckItem on the bank pointer.

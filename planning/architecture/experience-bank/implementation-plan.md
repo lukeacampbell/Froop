@@ -144,4 +144,25 @@ Acceptance criteria:
 2. A `%` anywhere else still starts a comment: in an `\href` label, after a link on the same line, and before a link (which comments the link out).
 3. `source` doesn't change, only `text`. Every EB-T08 sample still matches its expected output, and one new sample has a raw `%` in a link address.
 4. One helper in `libs/experience_bank` decides which `%` starts a comment, for both this rule and the Renderer's sanitizer, replacing the copy in `services/renderer/sanitize.py`, so the two can't drift apart.
-Status: Planned (EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03)
+Status: In Progress (2026-12-05). EB-023 amendment A was accepted by Ryan Fusco on 2026-12-03. Built on branch `EB-T09-percent-in-links`. The helper is `strip_comments` in `libs/experience_bank/latex_text.py`, exported by the package (an EB-I03 addition, accepted by Ryan Fusco on 2026-12-05), and `services/renderer/sanitize.py` now calls it instead of its own copy. Tests: `libs/experience_bank/test_link_percent.py` (criteria 1 to 4, and the unchanged comment rule), `services/parser/test_link_percent.py` (criterion 3), and two `test_eb_t09_4_` tests in `services/renderer/test_sanitize.py`. The new EB-T08 sample is `link_percent`, with its bank fixture. The parser's structure scan has the same bug inside macro arguments: EB-Q16, fixed by EB-T10.
+
+### EB-T10: Keep `%` in link addresses in the parser's structure scan
+Depends on: EB-T04, EB-T09, EB-Q16
+Found 2026-12-05 while building EB-T09 (EB-Q16). `services/parser/structure.py` decides comments on its own while it finds sections and macro arguments, so a raw `%` in a link address inside a macro argument cuts the argument short, and the whole section goes to the Bedrock leftover path instead of becoming bullets.
+Acceptance criteria:
+1. `\resumeItem{Notes at \url{https://example.com/a%20b} for the team}` parses as one bullet whose `text` keeps the whole address, and its section is not sent to the leftover path.
+2. The same holds for `\href{https://example.com/a%20b}{label}` inside a `\resumeItem`, a `\resumeSubheading` argument, and a skills line.
+3. A `%` anywhere else inside a macro argument still starts a comment, as EB-023 rule 1 says.
+4. The scan uses the same rule as `strip_comments` (EB-T09), so the parser and `text` can't disagree on which `%` starts a comment.
+5. One new EB-T08 sample has a raw-`%` link inside a `\resumeItem`, and every existing sample's `source` spans and expected output stay the same.
+Status: In Progress (2026-12-05). EB-Q16 is resolved, and Ryan Fusco accepted this task on 2026-12-05. Built on branch `EB-T10-parser-link-percent`, stacked on EB-T09's branch. `strip_comments` now removes the ranges that a new `comment_ranges(source)` in `libs/experience_bank/latex_text.py` finds, and `services/parser/structure.py` skips exactly those ranges (once per upload) wherever it decides comments: `_group_at`, `_is_command`, the section loop, and the skills-line scan. `comment_ranges` isn't exported by the package and is used only inside this area, like `to_text`, so it isn't an EB-I03 addition. Tests: `services/parser/test_structure_link_percent.py` (criteria 1 to 5, including every existing sample's spans and expected output) and `libs/experience_bank/test_comment_ranges.py` (criterion 4). The new EB-T08 sample is `link_percent_items`, with its bank fixture.
+
+### EB-T11: Use the shared comment rule in the reader
+Depends on: EB-T03, EB-T10, EB-Q17
+Found 2026-12-05 during EB-T10 (EB-Q17). `services/parser/reader.py` still has its own comment check, `_in_comment`, used to find `\begin{document}`.
+Acceptance criteria:
+1. With `\href{https://example.com/a%20b}{My doc}` before `\begin{document}` on the same line, the reader finds the document start.
+2. A real comment before `\begin{document}` on the same line still hides it, as EB-023 rule 1 says.
+3. The reader decides comments with `comment_ranges` from `libs/experience_bank`, and `_in_comment` is removed, so the reader, the structure scan, and `text` can't disagree.
+4. Every EB-T03 test and every EB-T08 sample gives the same result as before.
+Status: Planned (2026-12-05). EB-Q17 is resolved, and Ryan Fusco accepted this task on 2026-12-05.

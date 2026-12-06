@@ -112,8 +112,9 @@ describe("criterion 5: five screens on hash routes", () => {
 
   it("passes the posting key to the Match screen", async () => {
     window.location.hash = "#/matches/jobicy.123";
-    render(<App auth={fakeAuth()} api={fakeApi()} />);
-    expect((await screen.findByTestId("posting-key")).textContent).toBe("jobicy.123");
+    const api = fakeApi();
+    render(<App auth={fakeAuth()} api={api} />);
+    await waitFor(() => expect(api.request).toHaveBeenCalledWith("get", "/matches/jobicy.123"));
   });
 
   it("changes screen when the hash changes, without a reload", async () => {

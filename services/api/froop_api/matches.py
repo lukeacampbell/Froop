@@ -2,8 +2,8 @@
 
 The table, the S3 client, and the link signer are passed in, so this is unit-testable with
 moto and a fake (root AGENTS.md). Every key comes from `froop_keys`, built from the caller's
-`sub`, so a student can only reach their own matches. Not built here: `regenerating`
-(criterion 8), which waits for DB-I04 amendment A to be Accepted.
+`sub`, so a student can only reach their own matches. `regenerating`
+(criterion 8) comes from the match's active regeneration request (DB-I04 amendment A).
 """
 import base64
 import json
@@ -193,6 +193,9 @@ class MatchStore:
             "notifyStatus": item.get("notifyStatus"),
             "resume": resume,
             "earlierResumes": earlier,
+            # WEB-T08 criterion 8: the Matcher sets this when it admits a regeneration and
+            # removes it when the work ends (DB-I04 amendment A).
+            "regenerating": bool(item.get("activeRegenerationRequestId")),
         }
 
     def _pdfs(self, folder: str) -> list[str]:

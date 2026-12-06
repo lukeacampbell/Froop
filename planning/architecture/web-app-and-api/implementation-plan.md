@@ -135,7 +135,7 @@ Acceptance criteria:
 5. The API reads and deletes the bank only through the bank package. No code in the API queries experience items directly.
 Status: Done (2026-12-04). Merged to `main` in PR #41 after Luke Campbell's review. Its unit tests pass in CI: `ci.yml` ran them on `main` at commit 2b370e0. The PR also pins `opentelemetry-api` to 1.45.3, because 1.46.0 breaks FastAPI 0.165 on every request.
 Implementation notes (2026-12-03):
-- **`regenerate: true` is refused with 501 for now,** and nothing is written. WEB-013 says the choice is saved before a link is returned and never dropped silently, and saving it is WEB-T10, which is Blocked. Without it, the API would hand out a link while losing the student's choice. `regenerate: false` and no body work.
+- **`regenerate: true` is refused with 501 for now,** and nothing is written. WEB-013 says the choice is saved before a link is returned and never dropped silently, and saving it is WEB-T10, which is Blocked. Without it, the API would hand out a link while losing the student's choice. `regenerate: false` and no body work. *(Superseded 2026-12-06: WEB-T10 is Done, so `regenerate: true` writes the upload command and returns the link.)*
 - **`POST /uploads` follows WEB-I01's shape,** `{docId, upload: {url, fields}, expiresAt}`, with the package's values unchanged. Criterion 1 lists the same four values without the `upload` wrapper.
 - **`GET /experience`:** `docId` is the latest upload's, `reason` is present whenever the package gives one (always for `failed`, and for a `parsed_with_unclassified` upload that says why, EB-027; fixed after Luke Campbell's PR #41 review), and `bank` is present only when there is a current bank, exactly as `get_bank` returns it. The response is sent without reshaping, so nothing in the bank is altered.
 - **Criterion 2 is checked on the policy, not by S3.** `moto` doesn't enforce POST policies, so the tests read the policy's conditions (key, content type, size, bucket, 15-minute expiry), as the bank package's own tests do.
@@ -152,7 +152,7 @@ Acceptance criteria (rewritten 2026-12-02 for the fixed Jobicy feed, WEB-015):
 5. Either request with any other `sourceId` returns 404 and writes nothing.
 6. `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh` return 404.
 7. One student's request never reads or changes another student's Subscription item.
-Status: In Progress (2026-12-06). Built on branch `WEB-T07-sources-and-subscriptions`; it becomes Done once the PR merges and `ci.yml` runs its tests. The worker creates the backlog work (Graham Cohick's answer on JDM-I01 amendment A, 2026-12-05), so this task writes only the Subscription item and no Work items. The worker seeds the Source record (JDM-T13, PR #44).
+Status: Done (2026-12-06). Merged to `main` in PR #56, and `ci.yml` runs its tests on `main` (green). The worker creates the backlog work (Graham Cohick's answer on JDM-I01 amendment A, 2026-12-05), so this task writes only the Subscription item and no Work items. The worker seeds the Source record (JDM-T13, PR #44).
 Implementation notes (2026-12-06), confirmed by Graham Cohick (2026-12-06; the WEB-I01 clarifications are recorded on the `GET /sources` entry in `architecture.md`):
 - **`lastSuccessAt` is answered as an ISO 8601 UTC string.** The worker stores epoch seconds on the Source record (DB-I04 amendment B revision 2), and WEB-I01 doesn't name a format. The other times the API returns (`createdAt`, `appliedAt`) are ISO strings, so the dashboard gets one format.
 - **Before the worker creates the Source record,** `GET /sources` still lists the feed, with the display name `Jobicy engineering`, provider `jobicy`, and no health fields. The page is usable on a fresh deployment.
@@ -172,7 +172,7 @@ Acceptance criteria:
 6. Every signed path starts with `resume/{sub}/`, using the caller's `sub`. No request field can change the path that is signed.
 7. The signing key is read from Secrets Manager the first time a link is signed and kept for the life of the Lambda instance. If the key is missing, that request fails with an error and the next request tries again; a missing key is never cached (OPS-014). The link's `Key-Pair-Id` comes from `CLOUDFRONT_KEY_PAIR_ID`.
 8. `GET /matches/{postingKey}` returns `regenerating: true` while the match has an active regeneration request, and `false` otherwise (DB-I04 amendment A).
-Status: In Progress (2026-12-06). Built on branch `WEB-T08-matches-feed`, except criterion 8, which waits for DB-I04 amendment A (still Proposed) and is not built: the response has no `regenerating` field yet, and its test is skipped with that reason. The task becomes Done once criterion 8 is built, the PR merges, and `ci.yml` runs its tests.
+Status: Done (2026-12-06). Criteria 1 to 7 merged to `main` in PR #62. Criterion 8 (`regenerating`, true while the match has an `activeRegenerationRequestId`) merged with WEB-T14 in PR #71, once DB-I04 amendment A was Accepted; its test is no longer skipped. `ci.yml` runs the tests on `main` (green).
 Implementation notes (2026-12-06), confirmed by Graham Cohick (2026-12-06; the WEB-I01 clarifications are recorded in `architecture.md`, on the error rule and the two `GET /matches` entries):
 - **DB-Q11 is decided (Luke Campbell, 2026-12-06, DB-T01 PR #63): a match carries top-level `title`, `company`, and `location`, and GSI3 projects them.** The feed works both before and after PR #63 and the Matcher change (JDM-T07) reach an environment, with no change when they do. `read_display_fields` in `services/api/froop_api/matches.py` takes each GSI3 item's own `title`, `company`, and `location` when all three are present, and makes one `BatchGetItem` for `postingSnapshot.title`, `company`, and `location` only for the page's other items (matches created before the Matcher copies the fields, or an index that doesn't project them yet). A page whose items all carry the fields makes no second read. Nothing depends on PR #63's code: its tests build the table from the shared definition, adding the three attributes to GSI3 when they aren't there yet. When every deployed match carries the fields, the fallback (`_read_snapshot_fields`) can be deleted.
 - **The cursor** is the GSI3 position (`PK`, `SK`, `GSI3PK`, `GSI3SK`) as base64url JSON. The API rejects it with 400 `invalid_cursor` unless every part is well formed and both `GSI3PK` and `PK` belong to the caller. The page query asks DynamoDB for one more item than the page, so a last page that is exactly full has no `nextCursor`.
@@ -192,7 +192,7 @@ Acceptance criteria:
 3. `DELETE /matches/{postingKey}/applied` clears it and returns 204, whether or not it was set.
 4. Both return 404 for a match that doesn't exist or belongs to another student, and neither creates a match.
 5. Neither changes any other attribute of the match, including its delivery state.
-Status: In Progress (2026-12-06). Built on branch `WEB-T09-mark-applied`; it becomes Done once the PR merges and `ci.yml` runs its tests.
+Status: Done (2026-12-06). Merged to `main` in PR #58, and `ci.yml` runs its tests on `main` (green).
 Implementation notes (2026-12-06), confirmed by Graham Cohick (2026-12-06; the WEB-I01 clarification is recorded on the `PUT /matches/{postingKey}/applied` entry in `architecture.md`):
 - **`PUT` writes `appliedAt` with a condition** that the match exists and `appliedAt` isn't set. When the condition fails, one consistent read tells a repeat (return the stored first time, no write) from a missing match (404). `DELETE` removes `appliedAt` with the condition that the match exists, so neither call creates a match.
 - **`appliedAt` is the API's clock** in ISO 8601 UTC (`YYYY-MM-DDTHH:MM:SSZ`), the same format as `createdAt` on Profile.
@@ -211,7 +211,15 @@ Acceptance criteria:
 6. A different key while a request is still active for that match returns 409 and starts nothing. A key already used for another match returns 409.
 7. When sending the work to the queue fails after the record is written, the request still returns 202, and the work record remains for the dispatcher to pick up.
 8. While the match's `renderStatus` is `pending`, it returns 409 with code `render_in_progress` and writes nothing (DB-I04 amendment A).
-Status: Blocked (DB-I04 amendment A waits for Luke Campbell)
+Status: Done (2026-12-06). Merged to `main` in PR #70, after the key builders in PR #69, and `ci.yml` runs its tests on `main` (green). DB-I04 amendment A was Accepted on 2026-12-06 (Luke Campbell, PR #65). Built in `services/api/froop_api/regeneration.py`. The tests in `tests/test_regeneration.py` run against moto with the shared table and the real bank package. Breaking the upload command, the write-failure error, the key check, the replay check, the re-read before refusing a busy match, the reused-key check, best-effort sending, either render check, the generation guard, the generation of a match that has none, or the 404 each fails a test.
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **A key reused for another match is 409 with code `idempotency_key_reused`.** Graham Cohick confirmed it and added the code to WEB-I01 (2026-12-06). This is a clarification, not a new status.
+- **The key is a UUID in any standard spelling and is used lower-case** (the key builder requires lower case), so `requestId` is the lower-case form. A dashboard that sends `crypto.randomUUID()` gets back exactly what it sent.
+- **A failed command write on upload is a 500 `internal_error` with no link** (criterion 2). The upload record is already written and expires by itself (EB-019), as WEB-013 says.
+- **Admission reads first, then writes once.** The API reads the request-key item (a replay or a reused key) and the match (404, 409 `regeneration_in_progress`, 409 `render_in_progress`). It then writes the three items in one transaction, conditional on the match's `generation` being what it read, so a concurrent change makes it read again (at most 3 times) instead of writing over it.
+- **Work items carry DB-I04's base fields** as the Matcher's own work does (`state=pending`, `createdAt`, `attemptCount=0`, `leaseGeneration=0`), plus amendment A's fields. `requestedAt` and `createdAt` are epoch seconds, like the Matcher's.
+- **Sending is best effort and optional.** After the write commits, `{schemaVersion: 1, sub, workId}` goes to `MATCH_QUEUE_URL` (JDM-I02). A failed send is logged as `match_queue_send_failed` with the work ID, not the `sub`. Until `infra/envs/dev` wires `match_queue_arn` and `match_queue_url` into the app module, there is no queue and work waits for the dispatcher's recovery scan (JDM-004).
+- **Tests that share files:** `test_request_handling.py` now lists `POST /matches/{postingKey}/regenerate` as built (400 without a key). Ryan Fusco's WEB-T07, WEB-T08, and WEB-T09 branches use that route as their example of an unbuilt one, so whichever merges after this needs another example, or none once every route is built.
 
 ## Dashboard
 
@@ -246,7 +254,16 @@ Acceptance criteria:
 4. The bank is shown grouped by section, using each item's `text` exactly as returned.
 5. A bank parsed with unclassified sections (`parsed_with_unclassified`) shows those sections, marked as not yet classified, and tells the student that nothing retries them automatically and that uploading the file again tries again (EB-020).
 6. Deleting the bank asks for confirmation first, and afterwards the screen shows that there is no bank.
-Status: Blocked (WEB-T10)
+Status: In Progress (2026-12-06), started while WEB-T10 is still In Progress, because Luke Campbell asked Graham Cohick to build WEB-T12 and WEB-T14 (2026-12-06). Built in `web/src/screens/Resume.tsx` on branch `WEB-T12-resume-screen` (PR #68), with 17 new tests in `Resume.test.tsx` (90 in `web/` with `main`'s screens), a clean type-check, and a production build. Breaking the extension check, the default choice, polling, the use of `text`, the unclassified sections, the delete confirmation, the field order sent to S3, the too-large message, or the separate status-read failure each fails a test. Once the file has reached S3, a failed status read says the file was uploaded and offers "Check again", which reads the status without sending the file again: a second upload with regenerate chosen would start a second regeneration. Merges after WEB-T10 (PR #70), which accepts `regenerate: true`. Not Done until then and until CI runs the dashboard's tests.
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **"Regenerate" needs WEB-T10 (PR #70), so this merges after it.** The screen has no special case for the 501 the API gave before WEB-T10. If `POST /uploads` fails, no link was returned (WEB-013), nothing was sent, and the screen says to try again.
+- **The bank's shape is written in `web/src/screens/bank.ts`,** because the API's schema types `bank` only as an object (it passes `get_bank` through unchanged). The tests render `libs/experience_bank/contracts/get_bank.example.json`, so a change to EB-I03's shape fails here.
+- **The file goes to S3 after every returned field,** as S3's POST policy requires. A refusal is shown at once: "over 1 MB" for S3's `EntityTooLarge`, a general message otherwise.
+- **Polling** checks `GET /experience` every 2 seconds, also on load when an earlier upload is still being read. It stops when the status settles or the screen closes. EB-021 turns a stuck upload into `failed` after 10 minutes, so it can't run forever.
+- **Failure reasons** in words for `too_large`, `not_utf8`, `dangerous_command`, and `timeout` (the parser's and EB-021's codes); any other code is shown as is. A failed or expired upload says the earlier resume is still in use when there is one.
+- **Unclassified sections** are listed with their heading and text, marked "(not yet classified)", with EB-027's reason in words when the API gives one.
+- **Deleting** asks in the page, not with a browser dialog, and says Froop stops matching until the student uploads again.
+- **`App.tsx` passes `api` to the screen,** as the WEB-T13 (#67) and WEB-T15 (#60) branches do; whichever merges later needs a one-line merge.
 
 ### WEB-T13: Sources screen
 Depends on: WEB-T11, WEB-T07
@@ -275,7 +292,15 @@ Acceptance criteria:
 6. "Mark as applied" and "unmark" update the screen from the API's response.
 7. "Regenerate" sends a new `Idempotency-Key` for each press and reuses it when retrying that press. It shows that a request is running. On 409 `regeneration_in_progress` it tells the student one is already running; on 409 `render_in_progress` it tells the student the resume is still being made and to try again shortly.
 8. While `regenerating` is true, the Match screen shows "Regenerating…" next to the current resume and disables the Regenerate button.
-Status: Blocked (WEB-T10)
+Status: In Progress (2026-12-06), started at Luke Campbell's request. Built in `web/src/screens/Matches.tsx` and `Match.tsx` on branch `WEB-T14-matches-screens`, which merges WEB-T08 (#62), WEB-T09 (#58), and WEB-T10 (#70, on #69) because the screens call their endpoints; it merges after them. 29 new tests in `Matches.test.tsx`, `Match.test.tsx`, and `api.test.ts` (72 in `web/`) pass, with a clean type-check and build. Breaking paging, appending, cursor encoding, the rendered check, the expiry check, key reuse on retry, a new key per press, the disabled button, the applied time, polling, or the 409 wording each fails a test.
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **WEB-T08 criterion 8 is built here,** because criterion 8 of this task needs it: `GET /matches/{postingKey}` returns `regenerating` (true while `activeRegenerationRequestId` is set), as WEB-I01 already says. The skipped test in `test_matches.py` is now a real one. If #62 builds it first, this branch takes #62's version.
+- **Expired links (criterion 5):** a link within 30 seconds of its `expiresAt` isn't followed. The screen asks `GET /matches/{postingKey}` again and opens the fresh link for the same generation, with no error shown.
+- **Regenerate (criterion 7):** each press gets a new `crypto.randomUUID()`. If a press gets no answer, or a 5xx, **Try again** resends it with the same key. Pressing Regenerate again starts a new press with a new key. A 202 or 409 ends the press. While regenerating, the screen checks the match every 10 seconds until `regenerating` is false.
+- **The API client takes extra headers** (`api.request(method, path, body, headers)`), for `Idempotency-Key`. A caller's header never replaces the token.
+- **One posting key at a time.** App keys the Match screen by `postingKey`, and the screen also clears its match when the key changes and drops any answer (load, poll, applied, regenerate, fresh link) for a key it no longer shows. So the job on screen and the job a button acts on can't differ. A 409 `idempotency_key_reused` says no new resume was started for this job, and doesn't show the match as regenerating.
+- **`pathWith` in `api.ts` is the same code as WEB-T13's branch (#67),** so the two merge cleanly. The matches feed's opaque cursor is URL-encoded into `?cursor=`.
+- **WEB-T11's tests changed in two places:** the Match screen test checks that the screen asks for its match (the placeholder's test ID is gone), and the "shapes are declared only in the generated file" rule now forbids declaring API fields rather than naming them. That's the same rule as WEB-T15's branch (#60).
 
 ### WEB-T15: Settings screen
 Depends on: WEB-T11, WEB-T05

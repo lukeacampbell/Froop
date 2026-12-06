@@ -64,3 +64,20 @@ class ExperienceOut(BaseModel):
     docId: str | None = None
     reason: str | None = None
     bank: dict[str, Any] | None = None
+
+
+class SourceOut(BaseModel):
+    sourceId: str
+    displayName: str
+    provider: str
+    visibility: str
+    subscribed: bool
+    lastSuccessAt: str | None = None
+    lastErrorCode: str | None = None
+
+
+class SourcesOut(BaseModel):
+    """`GET /sources` (WEB-I01, WEB-015): the one feed, and no private sources."""
+
+    catalog: list[SourceOut]
+    private: list[SourceOut]

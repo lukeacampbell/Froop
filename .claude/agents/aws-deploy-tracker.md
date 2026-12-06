@@ -19,7 +19,7 @@ For each row, compare the recorded status with reality, using only read-only sou
 Rules:
 - Never run `terraform apply`, `terraform destroy`, a deploy, `gh workflow run`, or any command that changes AWS or GitHub settings.
 - Never write secrets, secret ARNs, email addresses, tokens, or resume text into the tracker or your report. Evidence is a PR number, a commit, a date, or a one-line summary.
-- Mark anything you could not verify as `Not started (unverified)`. Don't invent evidence.
+- If a source is unavailable, retain the last evidence-backed status, evidence and date. Use `Not started (unverified)` only for a row with no evidence. Report what could not be checked.
 - Update the status, evidence, and date in each row that changed, and the "Last updated" line. Keep the table columns as they are.
 - Commit tracker changes to `main` as planning, with the message `OPS-T10: update the AWS deploy tracker` and no Co-Authored-By trailer, only when the invoking person asks you to. Otherwise leave the edit uncommitted.
 

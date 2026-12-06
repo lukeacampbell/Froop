@@ -17,12 +17,12 @@ export interface AppProps {
   api: Api;
 }
 
-function Screen({ route }: { route: Route }) {
+function Screen({ route, api }: { route: Route; api: Api }) {
   switch (route.screen) {
     case "resume":
       return <Resume />;
     case "sources":
-      return <Sources />;
+      return <Sources api={api} />;
     case "matches":
       return <Matches />;
     case "match":
@@ -92,7 +92,7 @@ export function App({ auth, api }: AppProps) {
         <button onClick={() => void auth.signOut()}>Sign out</button>
       </header>
       <main>
-        <Screen route={route} />
+        <Screen route={route} api={api} />
       </main>
     </>
   );

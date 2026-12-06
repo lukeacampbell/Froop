@@ -103,7 +103,7 @@ Every way the data is read or written. They come from the RFC (pp.4–5) and the
 
 ## Item Types
 
-The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) and the digest send claim (DEL-027) remain Proposed.
+The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) remains Proposed. The digest send claim (DEL-027) is Accepted (2026-12-06).
 
 | Item type | `PK` | `SK` | Written by (area) | Read by | Definition |
 |---|---|---|---|---|---|
@@ -121,7 +121,7 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | job-discovery-and-matching (scraper) | Matcher | DB-I04 amendment B revision 2 |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
 | Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
-| Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Proposed) |
+| Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
 
 ## Interfaces
 

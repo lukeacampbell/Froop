@@ -3,7 +3,7 @@
 Owner: Ryan Fusco.
 Date: 2026-11-19, revised 2026-12-05. Phase: 2. Implementation (since 2026-12-02). State: Draft.
 
-This plan builds the design in `architecture.md`: decisions DEL-001 to DEL-027 (Accepted, except DEL-012, which is superseded, and DEL-027, which is Proposed) and interface DEL-I01 (Accepted). It consumes JDM-I03 (the render message) and EB-I03 (the bank package). DEL-T01 to DEL-T07 are merged to `main` (PRs #21 to #27 and #40); each task's status says what's left.
+This plan builds the design in `architecture.md`: decisions DEL-001 to DEL-027 (Accepted, except DEL-012, which is superseded) and interface DEL-I01 (Accepted). It consumes JDM-I03 (the render message) and EB-I03 (the bank package). DEL-T01 to DEL-T07 are merged to `main` (PRs #21 to #27 and #40); each task's status says what's left.
 
 **What the statuses mean here.** `Planned` means everything the task depends on is Accepted. `Blocked` means a named decision or interface still needs agreement before the task can be built. It doesn't mean the task was tried and failed.
 
@@ -17,7 +17,6 @@ This plan builds the design in `architecture.md`: decisions DEL-001 to DEL-027 (
 | Waiting on | Tasks it blocks |
 |---|---|
 | A CI job that runs the Renderer's TeX tests in its image (DEL-T07's image build, or OPS-T06) | T01 to T03 |
-| Graham Cohick accepting DEL-027 (the `DigestSend` item) | T06 |
 | OPS-T03 calling the `resumes` module from `infra/envs/dev`, JDM-T10's render queue, and the dev deploy | T07 |
 
 ## Building the resume

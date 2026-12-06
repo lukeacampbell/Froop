@@ -3,19 +3,22 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06).
+task by task. A route is built once its handler calls a store instead of `not_built`.
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
 fixed Jobicy feed has no private-board or refresh routes.
 """
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Query, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
 from .deps import get_bank, get_profile_store
 from .errors import ApiError
+from .deps import get_match_store
+from .matches import DEFAULT_LIMIT, MAX_LIMIT, MatchStore
+from .models import MatchesOut, MatchOut
 from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
@@ -106,14 +109,19 @@ def delete_subscription(sourceId: str, sub: str = Depends(require_sub)):
     return not_built(sub, "WEB-T07")
 
 
-@router.get("/matches")
-def get_matches(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T08")
+@router.get("/matches", response_model=MatchesOut, response_model_exclude_unset=True)
+def get_matches(
+    limit: int = Query(DEFAULT_LIMIT, ge=1, le=MAX_LIMIT),
+    cursor: str | None = None,
+    sub: str = Depends(require_sub),
+    store: MatchStore = Depends(get_match_store),
+):
+    return store.list_matches(sub, limit, cursor)
 
 
-@router.get("/matches/{postingKey}")
-def get_match(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T08")
+@router.get("/matches/{postingKey}", response_model=MatchOut)
+def get_match(postingKey: str, sub: str = Depends(require_sub), store: MatchStore = Depends(get_match_store)):
+    return store.get_match(sub, postingKey)
 
 
 @router.put("/matches/{postingKey}/applied")

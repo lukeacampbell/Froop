@@ -484,7 +484,7 @@ Contract: the endpoints in WEB-001, with these shapes. Parts marked *(pending)* 
 - **Common rules:**
   - Requests and responses are JSON. Every endpoint except `GET /health` needs `Authorization: Bearer <access token>` (WEB-002).
   - The user is always the token's `sub`. No endpoint takes a user ID (WEB-005).
-  - Errors are `{"error": {"code", "message"}}` with status 400, 401, 404, 409, or 429. Messages never contain resume text.
+  - Errors are `{"error": {"code", "message"}}` with status 400, 401, 404, 409, 429, or 500. Messages never contain resume text. *(500 added 2026-12-06, Graham Cohick: a fault the caller can't fix, such as a signing key that can't be read, answers 500 with code `internal_error` and the message "Something went wrong.", with no detail. The dashboard shows a generic failure and lets the student try again. Accepted by: Graham Cohick (2026-12-06).)*
   - A request body with unknown fields is rejected with 400.
   - IDs (`sourceId`, `postingKey`, `docId`) are opaque strings to the dashboard.
 - **`GET /me`** → `{profile: {email}, settings: {deliveryMode, titleIncludes, titleExcludes, locationIncludes}}`. Creates both on first use (WEB-003, DB-I05).
@@ -497,10 +497,10 @@ Contract: the endpoints in WEB-001, with these shapes. Parts marked *(pending)* 
 - **`GET /sources`** → `{catalog: [source], private: []}`, where a source is `{sourceId, displayName, provider, visibility, subscribed, lastSuccessAt, lastErrorCode}`. `catalog` holds the one feed, `jobicy.engineering`, and `private` is always empty. `lastSuccessAt` and `lastErrorCode` come from the feed's Source record (WEB-015, JDM-I01 amendment A; amended 2026-12-02).
 - **Not in this version (WEB-015):** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. They answer 404.
 - **`POST /subscriptions/{sourceId}`** → 201. Already subscribed: 409. A `sourceId` other than `jobicy.engineering`: 404. **`DELETE`** → 204, also when not subscribed.
-- **`GET /matches?limit=&cursor=`** → `{items: [{postingKey, title, company, location, createdAt, appliedAt, renderStatus}], nextCursor}`. `limit` defaults to 25, with a maximum of 100. `nextCursor` is absent on the last page (WEB-006).
+- **`GET /matches?limit=&cursor=`** → `{items: [{postingKey, title, company, location, createdAt, appliedAt, renderStatus}], nextCursor}`. `limit` defaults to 25, with a maximum of 100. `nextCursor` is absent on the last page (WEB-006). *(Clarified 2026-12-06, Graham Cohick: a `limit` outside 1 to 100 is 400; a `cursor` that is malformed, or that was not issued to the caller, is 400 with code `invalid_cursor`. `title`, `company`, and `location` are strings, empty when the posting had none. Accepted by: Graham Cohick (2026-12-06).)*
 - **`GET /matches/{postingKey}`** → `{postingKey, posting: {title, company, location, applyUrl, description}, createdAt, appliedAt, renderStatus, renderReason, notifyStatus, resume, earlierResumes}`.
-  - `posting` is the match's own copy of the posting (DB-Q05).
-  - `resume` is `{generation, url, expiresAt}` when `renderStatus` is `rendered`, and null otherwise. `earlierResumes` is a list of the same shape (WEB-007, DEL-I01, DB-I03).
+  - `posting` is the match's own copy of the posting (DB-Q05). *(Clarified 2026-12-06, Graham Cohick: each of its five fields is a string, empty when the copy lacks it. `attribution` is not part of it: see WEB-Q10, Proposed.)*
+  - `resume` is `{generation, url, expiresAt}` when `renderStatus` is `rendered`, and null otherwise. `earlierResumes` is a list of the same shape (WEB-007, DEL-I01, DB-I03). *(Clarified 2026-12-06, Graham Cohick: `expiresAt` is an ISO 8601 UTC string, 15 minutes after the response was made. `earlierResumes` lists every other generation file in the match's folder, newest generation first. Accepted by: Graham Cohick (2026-12-06).)*
   - `regenerating` is true while the match has an active regeneration request (`activeRegenerationRequestId`, DB-I04 amendment A), and false otherwise. `resume` keeps pointing at the current resume until the new one is rendered. *(Added 2026-11-23, Graham Cohick.)*
 - **`PUT /matches/{postingKey}/applied`** → `{appliedAt}`. Repeating it keeps the first time. **`DELETE`** → 204 (DB-Q06).
 - **`POST /matches/{postingKey}/regenerate`** needs an `Idempotency-Key` header holding a UUID, and returns 202 with `{requestId}`. Missing or invalid key: 400. The same key again for the same match: the same 202 and `requestId`. A different key while one is running: 409 with code `regeneration_in_progress`. A key already used for another match: 409 (JDM-I05, WEB-013). The match's resume still rendering: 409 with code `render_in_progress` (DB-I04 amendment A; added 2026-11-23, Graham Cohick).
@@ -580,6 +580,11 @@ Answered: WEB-Q08 (JDM-011 and the EB-019 amendment, 2026-11-23), WEB-Q01 (EB-01
   - **Answered by Graham Cohick (2026-12-06): accepted.** Criterion 4 is removed from WEB-T16. OPS-013 stands. Resolved.
   - Owner: Graham Cohick
   - Blocks: nothing. WEB-T16 can be built without criterion 4.
+
+- **WEB-Q10: Should the dashboard show the posting's `attribution` ("Listing via Jobicy")?** Found 2026-12-06 while building WEB-T08. The match's `postingSnapshot` holds `attribution` (JDM-Q11; the Notifier shows it in emails as "Listing via {attribution}", DEL-025), but WEB-I01's `posting` has no such field, so `GET /matches/{postingKey}` doesn't return it and the dashboard can't show it. No Accepted decision requires the dashboard to show it: JDM-013 says to keep Jobicy links and attribution in snapshots and delivery, and the apply link (`applyUrl`) is returned.
+  - **Proposed WEB-I01 amendment (Proposed, not Accepted; not built):** `posting` gains `attribution`, a string that is empty when the copy lacks one. WEB-T14's Match screen shows "Listing via {attribution}" beside the apply link when it is not empty. It would change `PostingOut` in `services/api/froop_api/models.py`, the one place `matches.py` reads the snapshot, and the generated types.
+  - Owner: Graham Cohick (WEB-I01, whose only consumer is this area's dashboard); Ryan Fusco for delivery's wording, which this follows.
+  - Blocks: nothing. WEB-T08 is built without it; adding it later is one field.
 
 ## Requests From Other Areas
 

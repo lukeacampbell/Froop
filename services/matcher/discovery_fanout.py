@@ -65,6 +65,7 @@ def _admit(client, table, marker_guard, row, sub, member_key, clock):
     except ClientError as exc:
         if exc.response["Error"]["Code"] == "TransactionCanceledException":
             codes = [r.get("Code") for r in exc.response.get("CancellationReasons", [])]
+            # DynamoDB returns reasons in action order: marker, posting, membership, settings, work.
             # An unsubscribed GSI candidate or previously admitted work needs no write.
             if (len(codes) == 5 and all(c in ("None", "ConditionalCheckFailed") for c in codes)
                     and codes[:2] == ["None", "None"]

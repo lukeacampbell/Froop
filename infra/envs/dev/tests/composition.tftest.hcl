@@ -136,3 +136,60 @@ run "a_negative_cap_is_rejected" {
   variables { cost_cap_user_per_hour = -1 }
   expect_failures = [var.cost_cap_user_per_hour]
 }
+
+# OPS-T03 criterion 1 (resumes): composed once everything it needs exists. The render queue is
+# JDM-T10's and is interim input until the ingestion module outputs it (OPS-Q14).
+run "resumes_wait_without_images" {
+  command = plan
+  variables {
+    api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    signing_public_key_path = "tests/fixtures/test_public_key.pem"
+  }
+  assert {
+    condition     = length(module.app) == 1 && length(module.resumes) == 0
+    error_message = "With the app but no parser, Renderer, or Notifier image, the resumes module waits."
+  }
+}
+
+run "resumes_wait_for_the_render_queue" {
+  command = plan
+  variables {
+    api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    signing_public_key_path = "tests/fixtures/test_public_key.pem"
+    parser_image_uri        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    renderer_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    notifier_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ses_sender_address      = "froop@example.com"
+  }
+  assert {
+    condition     = length(module.resumes) == 0
+    error_message = "The render queue is JDM-T10's. Without it, the resumes module waits rather than guessing a queue."
+  }
+}
+
+run "resumes_on" {
+  command = plan
+  variables {
+    api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    signing_public_key_path = "tests/fixtures/test_public_key.pem"
+    parser_image_uri        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+    renderer_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    notifier_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+    ses_sender_address      = "froop@example.com"
+    log_retention_days      = 30
+    render_queue = {
+      arn                        = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
+      dead_letter_queue_name     = "froop-dev-render-dlq"
+      visibility_timeout_seconds = 960
+    }
+  }
+  assert {
+    condition = (
+      length(module.resumes) == 1 &&
+      output.parser_function_name == "froop-dev-parser" &&
+      output.renderer_function_name == "froop-dev-renderer" &&
+      output.notifier_function_name == "froop-dev-notifier"
+    )
+    error_message = "All three images, the app module, the sender, and the render queue turn the resumes module on, wired to the data, ops, and app modules."
+  }
+}

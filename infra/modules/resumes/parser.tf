@@ -102,7 +102,7 @@ locals {
 
 resource "aws_cloudwatch_log_group" "parser" {
   name              = "/aws/lambda/${local.parser}"
-  retention_in_days = 14
+  retention_in_days = var.log_retention_days
 }
 
 resource "aws_sqs_queue" "parser_dead_letter" {

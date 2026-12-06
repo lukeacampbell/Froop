@@ -13,11 +13,13 @@ from fastapi import APIRouter, Depends, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
-from .auth import require_sub
 from .applied import AppliedStore
-from .deps import get_applied_store, get_bank, get_profile_store
+from .deps import get_applied_store
+from .models import AppliedOut
+from .auth import require_sub
+from .deps import get_bank, get_profile_store
 from .errors import ApiError
-from .models import AppliedOut, ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
+from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
 

@@ -23,6 +23,12 @@ class UploadBody(_Body):
     regenerate: bool = False
 
 
+class AppliedOut(BaseModel):
+    """`PUT /matches/{postingKey}/applied` (WEB-I01)."""
+
+    appliedAt: str
+
+
 class ProfileOut(BaseModel):
     email: str
 
@@ -64,9 +70,3 @@ class ExperienceOut(BaseModel):
     docId: str | None = None
     reason: str | None = None
     bank: dict[str, Any] | None = None
-
-
-class AppliedOut(BaseModel):
-    """`PUT /matches/{postingKey}/applied` (WEB-I01)."""
-
-    appliedAt: str

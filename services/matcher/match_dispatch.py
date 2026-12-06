@@ -1,6 +1,8 @@
 """JDM-I02: publish references for durable pending new-match work."""
 import argparse
 from datetime import datetime, timezone
+from decimal import Decimal
+import hashlib
 import json
 import time
 
@@ -69,6 +71,34 @@ def _due_time(row):
     return row["leaseUntil"] if row["state"] == "ranking" else row["createdAt"]
 
 
+def _ordered_candidates(items):
+    candidates = []
+    for item in items:
+        row = _decode(item)
+        try:
+            sub = row["PK"].removeprefix("USER#")
+            key = work(sub, row["workId"])
+            if key != {"PK": row["PK"], "SK": row["SK"]} or not row["workId"].startswith("new:"):
+                raise ValueError("unexpected work key")
+            if not isinstance(row["requestId"], str) or not row["requestId"]:
+                raise ValueError("missing request identity")
+            for field in ("leaseGeneration", "generation"):
+                value = row[field]
+                if not isinstance(value, Decimal) or value < 0 or value != value.to_integral_value():
+                    raise ValueError("invalid generation")
+            due = _due_time(row)
+            if not isinstance(due, (Decimal, float)):
+                raise ValueError("invalid due time")
+        except (KeyError, ValueError, TypeError, AttributeError, OverflowError, OSError):
+            # Correlate repeat sightings without copying a malformed user-controlled key to logs.
+            identity = json.dumps([str(row.get("PK")), str(row.get("SK"))]).encode()
+            print(json.dumps({"event": "matcher_recovery_invalid_row",
+                              "keyHash": hashlib.sha256(identity).hexdigest()}))
+            continue
+        candidates.append((due, row, sub, key))
+    return sorted(candidates, key=lambda candidate: candidate[0])
+
+
 def recover_pending_page(client, table, sqs, queue_url, *, cursor=None, page_size=100,
                          current_doc_id=None, clock=time.time):
     """Scan one bounded page. Supply EB-I03 current_doc_id to resume parked and expired work too."""
@@ -90,12 +120,8 @@ def recover_pending_page(client, table, sqs, queue_url, *, cursor=None, page_siz
     if cursor:
         scan["ExclusiveStartKey"] = cursor
     page = client.scan(**scan)
-    for row in sorted(map(_decode, page["Items"]), key=_due_time):
-        sub = row["PK"].removeprefix("USER#")
+    for _, row, sub, key in _ordered_candidates(page["Items"]):
         work_id = row["workId"]
-        key = work(sub, work_id)
-        if key != {"PK": row["PK"], "SK": row["SK"]}:
-            raise ValueError("Unexpected new-match work key")
         if row["state"] == "pending" or _resume(client, table, row, _encode(key), current_doc_id, now):
             send_pending_reference(client, table, sqs, queue_url, sub, work_id, clock=clock)
     return page.get("LastEvaluatedKey")

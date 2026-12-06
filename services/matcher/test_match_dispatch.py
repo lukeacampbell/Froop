@@ -161,3 +161,17 @@ def test_stale_recovery_cannot_reopen_a_newer_lease(db, queue):
     sweep(db, queue, changed_during_read)
     assert read(db, key)["state"] == "ranking"
     assert drain(queue) == []
+
+
+@pytest.mark.parametrize("page_size", [1, 100])
+def test_invalid_rows_do_not_block_recovery_or_leak_key(db, queue, capsys, page_size):
+    parked(db, "bad", "waiting_bank", workId="wrong-work")
+    parked(db, "broken", "waiting_bank", createdAt="wrong-type")
+    parked(db, "alice", "waiting_bank")
+    sweep(db, queue, lambda sub: "doc", page_size=page_size)
+    assert drain(queue) == [reference("alice")]
+    events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert len(events) == 2
+    assert all(event["event"] == "matcher_recovery_invalid_row" for event in events)
+    assert all(set(event) == {"event", "keyHash"} for event in events)
+    assert len({event["keyHash"] for event in events}) == 2

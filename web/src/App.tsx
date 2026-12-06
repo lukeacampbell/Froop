@@ -26,7 +26,7 @@ function Screen({ route, api }: { route: Route; api: Api }) {
     case "matches":
       return <Matches api={api} />;
     case "match":
-      return <Match api={api} postingKey={route.postingKey} />;
+      return <Match key={route.postingKey} api={api} postingKey={route.postingKey} />;
     case "settings":
       return <Settings api={api} />;
   }

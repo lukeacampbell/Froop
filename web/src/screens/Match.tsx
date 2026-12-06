@@ -61,6 +61,20 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
 
   const fetchMatch = useCallback(async () => readMatch(await api.request("get", path)), [api, path]);
 
+  // Everything on the screen belongs to one posting key. App keys this screen by it, and
+  // here too a new key clears the old match, and an answer for an old key is dropped, so
+  // the job shown and the job a button acts on can never differ.
+  const shownKey = useRef(postingKey);
+  shownKey.current = postingKey;
+  const stillShowing = (key: string) => shownKey.current === key;
+  useEffect(() => {
+    setData(null);
+    setLoadProblem(null);
+    setMessage(null);
+    setProblem(null);
+    pressKey.current = null;
+  }, [postingKey]);
+
   useEffect(() => {
     let cancelled = false;
     setLoadProblem(null);
@@ -79,42 +93,51 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
   const regenerating = data?.regenerating === true;
   useEffect(() => {
     if (!regenerating) return;
+    let cancelled = false;
     const timer = setInterval(() => {
-      fetchMatch().then(setData, () => undefined);
+      fetchMatch().then((m) => !cancelled && setData(m), () => undefined);
     }, pollMs);
-    return () => clearInterval(timer);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
   }, [regenerating, fetchMatch, pollMs]);
 
   /** Criterion 5: an expired link is swapped for a fresh one from the API, never shown as an error. */
   async function openResume(event: React.MouseEvent, link: ResumeLink) {
     if (now() < Date.parse(link.expiresAt) - EXPIRY_MARGIN_MS) return; // the link still works
     event.preventDefault();
+    const key = postingKey;
     try {
       const fresh = await fetchMatch();
+      if (!stillShowing(key)) return;
       setData(fresh);
       const same = [fresh.resume, ...fresh.earlierResumes].find((r) => r?.generation === link.generation);
       if (same) openUrl(same.url);
       else setProblem("That resume is no longer available.");
     } catch {
-      setProblem("Froop couldn't open the resume. Try again.");
+      if (stillShowing(key)) setProblem("Froop couldn't open the resume. Try again.");
     }
   }
 
   // Criterion 6: the screen shows what the API answered.
   async function setApplied(applied: boolean) {
+    const key = postingKey;
     setApplying(true);
     setProblem(null);
     try {
       const appliedPath = pathWith("/matches/{postingKey}/applied", { postingKey });
       if (applied) {
         const answer = (await api.request("put", appliedPath)) as Applied;
-        setData((d) => d && { ...d, appliedAt: answer.appliedAt });
+        if (stillShowing(key)) setData((d) => d && { ...d, appliedAt: answer.appliedAt });
       } else {
         await api.request("delete", appliedPath);
-        setData((d) => d && { ...d, appliedAt: null });
+        if (stillShowing(key)) setData((d) => d && { ...d, appliedAt: null });
       }
     } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) setProblem("Froop couldn't save that. Try again.");
+      if (stillShowing(key) && !(error instanceof ApiError && error.status === 401)) {
+        setProblem("Froop couldn't save that. Try again.");
+      }
     } finally {
       setApplying(false);
     }
@@ -122,6 +145,7 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
 
   // Criterion 7: one key per press, reused only when that same press is retried.
   async function regenerate(retry: boolean) {
+    const key = postingKey;
     if (!retry || pressKey.current === null) pressKey.current = newKey();
     setRequesting(true);
     setMessage(null);
@@ -130,14 +154,19 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
       await api.request("post", pathWith("/matches/{postingKey}/regenerate", { postingKey }), undefined, {
         "Idempotency-Key": pressKey.current,
       });
+      if (!stillShowing(key)) return;
       pressKey.current = null;
       setData((d) => d && { ...d, regenerating: true });
       setMessage("Froop is making a new resume for this job.");
     } catch (error) {
+      if (!stillShowing(key)) return;
       if (error instanceof ApiError && error.status === 409) {
         pressKey.current = null; // answered: the next press is a new request
         if (error.code === "render_in_progress") {
           setMessage("This resume is still being made. Try again shortly.");
+        } else if (error.code === "idempotency_key_reused") {
+          // The key belonged to another job's request; this match isn't regenerating.
+          setMessage("Froop didn't start a new resume for this job. Press Regenerate resume again.");
         } else {
           setData((d) => d && { ...d, regenerating: true });
           setMessage("A new resume is already being made for this job.");

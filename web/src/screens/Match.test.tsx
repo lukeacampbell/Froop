@@ -258,6 +258,17 @@ describe("criterion 7: one key per press, reused on retry, and clear messages", 
     expect((await screen.findByText(/still being made\. Try again shortly/)).textContent).toBeTruthy();
     expect(screen.queryByRole("alert")).toBeNull();
   });
+  it("on 409 idempotency_key_reused, doesn't say this match is regenerating", async () => {
+    view(async (method) => {
+      if (method === "post") throw new ApiError(409, "idempotency_key_reused", "x");
+      return match();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerate resume" }));
+    expect(await screen.findByText(/didn't start a new resume for this job/)).toBeTruthy();
+    expect(screen.queryByText(/already being made/)).toBeNull();
+    expect(screen.queryByText(/Regenerating…/)).toBeNull();
+    expect((screen.getByRole("button", { name: "Regenerate resume" }) as HTMLButtonElement).disabled).toBe(false);
+  });
 });
 
 describe("criterion 8: Regenerating… and a disabled button while regenerating", () => {
@@ -280,5 +291,89 @@ describe("criterion 8: Regenerating… and a disabled button while regenerating"
     await waitFor(() => expect(screen.queryByText(/Regenerating…/)).toBeNull());
     expect((screen.getByRole("button", { name: "Regenerate resume" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("link", { name: "Open resume (PDF)" }).getAttribute("href")).toBe("https://cdn.test/g3.pdf");
+  });
+});
+
+
+function deferred<T>() {
+  let resolve!: (value: T) => void;
+  const promise = new Promise<T>((r) => (resolve = r));
+  return { promise, resolve };
+}
+
+describe("one posting key at a time", () => {
+  const matchB = () =>
+    match({ postingKey: "jobicy.2", regenerating: false, posting: { ...match().posting, title: "Data Engineer", applyUrl: "https://jobicy.com/jobs/2" } });
+
+  it("going straight from A to B never shows A while acting on B, even with a slow B and a late poll from A", async () => {
+    const lateA = deferred<unknown>();
+    const slowB = deferred<unknown>();
+    let aCalls = 0;
+    const { api, request } = fakeApi(async (method, path) => {
+      if (method === "get" && path === "/matches/jobicy.1") {
+        aCalls += 1;
+        return aCalls === 1 ? match({ regenerating: true }) : lateA.promise;
+      }
+      if (method === "get" && path === "/matches/jobicy.2") return slowB.promise;
+      if (method === "put") return { appliedAt: "2026-12-04T09:00:00Z" };
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+    // No React key here, so this checks the screen's own guard, not only App's key.
+    const props = { api, open: vi.fn(), now: () => NOW, pollMs: 5 };
+    const { rerender } = render(<Match {...props} postingKey="jobicy.1" />);
+    await screen.findByRole("heading", { name: "Backend Engineer" });
+    await waitFor(() => expect(aCalls).toBeGreaterThan(1)); // A's poll is in flight
+
+    rerender(<Match {...props} postingKey="jobicy.2" />);
+    expect(screen.queryByRole("heading", { name: "Backend Engineer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark as applied" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Regenerate resume" })).toBeNull();
+
+    await act(async () => lateA.resolve(match({ regenerating: true })));
+    expect(screen.queryByRole("heading", { name: "Backend Engineer" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Mark as applied" })).toBeNull();
+
+    await act(async () => slowB.resolve(matchB()));
+    expect(await screen.findByRole("heading", { name: "Data Engineer" })).toBeTruthy();
+    expect(screen.queryByText(/Regenerating…/)).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Mark as applied" }));
+    await waitFor(() => expect(request).toHaveBeenCalledWith("put", "/matches/jobicy.2/applied"));
+    expect(request).not.toHaveBeenCalledWith("put", "/matches/jobicy.1/applied");
+  });
+
+  it("drops A's answer to a press that lands after moving to B", async () => {
+    const answerA = deferred<unknown>();
+    const { api } = fakeApi(async (method, path) => {
+      if (method === "get" && path === "/matches/jobicy.1") return match();
+      if (method === "get" && path === "/matches/jobicy.2") return matchB();
+      if (method === "post" && path === "/matches/jobicy.1/regenerate") return answerA.promise;
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+    const props = { api, open: vi.fn(), now: () => NOW, pollMs: 5 };
+    const { rerender } = render(<Match {...props} postingKey="jobicy.1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerate resume" }));
+    rerender(<Match {...props} postingKey="jobicy.2" />);
+    await screen.findByRole("heading", { name: "Data Engineer" });
+    await act(async () => answerA.resolve({ requestId: "k" }));
+    expect(screen.queryByText(/Regenerating…/)).toBeNull();
+    expect(screen.queryByText(/making a new resume/)).toBeNull();
+  });
+
+  it("drops A's applied answer that lands after moving to B", async () => {
+    const answerA = deferred<unknown>();
+    const { api } = fakeApi(async (method, path) => {
+      if (method === "get" && path === "/matches/jobicy.1") return match();
+      if (method === "get" && path === "/matches/jobicy.2") return matchB();
+      if (method === "put" && path === "/matches/jobicy.1/applied") return answerA.promise;
+      throw new Error(`unexpected ${method} ${path}`);
+    });
+    const props = { api, open: vi.fn(), now: () => NOW, pollMs: 5 };
+    const { rerender } = render(<Match {...props} postingKey="jobicy.1" />);
+    fireEvent.click(await screen.findByRole("button", { name: "Mark as applied" }));
+    rerender(<Match {...props} postingKey="jobicy.2" />);
+    await screen.findByRole("heading", { name: "Data Engineer" });
+    await act(async () => answerA.resolve({ appliedAt: "2026-12-04T09:00:00Z" }));
+    expect(screen.queryByRole("button", { name: "Unmark" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Mark as applied" })).toBeTruthy();
   });
 });

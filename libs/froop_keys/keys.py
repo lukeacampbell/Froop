@@ -182,8 +182,17 @@ def upload_regeneration_work_id(doc_id):
 
 
 def match_regeneration_work_id(request_id, posting_key):
-    """The work ID of one match's regeneration: a per-match command, or a child of an upload's fan-out."""
-    return f"regen:{_check(request_id, _UUID, 'request ID')}:{_check(posting_key, _SAFE_KEY, 'posting key')}"
+    """The work ID of one match's regeneration. `request_id` is the parent request: the
+    Idempotency-Key UUID of a per-match command, or the upload command's work ID
+    (`regen-upload:{docId}`) for a child of an upload's fan-out (amendment A, JDM-I05)."""
+    return f"regen:{_parent_request_id(request_id)}:{_check(posting_key, _SAFE_KEY, 'posting key')}"
+
+
+def _parent_request_id(request_id):
+    if isinstance(request_id, str) and request_id.startswith("regen-upload:"):
+        upload_regeneration_work_id(request_id.removeprefix("regen-upload:"))
+        return request_id
+    return _check(request_id, _UUID, "request ID")
 
 
 def regeneration_request(sub, request_id):

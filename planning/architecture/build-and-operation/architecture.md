@@ -487,6 +487,11 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
   - *Ryan Fusco's proposed answer (2026-12-02): no. Pooling credits across accounts is more setup than it saves for this version. Bedrock runs in Ryan Fusco's account, inside the existing caps (OPS-002, OPS-010).* *Graham Cohick and Luke Campbell agree (2026-12-02).* Resolved: all three agree. OPS-T11 and the parser and Matcher IAM roles don't change.
   - Owner: group
   - Blocks: nothing yet; it may change OPS-T11 and the parser and Matcher IAM roles
+- **OPS-Q14: Where does the `resumes` module get the render queue?** (Proposed 2026-12-06, Ryan Fusco's agent, for Luke Campbell.) The Renderer (DEL-T07) consumes the render queue and its DLQ, and its event source mapping needs the queue's visibility timeout, but `infra/modules/ingestion/` (JDM-T10, Luke Campbell) doesn't output a render queue yet, so OPS-T03 can't wire `module.resumes` to it.
+  - Interim (in `infra/envs/dev`, OPS-T03): a `render_queue` variable (`arn`, `dead_letter_queue_name`, `visibility_timeout_seconds`), `null` by default. The `resumes` module is composed only when it's set, together with the parser, Renderer, and Notifier images, the SES sender, and the app module. Nothing guesses a queue.
+  - Proposed answer: when JDM-T10 adds the render queue (JDM-I03's queue, at least 6 times the Renderer's timeout, which the `resumes` module's `renderer_timeout_seconds` output gives) to the ingestion module's outputs as `render_queue_arn`, `render_dead_letter_queue_name`, and `render_queue_visibility_timeout_seconds`, `envs/dev` passes them and deletes the `render_queue` variable. JDM-T10 has to take `renderer_timeout_seconds` as an input or document the 960 seconds it assumes.
+  - Owner: Luke Campbell (the outputs), Ryan Fusco (the wiring)
+  - Blocks: deploying the Renderer, the Notifier's instant path, and the parser (all one module) to dev
 - **OPS-Q07: Are the RFC-derived Requirements Intake rows right?** Luke Campbell and Graham Cohick need to confirm the rows for their areas.
   - *Graham Cohick confirms the `web-app-and-api` row (2026-11-18), as revised from WEB-001 to WEB-011. Its regeneration queue is pending WEB-Q03. Luke confirms his amended row in OPS-I05 (2026-11-21).*
   - Owner: Luke Campbell, Graham Cohick
@@ -525,3 +530,10 @@ Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discove
 Status: Proposed for Ryan Fusco and Graham Cohick as operations co-owners. JDM-T10 owns implementation.
 Create a separate hourly EventBridge Scheduler schedule at minute 17 targeting the recovery worker, with its own invoke role. The existing discovery schedule keeps its SQS target. Configure a maximum of 100 evaluated items per DynamoDB Scan page and a page budget per invocation (default one). Persist LastEvaluatedKey after successful processing; resume next tick and clear it only after a full sweep. A retried page is idempotent. Reserve enough Lambda time to checkpoint. Scope IAM to the Froop table and match queue: Scan, required reads/conditional and transactional writes, and sqs:SendMessage. Review the checkpoint key with database owners before deployment.
 Process due deferred_budget, waiting_bank with a current bank, expired ranking leases and pending unsent work. For current subscriptions without a receipt for that enrollment timestamp, invoke backfill, then dispatch committed per-posting work through the ordinary sender. The API only writes the Subscription. A failed send is recoverable under DB-AP16.
+
+**Ryan Fusco's review (2026-12-06): accepts once these conditions are in the amendment.**
+1. Recovery latency: at one page of 100 evaluated items per hour, a full sweep takes table size / 100 hours. Size the page budget so a sweep finishes within about a day at the expected table size, or use a sparse index holding only recoverable work.
+2. Failure handling: the schedule invokes the Lambda directly. State its retry policy, a dead-letter queue for failed invocations and an alarm (OPS-I04, OPS-I05).
+3. Checkpoint item: the scan cursor needs a DB-I04 item type and a key builder (DB-T02) before deployment, not only a review.
+4. Schedule minute: discovery also runs at minute 17. Use a different minute (for example 47) so the two don't contend for capacity and the Bedrock budget.
+5. Timeout: name the Lambda timeout and the time reserved for the checkpoint.

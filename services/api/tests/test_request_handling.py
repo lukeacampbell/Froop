@@ -11,6 +11,8 @@ import logging
 import unittest
 from unittest.mock import patch
 
+from fastapi import APIRouter, Depends
+
 from froop_api import routes
 from froop_api.deps import get_bank, get_profile_store, get_regeneration_store
 from handler import app
@@ -103,12 +105,14 @@ def setUpModule():
     app.dependency_overrides[get_profile_store] = lambda: FAKE_STORE
     app.dependency_overrides[get_bank] = lambda: FAKE_BANK
     app.dependency_overrides[get_regeneration_store] = lambda: FAKE_REGEN
+    app.include_router(_stub_router)
 
 
 def tearDownModule():
     app.dependency_overrides.pop(get_profile_store, None)
     app.dependency_overrides.pop(get_bank, None)
     app.dependency_overrides.pop(get_regeneration_store, None)
+    app.router.routes[:] = [r for r in app.router.routes if getattr(r, "path", None) != STUB_ROUTE]
 
 
 # (method, path, valid JSON body or None) for every signed-in route.
@@ -146,10 +150,16 @@ def is_placeholder(method, path):
 # fake-backed checks below only for the routes in BUILT.
 STUB_ROUTES = [route for route in ROUTES if is_placeholder(route[0], route[1])]
 
-# One route that is still a placeholder, for the tests that need a stub handler to stand in
-# for any handler. Regeneration is built (WEB-T10), so this uses WEB-T07's unsubscribe, which the
-# WEB-T07 branch builds; once every route is built these tests go.
-STUB_METHOD, STUB_PATH, STUB_ROUTE = "DELETE", "/subscriptions/jobicy.engineering", "/subscriptions/{sourceId}"
+# Every route is built, so the tests that need a stub handler to stand in for any handler get a
+# test-only placeholder route, signed in like the others and added only while this module runs.
+STUB_METHOD, STUB_PATH, STUB_ROUTE = "DELETE", "/test-only/placeholder/jobicy.engineering", "/test-only/placeholder/{thingId}"
+
+_stub_router = APIRouter(route_class=routes.SignedInRoute)
+
+
+@_stub_router.delete(STUB_ROUTE)
+def _stub_handler(thingId: str, sub: str = Depends(routes.require_sub)):
+    return routes.not_built(sub, "test only")
 
 
 def assert_error_shape(test, payload):
@@ -278,7 +288,7 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
 
     def test_sub_in_path_is_ignored(self):
         with patch.object(routes, "not_built", return_value={}) as handler_body:
-            invoke(STUB_METHOD, STUB_ROUTE.replace("{sourceId}", OTHER_SUB), sub=SUB)
+            invoke(STUB_METHOD, STUB_ROUTE.replace("{thingId}", OTHER_SUB), sub=SUB)
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_sub_in_body_is_rejected_not_used(self):

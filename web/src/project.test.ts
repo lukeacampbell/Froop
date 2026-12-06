@@ -85,4 +85,10 @@ describe("criterion 9: generated API types", () => {
       expect(readFileSync(file, "utf8"), file).not.toMatch(declared);
     }
   });
+
+  it("is where the Settings screen takes its types from", () => {
+    const screen = readFileSync(join(web, "src", "screens", "Settings.tsx"), "utf8");
+    expect(screen).toMatch(/from "\.\.\/api-types\.gen"/);
+    expect(screen).not.toMatch(/\b(interface)\b/);
+  });
 });

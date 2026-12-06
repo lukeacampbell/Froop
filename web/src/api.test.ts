@@ -1,6 +1,6 @@
 // WEB-T11 criterion 3.
 import { describe, expect, it, vi } from "vitest";
-import { ApiError, createApi } from "./api";
+import { ApiError, createApi, pathWith } from "./api";
 
 function json(status: number, body: unknown) {
   return new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -69,5 +69,16 @@ describe("extra headers", () => {
     const headers = fetchMock.mock.calls[0][1]?.headers as Record<string, string>;
     expect(headers["Idempotency-Key"]).toBe("k");
     expect(headers.Authorization).toBe("Bearer access-token-1");
+  });
+});
+
+describe("pathWith: filling a path's placeholders", () => {
+  it("fills and URL-encodes each value", () => {
+    expect(pathWith("/subscriptions/{sourceId}", { sourceId: "jobicy.engineering" })).toBe("/subscriptions/jobicy.engineering");
+    expect(pathWith("/subscriptions/{sourceId}", { sourceId: "a/b c" })).toBe("/subscriptions/a%2Fb%20c");
+  });
+
+  it("refuses a missing value instead of sending the placeholder", () => {
+    expect(() => pathWith("/subscriptions/{sourceId}", {})).toThrow("{sourceId}");
   });
 });

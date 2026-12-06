@@ -26,6 +26,9 @@ from .models import ExperienceOut, MeOut, RegenerateOut, SettingsBody, UploadBod
 from .profile import ProfileStore
 from .regeneration import RegenerationStore, parse_idempotency_key
 from .settings import validate_settings
+from .deps import get_source_store
+from .models import SourcesOut
+from .sources import SourceStore
 
 
 
@@ -100,19 +103,21 @@ def delete_experience(sub: str = Depends(require_sub), bank=Depends(get_bank)):
     return Response(status_code=204)
 
 
-@router.get("/sources")
-def get_sources(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T07")
+@router.get("/sources", response_model=SourcesOut)
+def get_sources(sub: str = Depends(require_sub), store: SourceStore = Depends(get_source_store)):
+    return store.list_sources(sub)
 
 
-@router.post("/subscriptions/{sourceId}")
-def post_subscription(sourceId: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T07")
+@router.post("/subscriptions/{sourceId}", status_code=201)
+def post_subscription(sourceId: str, sub: str = Depends(require_sub), store: SourceStore = Depends(get_source_store)):
+    store.subscribe(sub, sourceId)
+    return Response(status_code=201)
 
 
-@router.delete("/subscriptions/{sourceId}")
-def delete_subscription(sourceId: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T07")
+@router.delete("/subscriptions/{sourceId}", status_code=204)
+def delete_subscription(sourceId: str, sub: str = Depends(require_sub), store: SourceStore = Depends(get_source_store)):
+    store.unsubscribe(sub, sourceId)
+    return Response(status_code=204)
 
 
 @router.get("/matches", response_model=MatchesOut, response_model_exclude_unset=True)

@@ -80,3 +80,12 @@ def get_regeneration_store():
         sqs=boto3.client("sqs") if queue_url else None,
         queue_url=queue_url,
     )
+
+
+@lru_cache(maxsize=1)
+def get_source_store():
+    import boto3
+
+    from .sources import SourceStore
+
+    return SourceStore(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))

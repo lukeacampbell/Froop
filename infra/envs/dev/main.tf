@@ -3,7 +3,8 @@
 #   data, ops        always
 #   app              once the API image and the signing key's public half exist
 #   ingestion        once the scraper image exists (JDM-T12)
-#   resumes          added when its pull requests (DEL-T07, EB-T07) merge
+#   resumes          once the parser, Renderer, and Notifier images, the SES sender, the app module,
+#                    and the render queue exist (the queue is JDM-T10's: see var.render_queue)
 # Deploys go through CI only (OPS-T11 criterion 4); see infra/bootstrap/README.md.
 terraform {
   required_version = ">= 1.10, < 2.0"
@@ -35,6 +36,19 @@ locals {
     platform_day  = var.cost_cap_platform_per_day
   }
   bedrock_caps_micro_usd = { for name, usd in local.bedrock_caps_usd : name => floor(usd * 1000000) }
+
+  # The resumes module (EB-T07, DEL-T07) is one set of functions that need each other: the
+  # Renderer's queue and the Notifier's links need the app module's CloudFront distribution and the
+  # render queue. All of its inputs must exist before it's planned, so a half-ready environment
+  # plans none of it, and never deletes it later (scripts/check_plan.py).
+  resumes_enabled = alltrue([
+    var.parser_image_uri != null,
+    var.renderer_image_uri != null,
+    var.notifier_image_uri != null,
+    var.ses_sender_address != null,
+    var.render_queue != null,
+    local.app_enabled,
+  ])
 }
 
 module "data" {
@@ -83,6 +97,7 @@ module "app" {
   signing_public_key_pem                  = local.signing_public_key_pem
   alarm_topic_arn                         = module.ops.alarm_topic_arn
   permissions_boundary_arn                = var.permissions_boundary_arn
+  log_retention_days                      = var.log_retention_days
 }
 
 module "ingestion" {
@@ -98,4 +113,48 @@ module "ingestion" {
   discovery_interval_seconds = var.discovery_interval_seconds
   log_retention_days         = var.log_retention_days
   schedule_enabled           = var.schedule_enabled
+}
+
+module "resumes" {
+  source                   = "../../modules/resumes"
+  count                    = local.resumes_enabled ? 1 : 0
+  name_prefix              = var.name_prefix
+  table_name               = module.data.table_name
+  table_arn                = module.data.table_arn
+  uploads_bucket_name      = module.data.uploads_bucket_name
+  uploads_bucket_arn       = module.data.uploads_bucket_arn
+  resumes_bucket_name      = module.data.resumes_bucket_name
+  resumes_bucket_arn       = module.data.resumes_bucket_arn
+  signing_key_secret_arn   = module.data.signing_key_secret_arn
+  alarm_topic_arn          = module.ops.alarm_topic_arn
+  permissions_boundary_arn = var.permissions_boundary_arn
+  log_retention_days       = var.log_retention_days
+
+  parser_image_uri   = var.parser_image_uri
+  renderer_image_uri = var.renderer_image_uri
+  notifier_image_uri = var.notifier_image_uri
+
+  # The Notifier signs resume links for the app module's distribution, with its key pair (OPS-014).
+  cloudfront_key_pair_id = one(module.app[*].cloudfront_key_pair_id)
+  resume_link_domain     = one(module.app[*].distribution_domain_name)
+
+  # The render queue is JDM-T10's (infra/modules/ingestion, Luke Campbell), which doesn't output it
+  # yet. Until it does, var.render_queue carries it; then replace this block's values with the
+  # ingestion module's outputs and delete the variable (OPS-Q14).
+  render_queue_arn                        = try(var.render_queue.arn, null)
+  render_dead_letter_queue_name           = try(var.render_queue.dead_letter_queue_name, null)
+  render_queue_visibility_timeout_seconds = try(var.render_queue.visibility_timeout_seconds, null)
+
+  ses_sender_address             = var.ses_sender_address
+  bedrock_model_parser_leftovers = var.bedrock_model_parser_leftovers
+  bedrock_pricing                = var.bedrock_pricing
+  bedrock_pricing_version        = var.bedrock_pricing_version
+  bedrock_caps_usd               = local.bedrock_caps_usd
+  parser                         = var.parser
+
+  schedules_enabled              = var.digest_schedules_enabled
+  digest_link_ttl_seconds        = var.digest_link_ttl_seconds
+  render_compile_timeout_seconds = var.render_compile_timeout_seconds
+  fit                            = var.fit
+  render_max_concurrency         = var.render_max_concurrency
 }

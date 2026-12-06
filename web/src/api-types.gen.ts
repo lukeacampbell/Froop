@@ -336,6 +336,33 @@ export interface components {
             /** Titleincludes */
             titleIncludes: string[];
         };
+        /** SourceOut */
+        SourceOut: {
+            /** Displayname */
+            displayName: string;
+            /** Lasterrorcode */
+            lastErrorCode?: string | null;
+            /** Lastsuccessat */
+            lastSuccessAt?: string | null;
+            /** Provider */
+            provider: string;
+            /** Sourceid */
+            sourceId: string;
+            /** Subscribed */
+            subscribed: boolean;
+            /** Visibility */
+            visibility: string;
+        };
+        /**
+         * SourcesOut
+         * @description `GET /sources` (WEB-I01, WEB-015): the one feed, and no private sources.
+         */
+        SourcesOut: {
+            /** Catalog */
+            catalog: components["schemas"]["SourceOut"][];
+            /** Private */
+            private: components["schemas"]["SourceOut"][];
+        };
         /** UploadBody */
         UploadBody: {
             /**
@@ -668,7 +695,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["SourcesOut"];
                 };
             };
         };
@@ -685,7 +712,7 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -716,13 +743,11 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            204: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content: {
-                    "application/json": unknown;
-                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

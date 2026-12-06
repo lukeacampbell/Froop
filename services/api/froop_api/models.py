@@ -124,3 +124,19 @@ class RegenerateOut(BaseModel):
     """`POST /matches/{postingKey}/regenerate` (WEB-I01): 202 with the Idempotency-Key as `requestId`."""
 
     requestId: str
+
+class SourceOut(BaseModel):
+    sourceId: str
+    displayName: str
+    provider: str
+    visibility: str
+    subscribed: bool
+    lastSuccessAt: str | None = None
+    lastErrorCode: str | None = None
+
+
+class SourcesOut(BaseModel):
+    """`GET /sources` (WEB-I01, WEB-015): the one feed, and no private sources."""
+
+    catalog: list[SourceOut]
+    private: list[SourceOut]

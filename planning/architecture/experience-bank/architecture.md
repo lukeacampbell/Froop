@@ -648,4 +648,4 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | _None yet._ | | |
 
 
-**Proposed EB-I03 extension for the JDM-T02 resumer.** Waiting for Ryan Fusco as provider. Expose the existing current_doc_id(sub) method to Matcher: strongly read the current pointer and return its docId or None. This readiness check avoids loading the full résumé for every waiting work item; the ranking write still checks the current document transactionally.
+**EB-I03 extension for the JDM-T02 resumer (Accepted, 2026-12-06).** Proposed by Luke Campbell (Matcher, consumer) in PR #52. Accepted by: Ryan Fusco (2026-12-06, EB-I03 provider). Expose the existing current_doc_id(sub) method to Matcher: strongly read the current pointer and return its docId or None. This readiness check avoids loading the full résumé for every waiting work item; the ranking write still checks the current document transactionally.

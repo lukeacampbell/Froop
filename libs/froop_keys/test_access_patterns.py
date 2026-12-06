@@ -88,7 +88,7 @@ def test_ap07_and_criterion_3_one_match_per_student_and_posting(table):
 def test_ap08_matches_newest_first(table):
     for key, created in [("jobicy.1", "2026-12-01T10:00:00Z"), ("jobicy.2", "2026-12-02T10:00:00Z")]:
         display = {"title": key + " Engineer", "company": "Example", "location": "Remote"}
-        put(table, {**new_match(ALICE, key, created), **display, "postingSnapshot": {**display, "description": "full"}})
+        put_new(table, {**new_match(ALICE, key, created), **display, "postingSnapshot": {**display, "description": "full"}})
     rows = table.query(IndexName="GSI3", KeyConditionExpression=Key("GSI3PK").eq(k.matches_gsi3pk(ALICE)),
                        ScanIndexForward=False)["Items"]
     # GSI3 doesn't project postingKey; the base SK (always projected) carries it.
@@ -96,6 +96,9 @@ def test_ap08_matches_newest_first(table):
     for row in rows:
         assert row["title"] == row["SK"].removeprefix("MATCH#") + " Engineer"
         assert (row["company"], row["location"]) == ("Example", "Remote")
+        stored = table.get_item(Key={"PK": row["PK"], "SK": row["SK"]}, ConsistentRead=True)["Item"]
+        for field in ("title", "company", "location"):
+            assert row[field] == stored[field] == stored["postingSnapshot"][field]
         assert "postingSnapshot" not in row
     assert set(rows[0]) <= {"PK", "SK", "GSI3PK", "GSI3SK", "createdAt", "renderStatus", "notifyStatus",
                             "appliedAt", "generation", "pdfKey", "title", "company", "location"}

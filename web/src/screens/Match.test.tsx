@@ -71,6 +71,21 @@ describe("criterion 2: posting details, a link to apply, the delivery state", ()
       throw new ApiError(404, "not_found", "No such match.");
     });
     expect((await screen.findByRole("alert")).textContent).toContain("doesn't exist");
+    // Asking again can't help, so there's no Try again; the way back stays.
+    expect(screen.queryByRole("button", { name: "Try again" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Back to matches" })).toBeTruthy();
+  });
+
+  it("offers Try again when the load fails for another reason, and loads on the retry", async () => {
+    let fail = true;
+    view(async () => {
+      if (fail) throw new ApiError(500, "internal_error", "x");
+      return match();
+    });
+    expect((await screen.findByRole("alert")).textContent).toContain("couldn't load this match");
+    fail = false;
+    fireEvent.click(screen.getByRole("button", { name: "Try again" }));
+    expect(await screen.findByRole("heading", { name: "Backend Engineer" })).toBeTruthy();
   });
 });
 
@@ -291,6 +306,34 @@ describe("criterion 8: Regenerating… and a disabled button while regenerating"
     await waitFor(() => expect(screen.queryByText(/Regenerating…/)).toBeNull());
     expect((screen.getByRole("button", { name: "Regenerate resume" }) as HTMLButtonElement).disabled).toBe(false);
     expect(screen.getByRole("link", { name: "Open resume (PDF)" }).getAttribute("href")).toBe("https://cdn.test/g3.pdf");
+  });
+
+  it("takes down the 'making a new resume' message once the regeneration is done", async () => {
+    let running = false;
+    view(async (method) => {
+      if (method === "post") {
+        running = true;
+        return { requestId: "k" };
+      }
+      return match({ regenerating: running });
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerate resume" }));
+    expect(await screen.findByText(/making a new resume for this job/)).toBeTruthy();
+    expect(screen.getByText(/Regenerating…/)).toBeTruthy();
+    running = false; // the next poll finds it done
+    await waitFor(() => expect(screen.queryByText(/Regenerating…/)).toBeNull());
+    expect(screen.queryByText(/making a new resume for this job/)).toBeNull();
+  });
+
+  it("keeps the 'still being made' message, which isn't about a regeneration", async () => {
+    view(async (method) => {
+      if (method === "post") throw new ApiError(409, "render_in_progress", "x");
+      return match();
+    });
+    fireEvent.click(await screen.findByRole("button", { name: "Regenerate resume" }));
+    expect(await screen.findByText(/still being made\. Try again shortly/)).toBeTruthy();
+    await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+    expect(screen.getByText(/still being made\. Try again shortly/)).toBeTruthy();
   });
 });
 

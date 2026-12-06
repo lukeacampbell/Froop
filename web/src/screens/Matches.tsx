@@ -1,6 +1,6 @@
 // WEB-T14 criterion 1: the Matches screen (WEB-009). GET /matches lists the student's matches
 // newest first; "Show more" loads the next page until there are none left (WEB-006).
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import type { Api } from "../api";
 import { ApiError } from "../api";
 import type { components } from "../api-types.gen";
@@ -41,24 +41,27 @@ export function Matches({ api }: { api: Api }) {
   const [problem, setProblem] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  async function load(after: string | null, replace: boolean) {
-    setLoading(true);
-    setProblem(null);
-    try {
-      const page = readPage(await api.request("get", pagePath(after)));
-      setItems((current) => (replace ? page.items : [...current, ...page.items]));
-      setCursor(page.nextCursor ?? null);
-      setLoaded(true);
-    } catch (error) {
-      if (!(error instanceof ApiError && error.status === 401)) setProblem("Froop couldn't load your matches.");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const load = useCallback(
+    async (after: string | null, replace: boolean) => {
+      setLoading(true);
+      setProblem(null);
+      try {
+        const page = readPage(await api.request("get", pagePath(after)));
+        setItems((current) => (replace ? page.items : [...current, ...page.items]));
+        setCursor(page.nextCursor ?? null);
+        setLoaded(true);
+      } catch (error) {
+        if (!(error instanceof ApiError && error.status === 401)) setProblem("Froop couldn't load your matches.");
+      } finally {
+        setLoading(false);
+      }
+    },
+    [api],
+  );
 
   useEffect(() => {
     void load(null, true);
-  }, [api, attempt]);
+  }, [load, attempt]);
 
   return (
     <section>

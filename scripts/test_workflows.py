@@ -112,3 +112,25 @@ def test_the_variables_the_workflows_set_exist_in_dev():
     variables = (ROOT / "infra/envs/dev/variables.tf").read_text(encoding="utf-8")
     for name in re.findall(r"TF_VAR_(\w+):", DEPLOY + CI):
         assert f'variable "{name}"' in variables, name
+
+
+def test_1_ruff_is_installed_at_the_version_requirements_dev_pins():
+    assert "grep '^ruff==' requirements-dev.txt" in CI_JOBS["lint"]
+    assert re.search(r"^ruff==\d+\.\d+\.\d+$", (ROOT / "requirements-dev.txt").read_text(encoding="utf-8"), re.M)
+
+
+def test_1_the_renderer_image_is_also_checked_for_the_start_up_message():
+    assert "missing required environment variable" in CI_JOBS["renderer-tex-tests"]
+
+
+def test_1_the_tex_install_uses_pinned_mirrors_with_timeouts_and_a_bounded_retry():
+    """The TeX job once hung on a CTAN mirror: no unbounded download, and a fallback list."""
+    dockerfile = (ROOT / "services" / "renderer" / "Dockerfile").read_text(encoding="utf-8")
+    install = (ROOT / "services" / "renderer" / "install-texlive.sh").read_text(encoding="utf-8")
+    packages = (ROOT / "services" / "renderer" / "install-texlive-packages.sh").read_text(encoding="utf-8")
+    assert "install-texlive.sh" in dockerfile and "install-texlive-packages.sh" in dockerfile
+    assert "mirror.ctan.org/systems" not in dockerfile  # no unpinned download in the Dockerfile itself
+    assert "https://mirrors.mit.edu/CTAN" in install and "https://ctan.math.illinois.edu" in install
+    assert "timeout 120 wget" in install and "timeout 1500 perl ./install-tl" in install
+    assert 'CTAN_ATTEMPTS:-2' in install and "exit 1" in install
+    assert "timeout 600 tlmgr" in packages and "-ge 3" in packages

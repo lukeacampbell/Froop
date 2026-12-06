@@ -41,7 +41,7 @@ Then:
 
 ## Hand the outputs to CI (OPS-T11 criterion 5)
 
-`terraform output` gives the values. In GitHub, create the environment `froop-dev` with a deployment-branch rule of **main only** and an account-owner reviewer, then set these variables (identifiers, not secrets):
+`terraform output` gives the values. In GitHub, create the environment `froop-dev` with a deployment-branch rule of **main only** and an account-owner reviewer, then set these variables (identifiers, not secrets) as **repository** variables. `ci.yml`'s pull-request plan job runs in no environment (the plan role trusts pull requests, not an environment), so it can't read an environment's variables; the deploy jobs run in `froop-dev` and read the repository's too. Each deploy job (`images`, `terraform`, `dashboard`) waits for the environment's reviewer, so one deploy asks for three approvals.
 
 | Variable | Value |
 |---|---|

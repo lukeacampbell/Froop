@@ -41,7 +41,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version
-      - run: python -m pip install ruff==0.17.6
+      - name: Install ruff at the version requirements-dev.txt pins
+        run: python -m pip install "$(grep '^ruff==' requirements-dev.txt)"
       - name: Python (errors that break code; the rules are in pyproject.toml)
         run: ruff check .
       - uses: hashicorp/setup-terraform@v3
@@ -226,6 +227,12 @@ jobs:
           python-version-file: .python-version
       - name: Build the base and renderer images
         run: python scripts/build_images.py --sha "$GITHUB_SHA" --only renderer
+      - name: The renderer image stops at start-up with the missing-variable message (OPS-T05 criterion 3)
+        run: |
+          set -uo pipefail
+          out="$(docker run --rm --platform linux/amd64 "froop-renderer:$GITHUB_SHA" 2>&1)"; code=$?
+          echo "$out"
+          [ "$code" -eq 1 ] && echo "$out" | grep -q 'missing required environment variable'
       - name: Run the Renderer's tests inside the image, where pdflatex exists
         run: |
           set -euo pipefail

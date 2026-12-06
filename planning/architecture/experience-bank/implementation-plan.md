@@ -165,4 +165,4 @@ Acceptance criteria:
 2. A real comment before `\begin{document}` on the same line still hides it, as EB-023 rule 1 says.
 3. The reader decides comments with `comment_ranges` from `libs/experience_bank`, and `_in_comment` is removed, so the reader, the structure scan, and `text` can't disagree.
 4. Every EB-T03 test and every EB-T08 sample gives the same result as before.
-Status: Planned (2026-12-05). EB-Q17 is resolved, and Ryan Fusco accepted this task on 2026-12-05.
+Status: In Progress (2026-12-05). EB-Q17 is resolved, and Ryan Fusco accepted this task on 2026-12-05. Built on branch `EB-T11-reader-comment-rule`, stacked on EB-T10's branch.

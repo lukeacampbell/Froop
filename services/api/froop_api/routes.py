@@ -3,8 +3,7 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06), `/sources` and
-`/subscriptions` (WEB-T07).
+task by task. A route is built once its handler calls a store instead of `not_built`.
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the

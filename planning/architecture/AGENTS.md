@@ -236,3 +236,5 @@ asks all three owners to review remote-only coverage, delay/window/baseline and 
 replacement demo against SYS-Q04 and the instructor's EC2/Playwright alternative
 (MQ-2026-11-19-02). It is Proposed; shared Summary/Goals/Demo must not be treated as
 approved for Jobicy until that review is recorded at the request.
+
+*Update (2026-12-06): the scope part is resolved. JDM-Q12 records the deployed Jobicy scope as agreed on 2026-12-02, and the revised RFC carries it. The shared implementation amendments stay pending under JDM-Q07.*

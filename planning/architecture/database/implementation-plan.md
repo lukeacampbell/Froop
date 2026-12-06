@@ -30,7 +30,7 @@ Acceptance criteria:
    - GSI3: `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey`
 6. The TTL attribute is `expiresAt` (epoch seconds), used by postings, cost counters, reservations, and replaced bank items.
 7. The definition is one JSON file, `infra/modules/data/table.json`, in the shape of DynamoDB's `CreateTable` request. Terraform reads it to create the table (OPS-T04), and the shared test fixture in `libs/froop_keys` builds the same table in `moto` from it. Every area's unit tests then run against the real schema, and the two can't drift.
-Status: In Progress (2026-12-02, branch `DB-T01-table-definition`). All seven criteria are built and tested in `libs/froop_keys/test_table.py`. It's Done when CI runs them (OPS-T06).
+Status: Done (2026-12-06). Merged to `main` in PR #12. All seven criteria are built and tested in `libs/froop_keys/test_table.py`, and `ci.yml` runs them on every pull request and on `main` (green on `main`).
 
 ### DB-T02: Shared key builders and the item-type registry
 Depends on: DB-T01, DB-I01 to DB-I05, JDM-013, DEL-020
@@ -43,7 +43,7 @@ Acceptance criteria:
 3. Every item carries `itemType`. A test fails if code writes an `itemType` that isn't in the Item Types table.
 4. A helper checks an item's serialized size against the 300 KiB ceiling before it's written.
 5. Every area's code imports these builders rather than formatting keys itself. Experience items are still written only through the experience-bank package (EB-010), which uses these builders internally.
-Status: In Progress (2026-12-02, branch `DB-T02-key-builders`). Criteria 1 to 5 are built and tested in `libs/froop_keys/test_keys.py`. The regeneration keys still wait on DB-I04 amendment A. It's Done when CI runs the tests (OPS-T06).
+Status: Done (2026-12-06) for criteria 1 to 5 as written, which don't list the regeneration keys. Merged to `main` in PR #13 and built and tested in `libs/froop_keys/test_keys.py`; `ci.yml` runs the tests on every pull request and on `main` (green on `main`). Not built: the regeneration keys (`REGENREQ#{requestId}` and any other key DB-I04 amendment A adds), which stay blocked on amendment A (Proposed). When it's Accepted, add them in a new branch and add them to criterion 1 then.
 Implementation note (2026-12-03, from Luke Campbell's PR #13 review): every sort key that holds `createdAt` (GSI3SK, GSI2SK) uses it at exactly millisecond precision, `YYYY-MM-DDTHH:mm:ss.mmmZ`, built by `canonical_created_at`. Extra digits are truncated, and an impossible date is rejected. Without this, a whole-second value sorts after a fractional one in the same second, because `Z` sorts after `.`. The item's own `createdAt` attribute is stored as given. Proposed for all three owners as a clarification of the `{createdAt}` part of DB-I04's GSI3 and DEL-020's GSI2 formats.
 
 ### DB-T03: Test every access pattern

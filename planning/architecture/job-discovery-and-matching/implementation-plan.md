@@ -58,6 +58,14 @@ Acceptance criteria:
 5. Work creation is durable before enqueue; failed sends can be recovered, claims use leases/fencing, and stale workers cannot commit.
 Status: Blocked (JDM-002/004 remain Proposed; DB-I04 base Accepted)
 
+New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
+`fanout_pending_page(client, table, posting_key)` per pending posting and continue
+on `more`. The pending record stores the completed subscriber page cursor. The
+worker creates deterministic `new:{postingKey}` work under each eligible user and
+acknowledges the posting after the final page. The subscriber GSI is eventually
+consistent. First-subscription backfill covers enrollment and remains separate.
+Queue dispatch, ranking, delivery, and deployment are later steps.
+
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
 Acceptance criteria:
@@ -182,14 +190,6 @@ no new user subscription/matching or delivery implementation is claimed.
 ### JDM-T13: Reconcile Jobicy with the reviewed shared contracts
 Depends on: JDM-I01 amendment A, DB-I04 amendment B revision 2, JDM-Q10
 Status: In Progress (2026-12-04). The reviewed schema and enrollment contracts are accepted. PR #42 removes reserved concurrency; PR #43 adds transactional PendingDiscovery items; this slice adds Source META conditional seeding/health, UTC pubDate normalization and GSI1 recent-postings indexing, 30-day posting retention with daily refresh, handler lease/metric checks, and Matcher recent/pending eligibility queries. End-to-end subscription backfill and downstream ranking/delivery consumer wiring remain open.
-New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
-`fanout_pending_page(client, table, posting_key)` per pending posting and continue
-on `more`. The pending record stores the completed subscriber page cursor. The
-worker creates deterministic `new:{postingKey}` work under each eligible user and
-acknowledges the posting after the final page. The subscriber GSI is eventually
-consistent. First-subscription backfill covers enrollment and remains separate.
-Queue dispatch, ranking, delivery, and deployment are later steps.
-
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.
 2. Enforce retention/eligibility and at-most-daily sighting refresh; queries paginate and filter before the 25-match enrollment limit.

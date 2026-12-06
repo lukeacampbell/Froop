@@ -9,11 +9,9 @@ COPY libs/froop_runtime/__init__.py libs/froop_runtime/__main__.py ${LAMBDA_TASK
 COPY libs/froop_keys ${LAMBDA_TASK_ROOT}/froop_keys
 COPY libs/froop_budget ${LAMBDA_TASK_ROOT}/froop_budget
 COPY libs/experience_bank ${LAMBDA_TASK_ROOT}/experience_bank
-# Tests, fixtures, and docs stay out of every image.
-RUN find ${LAMBDA_TASK_ROOT}/froop_keys ${LAMBDA_TASK_ROOT}/froop_budget ${LAMBDA_TASK_ROOT}/experience_bank \
-        \( -name 'test_*.py' -o -name 'conftest.py' -o -name '*.md' \) -delete \
-    && rm -rf ${LAMBDA_TASK_ROOT}/experience_bank/samples ${LAMBDA_TASK_ROOT}/experience_bank/contracts
-COPY libs/froop_runtime/entrypoint.sh /froop-entrypoint.sh
-RUN chmod 755 /froop-entrypoint.sh
+# Tests, fixtures, and docs stay out of every image (the Lambda image has no `find`, so a script does it).
+COPY libs/froop_runtime/prune.py /tmp/prune.py
+RUN python /tmp/prune.py "${LAMBDA_TASK_ROOT}" && rm /tmp/prune.py
+COPY --chmod=755 libs/froop_runtime/entrypoint.sh /froop-entrypoint.sh
 # Each image sets its own CMD (the handler) and FROOP_REQUIRED_ENV.
 ENTRYPOINT ["/froop-entrypoint.sh"]

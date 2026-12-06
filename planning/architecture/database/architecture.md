@@ -118,7 +118,7 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Work | USER#{sub} | WORK#{workId} | job-discovery-and-matching | JDM workers | DB-I04 |
 | *Dispatcher checkpoint (superseded for Jobicy, 2026-12-02: no dispatcher)* | SYSTEM#JDM | DISPATCH#{passType} | job-discovery-and-matching | dispatcher | DB-I04 |
 | Discovery checkpoint (`DiscoveryCheckpoint`) | `SOURCE#{sourceId}` | `DISCOVERY` | job-discovery-and-matching (scraper) | scraper | DB-I04 amendment B |
-| Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | job-discovery-and-matching (scraper) | Matcher | DB-I04 amendment B revision 2 |
+| Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | scraper creates; Matcher checkpoints subscriberCursor and acknowledges | Matcher | DB-I04 amendments B and C |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
 | Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
 | Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
@@ -185,7 +185,7 @@ Contract:
 - **Source:** `PK=SOURCE#{sourceId}, SK=META`; `itemType=Source`, `provider=greenhouse`, `boardToken`, `visibility=catalog|private`, `ownerSub` (private only), `displayName`, `enabled`, `nextPollAt`, `refreshAllowedAt`, `leaseUntil`, `leaseGeneration`, `lastSuccessAt`, `lastErrorCode`, timestamps. Catalog seed writes catalog configuration; API writes private configuration; dispatcher/scraper only update operational fields. Catalog GSI1 keys `CATALOG` / `SOURCE#{sourceId}`; private sources GSI1 keys `USER#{sub}#SOURCES` / `SOURCE#{sourceId}`. Private ownership checked on the base record.
 - **Subscription:** `PK=USER#{sub}, SK=SUB#{sourceId}`; `itemType=Subscription`, `sourceId`, `createdAt`; GSI1 keys `SOURCE#{sourceId}#SUBSCRIBERS` / `USER#{sub}`. API writes; Matcher reads and confirms authoritative membership after GSI lookup. Duplicate creation is conditional; deletion is idempotent. JDM-I01 owns validation semantics.
 - **Posting:** `PK=POSTING#{postingKey}, SK=META`; `itemType=Posting`, `provider`, `boardToken`, string `jobPostId`, title, company display name from source metadata, location, plain-text description, HTTPS apply URL, `firstSeenAt`, `lastSeenAt`, `providerUpdatedAt` if supplied, `active`, `expiresAt` (epoch seconds). GSI1 keys `BOARD#{boardToken}#POSTINGS` / `POSTING#{postingKey}` enable complete-board reconciliation. No user source membership is stored in this public item. Reader checks active/expiry, independently of TTL.
-- **Match core:** existing `USER#{sub}` / `MATCH#{postingKey}`; `itemType=Match`, `postingKey`, immutable `postingSnapshot` (title/company/location/apply URL/plain-text description), `createdAt`, `docId`, `requestId`, `generation`, `deliveryMode`, `rankingVersion` (dictionaryVersion deferred with EB-I02). JDM owns core/ranking fields, delivery owns DB-I03 fields, API owns `appliedAt`. Atomic conditional creation includes digest mark for new hourly/daily matches. Snapshot over 128 KiB UTF-8 fails visibly; serialize every item below an application ceiling of 300 KiB, leaving room for delivery fields. PDF history is listed from the S3 match folder (DEL-009, JDM-008); no pdfHistory array or separate history items (DB-Q08).
+- **Match core:** existing `USER#{sub}` / `MATCH#{postingKey}`; `itemType=Match`, `postingKey`, immutable `postingSnapshot` (title/company/location/apply URL/plain-text description), top-level `title`, `company`, `location` copied from that snapshot during conditional match creation for the GSI3 feed, `createdAt`, `docId`, `requestId`, `generation`, `deliveryMode`, `rankingVersion` (dictionaryVersion deferred with EB-I02). JDM owns core/ranking fields, delivery owns DB-I03 fields, API owns `appliedAt`. Atomic conditional creation includes digest mark for new hourly/daily matches. Snapshot over 128 KiB UTF-8 fails visibly; serialize every item below an application ceiling of 300 KiB, leaving room for delivery fields. PDF history is listed from the S3 match folder (DEL-009, JDM-008); no pdfHistory array or separate history items (DB-Q08).
 - **Work:** `PK=USER#{sub}, SK=WORK#{workId}`; `itemType=Work`, `postingKey`, `sourceId`, `reason`, `requestId`, `generation`, `docId`, `state`, `nextAttemptAt`, `leaseOwner`, `leaseUntil`, `leaseGeneration`, `attemptCount`, `createdAt`, `errorCode`, persisted `renderPayload` (maximum 200 KiB), and `rankingVersion`. States: pending, waiting_bank, deferred_budget, ranking, render_pending, complete, failed, blocked_configuration. Pending work has no TTL; terminal records retained for deduplication while matches remain. Claims/commits check fencing generation; stale workers cannot mutate current match generations. Pending work and match creation are transactionally consistent per JDM-004. Work stores a posting reference before match creation; an expired/closed posting can terminate unmatched work visibly.
 - **Dispatcher checkpoint:** `PK=SYSTEM#JDM, SK=DISPATCH#{passType}`; `itemType=DispatchCheckpoint`, serialized `lastEvaluatedKey`, pass start time, lease owner/expiry/generation. Dispatcher updates conditionally; crash resumes or safely restarts the pass.
 - **Cost counters:** `PK=COST#HOUR#{UTC-hour}, SK=META`; `PK=COST#DAY#{UTC-date}, SK=META`; per-user `PK=USER#{sub}, SK=COST#HOUR#{UTC-hour}`. `itemType=CostCounter`, integer `reservedMicroUsd`, window start/end, expiry at least seven days after window. Both parser and Matcher use JDM-I04; neither bypasses it.
@@ -195,7 +195,7 @@ Contract:
 Accepted by: Ryan Fusco (2026-11-19; the complexity risk in JDM-Q04 still stands), Graham Cohick (2026-11-19; the pending regeneration amendment below comes back to him separately). Luke Campbell (2026-11-21). DB-I01/I03 are Accepted; DB-I02 remains Proposed pending DB-Q10.
 
 #### DB-I04 amendment A: Regeneration commands
-Status: Proposed. Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.
+Status: Accepted (2026-12-06). Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.
 Written by: web-app-and-api (creates commands), job-discovery-and-matching (every later state change)
 Consumers: job-discovery-and-matching, web-app-and-api, delivery (reads `generation`)
 Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
@@ -222,7 +222,19 @@ Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
 - **Delivery:** unchanged. The Renderer already drops a render whose `generation` is lower than the match's (DEL-017), so an older render that finishes late loses.
 - **Retention:** commands, child work, and request-key items have no TTL while the match exists, like other final work (DB-I04).
 - **New access patterns:** DB-AP21 (admit a regeneration request in one transaction) and DB-AP22 (save and resume the fan-out cursor). Finding pending commands reuses DB-AP16, and choosing matches reuses DB-AP13.
-Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
+Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell (2026-12-06, Matcher consumer and database co-owner). Retaining the durable command and generation lets replay preserve the intended match and delivery state.
+
+#### DB-I04 amendment C: Jobicy Matcher work and enrollment receipts
+
+Status: Accepted. Accepted by: Luke Campbell (2026-12-05), Ryan Fusco (2026-12-05, build-and-operation and database co-owner) and Graham Cohick (2026-12-05, build-and-operation and database co-owner; JDM-I02 producer), per the conditional acceptance recorded in Ryan’s review of PR #52.
+For this amendment, workType distinguishes new_match, upload_regenerate, per_match_regenerate and subscription_backfill. The completed receipt has no posting or lease fields. Recovery skips receipts. Regeneration command details remain in amendment A.
+Access patterns reuse DB-AP16 for work recovery, DB-AP23 for enrollment selection and DB-AP24 for pending discovery. To record posting_expired before acknowledging a pending posting, emit an OPS-I04 JSON log event with postingKey and sourceId; no per-user Work exists for this outcome.
+
+- PendingDiscovery stores optional subscriberCursor, the last fully committed subscriber-page DynamoDB key. Advance it only after all eligible work for that page is durable.
+- Per-posting Work uses workType=new_match and the deterministic new:{postingKey} work ID. matchQueueSentAt is an optional epoch-second SQS acknowledgement. Clear it when returning work to pending for redispatch.
+- Enrollment-created new-match work carries discoveryOrigin=subscription_backfill. JDM-T07 stores deliveryMode=daily on a newly created backlog match. Existing work preserves its origin and progress.
+- One completed Work receipt per user at backfill:jobicy.engineering has workType=subscription_backfill, subscriptionCreatedAt and ordered postingKeys (up to 25). Commit it with the selected work, checking current membership and settings. Re-enrollment may replace it only under the new membership timestamp; replay returns the original selection. Receipts do not enter the match queue.
+- Ranking uses the existing renderPayload (serialized JDM-I03 payload, at most 200 KiB), docId and rankingVersion fields.
 
 #### DB-I05: Profile and Settings items
 Status: Accepted (2026-11-19). Proposed by Graham Cohick, whose area writes both items (answers his part of DB-Q01). Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
@@ -305,9 +317,10 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   - **Ryan Fusco agrees (2026-11-23).** EB-019 is amended to match, and DB-I02 above now uses `uploadExpiresAt`.
   - **Graham Cohick agrees (2026-11-23).** Resolved: all three owners agree.
   - Reasoning: DB-T01 selects expiresAt as the table TTL attribute, while EB-019/DB-I02 reuse that name for the link deadline. [DynamoDB TTL documentation](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/time-to-live-ttl-how-to.html) specifies one attribute name for deletion eligibility. Luke agrees to the proposed separation; Ryan and Graham must confirm it before the shared schema is changed.
-- **DB-Q11: The matches index holds no posting title, company, or location.** Raised by Graham Cohick (2026-12-03) while reviewing DB-T01 (PR #12). GSI3 projects `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey` (`infra/modules/data/table.json`). The matches feed, `GET /matches` (WEB-I01, DB-AP08), also returns each match's `title`, `company`, and `location`. Those live inside `postingSnapshot`, and an index can project only top-level attributes, so the feed can't get them from GSI3. Two options:
+- **DB-Q11 (resolved): Project the posting title, company and location in the matches index.** Raised by Graham Cohick (2026-12-03) while reviewing DB-T01 (PR #12). GSI3 projects `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey` (`infra/modules/data/table.json`). The matches feed, `GET /matches` (WEB-I01, DB-AP08), also returns each match's `title`, `company`, and `location`. Those live inside `postingSnapshot`, and an index can project only top-level attributes, so the feed can't get them from GSI3. Two options:
   1. **Top-level copies.** The Matcher also writes `title`, `company`, and `location` as top-level attributes when it creates a match, and GSI3 projects them. One index query serves a page of the feed.
   2. **Base-table read.** The API queries GSI3 for a page, then reads those matches from the base table (one `BatchGetItem` of up to 100 keys) for the three fields. No schema change, but a second request for every page, and it reads whole match items, snapshots included.
+  - **Decision: option 1. Accepted by: Luke Campbell (2026-12-06)**, as recommended by Graham and Ryan. JDM-T07 copies the fields during match creation; WEB-T08 reads the projected fields. Existing environments must review GSI replacement before applying this schema.
   - **Graham Cohick's recommendation:** option 1. It adds three small strings to each match and keeps the feed to one query. Changing a GSI's projection later means deleting and recreating the index, so it's cheapest to settle before OPS-T04 first deploys the table. If it isn't settled by then, WEB-T08 uses option 2.
   - **Ryan Fusco's recommendation (2026-12-06; Proposed, for Luke Campbell to accept or change): option 1, as Graham Cohick recommends.** Reasons:
     - The match item holds the whole posting inside `postingSnapshot`, including a plain-text description that can be up to 128 KiB (the snapshot limit above). Option 2 reads those whole items back for every page of the feed just to show three short strings, and DynamoDB charges reads by item size.
@@ -316,7 +329,7 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
     - What it takes, once Luke Campbell accepts: (a) add `title`, `company`, and `location` to GSI3's `NonKeyAttributes` in `table.json` (DB-T01 criterion 5 and its test); (b) add the three attributes to the "Match core" list in DB-I04, as top-level copies of the snapshot values; (c) the Matcher (JDM-T06, `services/matcher/`) writes them, with a test that they equal the snapshot's; (d) WEB-T08 reads them from GSI3. Only these three are copied; the apply URL and attribution stay in the snapshot, because the feed doesn't show them.
     - If it isn't settled before the table is first deployed, WEB-T08 uses option 2, as Graham Cohick noted.
   - Owner: Luke Campbell (writes Match items), Ryan Fusco (coordinator; `table.json`)
-  - Blocks: nothing. WEB-T08 can be built either way; the answer decides which read it uses.
+  - Implementation: DB-T01 projects the fields, JDM-T07 writes the immutable values, and WEB-T08 uses projected values when present and reads the snapshot for older matches.
 
 ### DB-I04 amendment B: Jobicy discovery (JDM-Q07 / JDM-T12)
 Status: Proposed for shared adoption. Luke authorized implementation on 2026-11-29;
@@ -424,6 +437,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 
 | ID | Defined in | What's needed |
 |---|---|---|
-| DB-Q11 | this file | Luke Campbell and Ryan Fusco: decide whether a match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
+| DB-Q11 | this file | Resolved 2026-12-06: the match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
 | DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
 | JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

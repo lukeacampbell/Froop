@@ -519,3 +519,9 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham Cohick accepts (2026-12-06)). |
 
 Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discovery workflow may deploy manually from main using the protected froop-dev environment with account-owner approval. Use the shared dev state. Retire this workflow's deploy job when the shared deploy workflow takes over.
+
+
+### OPS-I05 proposed amendment: Matcher recovery and first enrollment
+Status: Proposed for Ryan Fusco and Graham Cohick as operations co-owners. JDM-T10 owns implementation.
+Create a separate hourly EventBridge Scheduler schedule at minute 17 targeting the recovery worker, with its own invoke role. The existing discovery schedule keeps its SQS target. Configure a maximum of 100 evaluated items per DynamoDB Scan page and a page budget per invocation (default one). Persist LastEvaluatedKey after successful processing; resume next tick and clear it only after a full sweep. A retried page is idempotent. Reserve enough Lambda time to checkpoint. Scope IAM to the Froop table and match queue: Scan, required reads/conditional and transactional writes, and sqs:SendMessage. Review the checkpoint key with database owners before deployment.
+Process due deferred_budget, waiting_bank with a current bank, expired ranking leases and pending unsent work. For current subscriptions without a receipt for that enrollment timestamp, invoke backfill, then dispatch committed per-posting work through the ordinary sender. The API only writes the Subscription. A failed send is recoverable under DB-AP16.

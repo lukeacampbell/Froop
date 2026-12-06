@@ -520,8 +520,7 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | OPS-T01 criterion 4; Phase 2 working agreement | `implementation-plan.md`; `AGENTS.md` in this area and in `database` | Luke Campbell: review the per-folder `AGENTS.md` requirement and the Phase 2 rules added on 2026-11-23. |
-| OPS-T11, OPS-T12 (acceptance) | `implementation-plan.md` | Graham Cohick: record acceptance of the AWS account setup and teardown tasks (IAM user access in criterion 3, CI-only deploys in criterion 4), or say what to change (asked 2026-12-06 by Ryan Fusco, who has accepted them). |
-| OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell (OPS-015 accepted 2026-12-06; OPS-T11 and OPS-T12 acceptance still to record, re-asked 2026-12-06): review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
+| OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell (OPS-015 accepted 2026-12-06; OPS-T11 and OPS-T12 accepted 2026-12-06): review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
 | JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham Cohick accepts (2026-12-06)). |
 
 Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discovery workflow may deploy manually from main using the protected froop-dev environment with account-owner approval. Use the shared dev state. Retire this workflow's deploy job when the shared deploy workflow takes over.
@@ -538,3 +537,10 @@ Process due deferred_budget, waiting_bank with a current bank, expired ranking l
 3. Checkpoint item: the scan cursor needs a DB-I04 item type and a key builder (DB-T02) before deployment, not only a review.
 4. Schedule minute: discovery also runs at minute 17. Use a different minute (for example 47) so the two don't contend for capacity and the Bedrock budget.
 5. Timeout: name the Lambda timeout and the time reserved for the checkpoint.
+
+**Graham Cohick's review (2026-12-06): accepts the amendment as revised in PR #72 at commit 5174c68,** as operations co-owner and API owner. His three review points on that PR are answered there:
+1. JDM-T02 recovers new-match work only. JDM-T09 owns recovery of both regeneration command types, using the `matchQueueSentAt` send marker (the DB-I04 amendment A extension, Proposed; the API side is PR #76).
+2. A malformed row is logged by a hash of its key and skipped, so it can't stall the sweep.
+3. The permissions are complete: backfill runs in the same worker with no outbound fetch and no second Lambda; the Scheduler role may invoke only the recovery function and send to its dead-letter queue; the function role may send to its on-failure destination.
+
+This acceptance covers that text. If the amendment changes again before PR #72 merges, it needs his review again.

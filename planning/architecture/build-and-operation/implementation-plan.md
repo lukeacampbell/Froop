@@ -178,16 +178,16 @@ Status: In Progress (2026-12-02; account setup only, which is not application co
   - S3 account-level Block Public Access
   - the credits check (criterion 2)
   - Bedrock model access (criterion 8)
-Accepted by: Ryan Fusco (2026-12-06), as account holder. Not yet recorded: Graham Cohick, Luke Campbell. OPS-T11 stays Proposed until all three owners record acceptance (requested in the Requests tables, 2026-12-06).
+Accepted by: Ryan Fusco (2026-12-06), as account holder. Accepted by: Graham Cohick (2026-12-06), including IAM user access (criterion 3) and CI-only deploys (criterion 4). Accepted by: Luke Campbell (2026-12-06). All three owners have accepted the plan.
 
 ### OPS-T12: Tear down after the course
 Depends on: OPS-T11
 Acceptance criteria:
 1. A teardown date is set (*Rec:* one week after grades are posted).
-2. The runbook lists, in order: `terraform destroy` for dev; delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities; remove teammates' Identity Center access and the GitHub OIDC roles.
+2. The runbook lists, in order: `terraform destroy` for dev; delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities; remove teammates' IAM user and group access and the GitHub OIDC roles.
 3. A check one billing cycle later confirms the bill is $0.
-Status: Blocked (Proposed)
-Accepted by: Ryan Fusco (2026-12-06). Not yet recorded: Graham Cohick, Luke Campbell.
+Status: Blocked on completion of OPS-T11 and the end of the course.
+Accepted by: Ryan Fusco (2026-12-06). Accepted by: Graham Cohick (2026-12-06). Accepted by: Luke Campbell (2026-12-06).
 
 ## Repository workflow (Proposed, 2026-11-30)
 

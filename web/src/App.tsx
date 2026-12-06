@@ -20,13 +20,13 @@ export interface AppProps {
 function Screen({ route, api }: { route: Route; api: Api }) {
   switch (route.screen) {
     case "resume":
-      return <Resume />;
+      return <Resume api={api} />;
     case "sources":
       return <Sources api={api} />;
     case "matches":
-      return <Matches />;
+      return <Matches api={api} />;
     case "match":
-      return <Match postingKey={route.postingKey} />;
+      return <Match key={route.postingKey} api={api} postingKey={route.postingKey} />;
     case "settings":
       return <Settings api={api} />;
   }

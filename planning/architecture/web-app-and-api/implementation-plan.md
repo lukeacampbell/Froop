@@ -254,7 +254,16 @@ Acceptance criteria:
 4. The bank is shown grouped by section, using each item's `text` exactly as returned.
 5. A bank parsed with unclassified sections (`parsed_with_unclassified`) shows those sections, marked as not yet classified, and tells the student that nothing retries them automatically and that uploading the file again tries again (EB-020).
 6. Deleting the bank asks for confirmation first, and afterwards the screen shows that there is no bank.
-Status: Blocked (WEB-T10)
+Status: In Progress (2026-12-06), started while WEB-T10 is still In Progress, because Luke Campbell asked Graham Cohick to build WEB-T12 and WEB-T14 (2026-12-06). Built in `web/src/screens/Resume.tsx` on branch `WEB-T12-resume-screen` (PR #68), with 17 new tests in `Resume.test.tsx` (90 in `web/` with `main`'s screens), a clean type-check, and a production build. Breaking the extension check, the default choice, polling, the use of `text`, the unclassified sections, the delete confirmation, the field order sent to S3, the too-large message, or the separate status-read failure each fails a test. Once the file has reached S3, a failed status read says the file was uploaded and offers "Check again", which reads the status without sending the file again: a second upload with regenerate chosen would start a second regeneration. Merges after WEB-T10 (PR #70), which accepts `regenerate: true`. Not Done until then and until CI runs the dashboard's tests.
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **"Regenerate" needs WEB-T10 (PR #70), so this merges after it.** The screen has no special case for the 501 the API gave before WEB-T10. If `POST /uploads` fails, no link was returned (WEB-013), nothing was sent, and the screen says to try again.
+- **The bank's shape is written in `web/src/screens/bank.ts`,** because the API's schema types `bank` only as an object (it passes `get_bank` through unchanged). The tests render `libs/experience_bank/contracts/get_bank.example.json`, so a change to EB-I03's shape fails here.
+- **The file goes to S3 after every returned field,** as S3's POST policy requires. A refusal is shown at once: "over 1 MB" for S3's `EntityTooLarge`, a general message otherwise.
+- **Polling** checks `GET /experience` every 2 seconds, also on load when an earlier upload is still being read. It stops when the status settles or the screen closes. EB-021 turns a stuck upload into `failed` after 10 minutes, so it can't run forever.
+- **Failure reasons** in words for `too_large`, `not_utf8`, `dangerous_command`, and `timeout` (the parser's and EB-021's codes); any other code is shown as is. A failed or expired upload says the earlier resume is still in use when there is one.
+- **Unclassified sections** are listed with their heading and text, marked "(not yet classified)", with EB-027's reason in words when the API gives one.
+- **Deleting** asks in the page, not with a browser dialog, and says Froop stops matching until the student uploads again.
+- **`App.tsx` passes `api` to the screen,** as the WEB-T13 (#67) and WEB-T15 (#60) branches do; whichever merges later needs a one-line merge.
 
 ### WEB-T13: Sources screen
 Depends on: WEB-T11, WEB-T07

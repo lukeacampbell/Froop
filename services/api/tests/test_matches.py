@@ -17,7 +17,7 @@ import boto3
 import froop_keys
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
-from froop_keys.testing import create_table
+from froop_keys.testing import create_table, table_definition
 from moto import mock_aws
 
 from froop_api import deps
@@ -87,7 +87,7 @@ class MatchesTestCase(unittest.TestCase):
         env = {"AWS_DEFAULT_REGION": "us-east-1", "AWS_ACCESS_KEY_ID": "testing", "AWS_SECRET_ACCESS_KEY": "testing"}
         self.enterContext(patch.dict(os.environ, env))
         self.enterContext(mock_aws())
-        name = create_table(boto3.client("dynamodb"))
+        name = self.make_table(boto3.client("dynamodb"))
         self.table = boto3.resource("dynamodb").Table(name)
         self.s3 = boto3.client("s3")
         self.s3.create_bucket(Bucket=BUCKET)
@@ -95,6 +95,9 @@ class MatchesTestCase(unittest.TestCase):
         self.signer = ResumeLinkSigner(self.secrets, SECRET_ARN, KEY_PAIR_ID, BASE_URL, 900, clock=lambda: ISSUED)
         self.store = MatchStore(self.table, self.s3, BUCKET, self.signer)
         self.enterContext(patch.dict(app.dependency_overrides, {get_match_store: lambda: self.store}))
+
+    def make_table(self, client):
+        return create_table(client)
 
     def add(self, sub, posting_key, n=0, **extra):
         self.table.put_item(Item=match_item(sub, posting_key, n, **extra))
@@ -156,18 +159,86 @@ class Criterion1FeedOrderAndSize(MatchesTestCase):
                 self.assertEqual(status, 400)
                 self.assertIn("code", payload["error"])
 
-    def test_the_posting_fields_are_read_with_one_batch_read_per_page(self):
-        # DB-Q11: the display fields come from `read_display_fields`, one BatchGetItem per page.
+    def test_without_the_projection_the_posting_fields_are_read_with_one_batch_read_per_page(self):
+        # DB-Q11 before the GSI3 projection is deployed (and for matches created before the Matcher
+        # copies the fields): `read_display_fields` makes one BatchGetItem per page.
         for n in range(4):
             self.add(SUB, f"jobicy.{n + 1}", n)
         client = self.table.meta.client
         with patch.object(client, "batch_get_item", wraps=client.batch_get_item) as batch:
-            self.feed("limit=3")
+            _, payload = self.feed("limit=3")
         self.assertEqual(batch.call_count, 1)
+        self.assertEqual([i["title"] for i in payload["items"]], ["Title jobicy.4", "Title jobicy.3", "Title jobicy.2"])
 
     def test_an_empty_feed_is_an_empty_page(self):
         status, payload = self.feed()
         self.assertEqual((status, payload), (200, {"items": []}))
+
+
+def create_table_with_projected_display_fields(client, name="froop-test"):
+    """The table as DB-T01 PR #63 defines it: GSI3 also projects `title`, `company`, and `location`.
+
+    Built from the shared definition with the three attributes added when they aren't there yet,
+    so it is the same table before and after #63 merges."""
+    definition = table_definition()
+    gsi3 = next(g for g in definition["table"]["GlobalSecondaryIndexes"] if g["IndexName"] == "GSI3")
+    attributes = gsi3["Projection"]["NonKeyAttributes"]
+    attributes += [f for f in ("title", "company", "location") if f not in attributes]
+    client.create_table(TableName=name, **definition["table"])
+    return name
+
+
+class Criterion1WithTheProjectedDisplayFields(MatchesTestCase):
+    """DB-Q11 option 1, accepted 2026-12-06: the feed reads the fields GSI3 projects, with no second read."""
+
+    def make_table(self, client):
+        return create_table_with_projected_display_fields(client)
+
+    def projected(self, posting_key, n, **extra):
+        # What the Matcher writes at match creation (JDM-T07): top-level copies of the snapshot's strings.
+        self.add(SUB, posting_key, n, title=f"Projected {posting_key}", company="Projected Co",
+                 location="Projected place", **extra)
+
+    def test_a_page_whose_matches_carry_the_fields_makes_no_second_read(self):
+        for n in range(3):
+            self.projected(f"jobicy.{n + 1}", n)
+        client = self.table.meta.client
+        with patch.object(client, "batch_get_item", wraps=client.batch_get_item) as batch:
+            status, payload = self.feed()
+        self.assertEqual(status, 200)
+        batch.assert_not_called()
+        self.assertEqual(payload["items"][0]["title"], "Projected jobicy.3")
+        self.assertEqual((payload["items"][0]["company"], payload["items"][0]["location"]),
+                         ("Projected Co", "Projected place"))
+        self.assertEqual(set(payload["items"][0]), {"postingKey", "title", "company", "location",
+                                                    "createdAt", "appliedAt", "renderStatus"})
+
+    def test_a_match_without_the_fields_is_read_from_its_snapshot_and_only_that_one(self):
+        self.add(SUB, "jobicy.1", 1)  # created before the Matcher copied the fields
+        self.projected("jobicy.2", 2)
+        client = self.table.meta.client
+        with patch.object(client, "batch_get_item", wraps=client.batch_get_item) as batch:
+            _, payload = self.feed()
+        self.assertEqual(batch.call_count, 1)
+        requested = batch.call_args.kwargs["RequestItems"][self.table.name]["Keys"]
+        self.assertEqual(requested, [froop_keys.match(SUB, "jobicy.1")])
+        self.assertEqual([(i["postingKey"], i["title"]) for i in payload["items"]],
+                         [("jobicy.2", "Projected jobicy.2"), ("jobicy.1", "Title jobicy.1")])
+
+    def test_a_cursor_walk_over_a_mixed_feed_returns_every_match_once(self):
+        for n in range(6):
+            if n % 2:
+                self.projected(f"jobicy.{n + 1}", n)
+            else:
+                self.add(SUB, f"jobicy.{n + 1}", n)
+        seen, query = [], "limit=2"
+        while True:
+            _, payload = self.feed(query)
+            seen += self.keys_of(payload)
+            if "nextCursor" not in payload:
+                break
+            query = f"limit=2&cursor={payload['nextCursor']}"
+        self.assertEqual(seen, [f"jobicy.{n}" for n in range(6, 0, -1)])
 
 
 class Criterion2Cursor(MatchesTestCase):

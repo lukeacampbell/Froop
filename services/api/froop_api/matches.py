@@ -68,15 +68,30 @@ def decode_cursor(cursor: str, sub: str) -> dict:
 # --- Display fields of the feed (DB-Q11) ----------------------------------------------
 
 def read_display_fields(table, sub: str, gsi_items: list[dict]) -> dict[str, dict]:
-    """`{postingKey: {title, company, location}}` for one page of the feed.
+    """`{postingKey: {title, company, location}}` for one page of the feed (DB-Q11).
 
-    DB-Q11 is undecided. As DB-I04 reads today, GSI3 projects no posting fields, so they come
-    from the base table: one BatchGetItem of the page's matches, asking only for the snapshot's
-    three strings. If Luke Campbell accepts option 1 (top-level `title`, `company`, `location`
-    on the match, projected by GSI3), replace this function's body with:
-        return {posting_key(i): {f: i.get(f, "") for f in FEED_DISPLAY_FIELDS} for i in gsi_items}
-    and nothing else changes.
+    Luke Campbell accepted option 1 (2026-12-06): a match carries top-level `title`, `company`,
+    and `location`, and GSI3 projects them, so the page query already holds them. Until that
+    schema is deployed, and for a match created before the Matcher copies the fields (JDM-T07),
+    a GSI3 item lacks them. This function therefore takes each item's own projected values when
+    all three are there, and reads only the other items' `postingSnapshot` from the base table,
+    in one BatchGetItem. It works before and after the projection exists, and a page whose items
+    all carry the fields makes no second read.
     """
+    found: dict[str, dict] = {}
+    unprojected = []
+    for item in gsi_items:
+        if all(field in item for field in FEED_DISPLAY_FIELDS):
+            found[posting_key_of(item)] = {field: item[field] or "" for field in FEED_DISPLAY_FIELDS}
+        else:
+            unprojected.append(item)
+    if unprojected:
+        found.update(_read_snapshot_fields(table, sub, unprojected))
+    return {posting_key_of(item): found[posting_key_of(item)] for item in gsi_items}
+
+
+def _read_snapshot_fields(table, sub: str, gsi_items: list[dict]) -> dict[str, dict]:
+    """The three display strings of `postingSnapshot`, for matches whose GSI3 item doesn't carry them."""
     keys = [froop_keys.match(sub, posting_key_of(item)) for item in gsi_items]
     found: dict[str, dict] = {}
     names = {"#snap": "postingSnapshot", "#key": "postingKey", **{f"#{f}": f for f in FEED_DISPLAY_FIELDS}}

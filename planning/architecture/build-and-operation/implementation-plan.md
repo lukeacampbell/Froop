@@ -144,6 +144,7 @@ Acceptance criteria:
 2. A teammate following the runbook from a fresh clone gets a working dev environment.
 3. The runbook says how to delete a student's data by hand (WEB-012, SYS-Q05).
 Status: Planned
+Companion: `aws-deploy-tracker.md` is the living status checklist for these steps and the rest of the AWS deploy (statuses and evidence per step). The runbook says how; the tracker says where we are. The `aws-deploy-tracker` subagent (`.claude/agents/aws-deploy-tracker.md`, proposed in a draft PR for OPS-T10) keeps it current.
 
 ## AWS account (Proposed, 2026-11-23)
 

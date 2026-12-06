@@ -608,6 +608,10 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
   - *Resolved (2026-11-23): both parts are answered, and EB-I01 is Accepted.*
   - Owner: Graham Cohick (API), group (shared sections)
   - Blocks: nothing
+- **EB-Q18: What should `comment_ranges` do with a link address that's never closed?** If an `\href{` or `\url{` address has no closing brace, `comment_ranges` (EB-T10) treats the rest of the file as the address, so no later `%` starts a comment. For the reader (EB-T11) this means a later `% \begin{document}` can become the split, where the old rule skipped it. The dangerous-command check then covers more of the file, never less, so it's still safe, and no EB-T08 sample has this case. Found during EB-T11 (2026-12-05).
+  - Options: stop the address at the end of its line, or treat an unclosed address as ordinary text so the normal comment rule applies.
+  - Owner: Ryan Fusco
+  - Blocks: nothing. Malformed input only; the result is never less safe.
 - **EB-Q17: The reader's `\begin{document}` check has its own comment rule.** `services/parser/reader.py` decides comments with `_in_comment`, which treats any unescaped `%` earlier on the line as a comment. So a raw-`%` link address before `\begin{document}` on the same line hides the document start, and the upload is rejected as having no document body. EB-T10 fixed only `structure.py`. Found during EB-T10 (2026-12-05).
   - *Resolved (Ryan Fusco, 2026-12-05): the reader uses the same rule as `strip_comments` and the structure scan, as task EB-T11.*
   - Owner: Ryan Fusco

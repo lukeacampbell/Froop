@@ -1,0 +1,213 @@
+{
+ "docId": "sample-link-percent-items",
+ "status": "parsed",
+ "header": {
+  "itemId": "sample-link-percent-items.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Alex Example} \\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:alex@example.com}{\\underline{alex@example.com}}\n\\end{center}",
+  "text": "Alex Example 555-0100 | alex@example.com"
+ },
+ "sections": {
+  "experience": [
+   {
+    "docId": "sample-link-percent-items",
+    "itemType": "Section",
+    "itemId": "sample-link-percent-items.0002",
+    "category": "experience",
+    "position": 1,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "sample-link-percent-items",
+      "itemType": "Entry",
+      "itemId": "sample-link-percent-items.0003",
+      "sectionId": "sample-link-percent-items.0002",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "\\href{https://example.com/acme%20labs}{Acme Labs}",
+        "text": "Acme Labs"
+       },
+       "topRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       },
+       "bottomLeft": {
+        "source": "Software Engineering Intern",
+        "text": "Software Engineering Intern"
+       },
+       "bottomRight": {
+        "source": "May 2026 -- Aug. 2026",
+        "text": "May 2026 – Aug. 2026"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent-items.0004",
+        "sectionId": "sample-link-percent-items.0002",
+        "entryId": "sample-link-percent-items.0003",
+        "position": 0,
+        "source": "Notes at \\url{https://example.com/a%20b} for the team",
+        "text": "Notes at https://example.com/a%20b for the team"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent-items.0005",
+        "sectionId": "sample-link-percent-items.0002",
+        "entryId": "sample-link-percent-items.0003",
+        "position": 1,
+        "source": "Wrote the \\href{https://example.com/a%20b}{onboarding guide} for new hires",
+        "text": "Wrote the onboarding guide for new hires"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent-items.0006",
+        "sectionId": "sample-link-percent-items.0002",
+        "entryId": "sample-link-percent-items.0003",
+        "position": 2,
+        "source": "Linked \\href{https://example.com/runbook%20v2}{the runbook} % a note after a link\n          from every alert",
+        "text": "Linked the runbook from every alert"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent-items.0007",
+        "sectionId": "sample-link-percent-items.0002",
+        "entryId": "sample-link-percent-items.0003",
+        "position": 3,
+        "source": "Read the \\href{https://example.com/faq%20page}{team % a note in the label\n          FAQ} every week",
+        "text": "Read the team FAQ every week"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Bullet",
+        "itemId": "sample-link-percent-items.0008",
+        "sectionId": "sample-link-percent-items.0002",
+        "entryId": "sample-link-percent-items.0003",
+        "position": 4,
+        "source": "Fixed the build % \\url{https://example.com/old%20ci} is commented out\n          in one week",
+        "text": "Fixed the build in one week"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ],
+  "technical_skills": [
+   {
+    "docId": "sample-link-percent-items",
+    "itemType": "Section",
+    "itemId": "sample-link-percent-items.0009",
+    "category": "technical_skills",
+    "position": 2,
+    "heading": {
+     "source": "Technical Skills",
+     "text": "Technical Skills"
+    },
+    "unclassified": false,
+    "entries": [],
+    "bullets": [],
+    "skillCategories": [
+     {
+      "docId": "sample-link-percent-items",
+      "itemType": "SkillCategory",
+      "itemId": "sample-link-percent-items.0010",
+      "sectionId": "sample-link-percent-items.0009",
+      "position": 0,
+      "name": {
+       "source": "Languages",
+       "text": "Languages"
+      },
+      "skills": [
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Skill",
+        "itemId": "sample-link-percent-items.0011",
+        "sectionId": "sample-link-percent-items.0009",
+        "skillCategoryId": "sample-link-percent-items.0010",
+        "position": 0,
+        "source": "Python",
+        "text": "Python"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Skill",
+        "itemId": "sample-link-percent-items.0012",
+        "sectionId": "sample-link-percent-items.0009",
+        "skillCategoryId": "sample-link-percent-items.0010",
+        "position": 1,
+        "source": "\\href{https://example.com/go%20lang}{Go}",
+        "text": "Go"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Skill",
+        "itemId": "sample-link-percent-items.0013",
+        "sectionId": "sample-link-percent-items.0009",
+        "skillCategoryId": "sample-link-percent-items.0010",
+        "position": 2,
+        "source": "SQL",
+        "text": "SQL"
+       }
+      ]
+     },
+     {
+      "docId": "sample-link-percent-items",
+      "itemType": "SkillCategory",
+      "itemId": "sample-link-percent-items.0014",
+      "sectionId": "sample-link-percent-items.0009",
+      "position": 1,
+      "name": {
+       "source": "Tools",
+       "text": "Tools"
+      },
+      "skills": [
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Skill",
+        "itemId": "sample-link-percent-items.0015",
+        "sectionId": "sample-link-percent-items.0009",
+        "skillCategoryId": "sample-link-percent-items.0014",
+        "position": 0,
+        "source": "Git",
+        "text": "Git"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Skill",
+        "itemId": "sample-link-percent-items.0016",
+        "sectionId": "sample-link-percent-items.0009",
+        "skillCategoryId": "sample-link-percent-items.0014",
+        "position": 1,
+        "source": "Docker % , Kubernetes",
+        "text": "Docker"
+       },
+       {
+        "docId": "sample-link-percent-items",
+        "itemType": "Skill",
+        "itemId": "sample-link-percent-items.0017",
+        "sectionId": "sample-link-percent-items.0009",
+        "skillCategoryId": "sample-link-percent-items.0014",
+        "position": 2,
+        "source": "Terraform",
+        "text": "Terraform"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "unclassified": []
+}

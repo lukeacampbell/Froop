@@ -3,7 +3,8 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06).
+task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06), `/sources` and
+`/subscriptions` (WEB-T07).
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
@@ -14,11 +15,12 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
-from .deps import get_bank, get_profile_store
+from .deps import get_bank, get_profile_store, get_source_store
 from .errors import ApiError
-from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
+from .models import ExperienceOut, MeOut, SettingsBody, SourcesOut, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
+from .sources import SourceStore
 
 
 
@@ -91,19 +93,21 @@ def delete_experience(sub: str = Depends(require_sub), bank=Depends(get_bank)):
     return Response(status_code=204)
 
 
-@router.get("/sources")
-def get_sources(sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T07")
+@router.get("/sources", response_model=SourcesOut)
+def get_sources(sub: str = Depends(require_sub), store: SourceStore = Depends(get_source_store)):
+    return store.list_sources(sub)
 
 
-@router.post("/subscriptions/{sourceId}")
-def post_subscription(sourceId: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T07")
+@router.post("/subscriptions/{sourceId}", status_code=201)
+def post_subscription(sourceId: str, sub: str = Depends(require_sub), store: SourceStore = Depends(get_source_store)):
+    store.subscribe(sub, sourceId)
+    return Response(status_code=201)
 
 
-@router.delete("/subscriptions/{sourceId}")
-def delete_subscription(sourceId: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T07")
+@router.delete("/subscriptions/{sourceId}", status_code=204)
+def delete_subscription(sourceId: str, sub: str = Depends(require_sub), store: SourceStore = Depends(get_source_store)):
+    store.unsubscribe(sub, sourceId)
+    return Response(status_code=204)
 
 
 @router.get("/matches")

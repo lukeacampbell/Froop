@@ -8,7 +8,7 @@ import os
 from functools import lru_cache
 
 from .profile import ProfileStore
-
+from .sources import SourceStore
 
 
 @lru_cache(maxsize=1)
@@ -28,3 +28,10 @@ def get_bank():
     from experience_bank import ExperienceBank
 
     return ExperienceBank.from_env()
+
+
+@lru_cache(maxsize=1)
+def get_source_store() -> SourceStore:
+    import boto3
+
+    return SourceStore(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))

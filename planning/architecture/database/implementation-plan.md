@@ -27,7 +27,7 @@ Acceptance criteria:
 5. Each index projects only what its readers need; detail reads go to the base item:
    - GSI1: `title`, `location`, `expiresAt`, and `availability`, so the Matcher can filter recent postings without reading each one
    - GSI2: keys only
-   - GSI3: `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, and `pdfKey`
+   - GSI3: `createdAt`, `renderStatus`, `notifyStatus`, `appliedAt`, `generation`, `pdfKey`, `title`, `company`, and `location` (criterion 5 amended by DB-Q11, 2026-12-06; the feed reads the three display strings directly).
 6. The TTL attribute is `expiresAt` (epoch seconds), used by postings, cost counters, reservations, and replaced bank items.
 7. The definition is one JSON file, `infra/modules/data/table.json`, in the shape of DynamoDB's `CreateTable` request. Terraform reads it to create the table (OPS-T04), and the shared test fixture in `libs/froop_keys` builds the same table in `moto` from it. Every area's unit tests then run against the real schema, and the two can't drift.
 Status: Done (2026-12-06). Merged to `main` in PR #12. All seven criteria are built and tested in `libs/froop_keys/test_table.py`, and `ci.yml` runs them on every pull request and on `main` (green on `main`).

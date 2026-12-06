@@ -1,11 +1,11 @@
 # EB-T07 criterion 1: a small image, with Python and the package only: no TeX, no OCR (OPS-004).
-# Build from the repository root:  docker build -f services/parser/Dockerfile -t froop-parser .
-FROM public.ecr.aws/lambda/python:3.12
-COPY libs/experience_bank ${LAMBDA_TASK_ROOT}/experience_bank
-COPY libs/froop_budget/__init__.py ${LAMBDA_TASK_ROOT}/froop_budget/__init__.py
-COPY libs/froop_keys ${LAMBDA_TASK_ROOT}/froop_keys
+# OPS-T05: built FROM the shared base image (libs/froop_runtime), which already holds libs/.
+# Build from the repository root with scripts/build_images.py, or:  docker build -f services/parser/Dockerfile -t froop-parser .
+ARG BASE_IMAGE=froop-base:local
+FROM ${BASE_IMAGE}
 COPY services/parser/*.py ${LAMBDA_TASK_ROOT}/
 COPY services/parser/prompts ${LAMBDA_TASK_ROOT}/prompts
-RUN rm -rf ${LAMBDA_TASK_ROOT}/test_*.py ${LAMBDA_TASK_ROOT}/conftest.py ${LAMBDA_TASK_ROOT}/experience_bank/test_*.py \
-        ${LAMBDA_TASK_ROOT}/experience_bank/samples ${LAMBDA_TASK_ROOT}/froop_keys/test_*.py
+RUN rm -f ${LAMBDA_TASK_ROOT}/test_*.py ${LAMBDA_TASK_ROOT}/conftest.py
+# OPS-T05 criterion 3: the function fails at start-up when one of these is missing.
+ENV FROOP_REQUIRED_ENV="TABLE_NAME,UPLOADS_BUCKET,BEDROCK_MODEL_PARSER_LEFTOVERS,COST_CAP_USER_PER_HOUR,COST_CAP_PLATFORM_PER_HOUR,COST_CAP_PLATFORM_PER_DAY"
 CMD ["handler.lambda_handler"]

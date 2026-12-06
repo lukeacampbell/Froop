@@ -211,7 +211,15 @@ Acceptance criteria:
 6. A different key while a request is still active for that match returns 409 and starts nothing. A key already used for another match returns 409.
 7. When sending the work to the queue fails after the record is written, the request still returns 202, and the work record remains for the dispatcher to pick up.
 8. While the match's `renderStatus` is `pending`, it returns 409 with code `render_in_progress` and writes nothing (DB-I04 amendment A).
-Status: Blocked (DB-I04 amendment A waits for Luke Campbell)
+Status: In Progress (2026-12-06). DB-I04 amendment A was Accepted on 2026-12-06 (Luke Campbell, PR #65). Built in `services/api/froop_api/regeneration.py` on branch `WEB-T10-regeneration`, stacked on `DB-T02-regeneration-keys` (PR #69), which adds the key builders. 23 new tests in `tests/test_regeneration.py` (105 in the folder) pass against moto with the shared table and the real bank package. Breaking the upload command, the write-failure error, the key check, the replay check, the reused-key check, best-effort sending, either render check, the generation guard, or the 404 each fails a test.
+Implementation notes (2026-12-06), for Graham Cohick to confirm:
+- **A key reused for another match is 409 with code `idempotency_key_reused`.** Graham Cohick confirmed it and added the code to WEB-I01 (2026-12-06). This is a clarification, not a new status.
+- **The key is a UUID in any standard spelling and is used lower-case** (the key builder requires lower case), so `requestId` is the lower-case form. A dashboard that sends `crypto.randomUUID()` gets back exactly what it sent.
+- **A failed command write on upload is a 500 `internal_error` with no link** (criterion 2). The upload record is already written and expires by itself (EB-019), as WEB-013 says.
+- **Admission reads first, then writes once.** The API reads the request-key item (a replay or a reused key) and the match (404, 409 `regeneration_in_progress`, 409 `render_in_progress`). It then writes the three items in one transaction, conditional on the match's `generation` being what it read, so a concurrent change makes it read again (at most 3 times) instead of writing over it.
+- **Work items carry DB-I04's base fields** as the Matcher's own work does (`state=pending`, `createdAt`, `attemptCount=0`, `leaseGeneration=0`), plus amendment A's fields. `requestedAt` and `createdAt` are epoch seconds, like the Matcher's.
+- **Sending is best effort and optional.** After the write commits, `{schemaVersion: 1, sub, workId}` goes to `MATCH_QUEUE_URL` (JDM-I02). A failed send is logged as `match_queue_send_failed` with the work ID, not the `sub`. Until `infra/envs/dev` wires `match_queue_arn` and `match_queue_url` into the app module, there is no queue and work waits for the dispatcher's recovery scan (JDM-004).
+- **Tests that share files:** `test_request_handling.py` now lists `POST /matches/{postingKey}/regenerate` as built (400 without a key). Ryan Fusco's WEB-T07, WEB-T08, and WEB-T09 branches use that route as their example of an unbuilt one, so whichever merges after this needs another example, or none once every route is built.
 
 ## Dashboard
 
@@ -284,7 +292,7 @@ Acceptance criteria:
 6. "Mark as applied" and "unmark" update the screen from the API's response.
 7. "Regenerate" sends a new `Idempotency-Key` for each press and reuses it when retrying that press. It shows that a request is running. On 409 `regeneration_in_progress` it tells the student one is already running; on 409 `render_in_progress` it tells the student the resume is still being made and to try again shortly.
 8. While `regenerating` is true, the Match screen shows "Regenerating…" next to the current resume and disables the Regenerate button.
-Status: Blocked (WEB-T10)
+Status: Planned (2026-12-06; after WEB-T08, WEB-T09, and WEB-T10). It was Blocked on WEB-T10, which is now being built.
 
 ### WEB-T15: Settings screen
 Depends on: WEB-T11, WEB-T05

@@ -23,6 +23,7 @@ Last reviewed: 2026-11-30
 | `AGENTS.md` | This guide | Current |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Requirements Intake, Open Questions | Draft. OPS-001 to OPS-012 and OPS-I01 to OPS-I05 are Accepted. OPS-013 (dev only) is Accepted (2026-12-06). |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
+| `aws-deploy-tracker.md` | The living AWS deploy checklist: status and evidence per step, with the rules for keeping it current (agents read it before AWS work; every AWS step updates its row; no secrets) | Current as of 2026-12-06 |
 | `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. OPS-T01 to OPS-T13. OPS-T01 to OPS-T07 and OPS-T11 are In Progress (several are merged and wait for an apply or a first real run); OPS-T08 to OPS-T10, and OPS-T13 are Planned; OPS-T12 is Blocked (Proposed). The plan's `Status:` lines are authoritative. Every owner must agree to changes. |
 | Code (Phase 2) | `infra/bootstrap/`, `infra/modules/data/` and `infra/modules/ops/`, `infra/envs/`, `.github/workflows/`, the shared base image, and the logging helper in `libs/`. These folders are created by OPS-T01. | Not yet created |
 
@@ -36,6 +37,14 @@ Where to look:
 - **What's still undecided:** `architecture.md` → Open Questions
 - **What was actually decided:** `architecture.md` → Decisions. These override the Initial Architecture.
 - **What's being built, and in what order:** `implementation-plan.md`
+
+## AWS deploy tracker
+
+`aws-deploy-tracker.md` is the living checklist for getting Froop onto AWS dev (due 2026-12-09).
+- Read it before any AWS or deploy work.
+- Whoever performs, verifies, or unblocks an AWS step updates that step's row in the same change: status, evidence, and date.
+- It never contains secrets, secret ARNs, email addresses, or tokens.
+- Planning-only edits to it may go straight to `main`. The `aws-deploy-tracker` subagent (`.claude/agents/`) can reconcile it on request.
 
 ## Working Agreement
 

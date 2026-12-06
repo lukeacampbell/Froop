@@ -509,14 +509,14 @@ In paths, `sourceId` is `jobicy.engineering` and `postingKey` is `jobicy.{id}` (
 Accepted by: Graham Cohick (2026-11-23, provider; the dashboard, its consumer, is in this area).
 
 #### WEB-I02: Student identity
-Status: Proposed (waiting for Luke Campbell)
+Status: Accepted (2026-12-06).
 Consumers: experience-bank, job-discovery-and-matching, delivery, database
 Contract:
 - A student is identified everywhere by the `sub` claim of their Cognito access token: a fixed string that never changes for that account and is never given to another.
 - Only the API turns a token into a `sub`. Other areas receive it already checked, in an S3 key the API issued (EB-I01), an item the API wrote, or a message that came from one.
 - The email address is not part of the identity. It is in the Profile item (DB-I05).
 - Deleting a Cognito user doesn't delete that student's data (WEB-012).
-Accepted by: Graham Cohick (2026-11-23, provider), Ryan Fusco (2026-11-23, consumer: experience-bank, delivery). Waiting for: Luke Campbell (consumer: job-discovery-and-matching; co-owner of database).
+Accepted by: Graham Cohick (2026-11-23, provider), Ryan Fusco (2026-11-23, consumer: experience-bank, delivery). Accepted by: Luke Campbell (2026-12-06, Matcher consumer and database co-owner). The verified Cognito sub keeps ownership stable when a student changes email.
 
 ### Consumes
 

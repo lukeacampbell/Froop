@@ -92,6 +92,8 @@ jobs:
       TF_VARS_JSON: ${{ vars.TF_VARS_JSON }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scripts/ci_images.py digests walks the commit's ancestors to find unchanged images
       - uses: actions/setup-python@v5
         with:
           python-version-file: .python-version

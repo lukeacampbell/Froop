@@ -6,8 +6,10 @@
 
 `changes` and `needed` follow OPS-004: a change under libs/ (the shared base image), to the build script, or to ci.yml rebuilds every
 image, and a change under services/<name>/ rebuilds that image. `digests` pins every image Terraform
-deploys by digest: the one tagged with the commit SHA if it was pushed, else the newest in the repository,
-so a deploy always passes every image the environment already runs (scripts/check_plan.py stops a plan
+deploys by digest: the one tagged with the commit SHA if it was pushed, else the one built at the nearest
+earlier commit on main (an unchanged function keeps the image its source is at, however many images were
+pushed since, so a delayed rerun picks the same images the original run did), so a deploy always passes
+every image the environment already runs (scripts/check_plan.py stops a plan
 that would delete a module whose image was left out). Images that don't exist yet are left unset, and
 Terraform leaves the module that needs them out (OPS-T03).
 """
@@ -17,6 +19,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ZERO_SHA = "0" * 40
+ANCESTOR_LIMIT = 200  # how far back an unchanged image is looked for
 # ECR repository (froop-<name>, infra/bootstrap) -> the infra/envs/dev variable that takes its image.
 TERRAFORM_VARIABLES = {name: f"{name}_image_uri" for name in ("api", "scraper", "parser", "renderer", "notifier")}
 # libs/ is the shared base image (OPS-004); the build script and the CI job that checks the images change how every image is built.
@@ -40,33 +43,69 @@ def classify(changed_files, names):
     }
 
 
-def image_state(ecr, name, sha):
-    """(digest of the image tagged with `sha` or None, digest of the newest image or None)."""
-    repository = f"froop-{name}"
+def tagged_digest(ecr, name, tag):
+    """The digest of froop-<name>'s image tagged `tag`, or None when the repository or the tag doesn't exist.
+
+    Asks for the exact tag, so it never depends on how many images the repository holds (describe_images
+    without imageIds returns one page).
+    """
     try:
-        details = ecr.describe_images(repositoryName=repository)["imageDetails"]
-    except ecr.exceptions.RepositoryNotFoundException:
-        return None, None
-    tagged = next((d["imageDigest"] for d in details if sha in d.get("imageTags", [])), None)
-    newest = max(details, key=lambda d: d["imagePushedAt"], default=None)
-    return tagged, newest["imageDigest"] if newest else None
+        details = ecr.describe_images(repositoryName=f"froop-{name}", imageIds=[{"imageTag": tag}])["imageDetails"]
+    except (ecr.exceptions.RepositoryNotFoundException, ecr.exceptions.ImageNotFoundException):
+        return None
+    return details[0]["imageDigest"] if details else None
+
+
+def image_state(ecr, name, sha, ancestors=()):
+    """(digest of the image tagged `sha` or None, digest of the nearest ancestor's image or None).
+
+    Every image is tagged with the commit that built it, and an image is built only when its inputs
+    changed, so the image an unchanged function should keep is the one built at the nearest ancestor of
+    `sha` that has one. That is a property of the commit, not of the registry's contents: a rerun of an
+    older commit gets that commit's images however much has been pushed since.
+    """
+    tagged = tagged_digest(ecr, name, sha)
+    if tagged is not None:
+        return tagged, tagged
+    for ancestor in ancestors:
+        digest = tagged_digest(ecr, name, ancestor)
+        if digest is not None:
+            return None, digest
+    return None, None
+
+
+def ancestor_shas(sha, limit=ANCESTOR_LIMIT):
+    """The commits before `sha` on its first-parent line (main's history), nearest first."""
+    out = subprocess.run(["git", "rev-list", "--first-parent", f"--max-count={limit + 1}", sha], cwd=ROOT,
+                         text=True, capture_output=True, check=True).stdout.split()
+    return out[1:]
 
 
 def images_to_build(ecr, names, changed, sha):
     """Changed images, plus any with nothing pushed yet, minus any already pushed for this commit."""
     build = []
     for name in names:
-        tagged, newest = image_state(ecr, name, sha)
-        if tagged is None and (name in changed or newest is None):
+        tagged = tagged_digest(ecr, name, sha)
+        if tagged is None and (name in changed or not has_any_image(ecr, name)):
             build.append(name)
     return build
 
 
-def image_variables(ecr, registry, sha, names=tuple(TERRAFORM_VARIABLES)):
+def has_any_image(ecr, name):
+    """Whether froop-<name> holds any image. The listing is paginated, and one image is enough to know."""
+    try:
+        for page in ecr.get_paginator("describe_images").paginate(repositoryName=f"froop-{name}"):
+            if page["imageDetails"]:
+                return True
+    except ecr.exceptions.RepositoryNotFoundException:
+        pass
+    return False
+
+
+def image_variables(ecr, registry, sha, names=tuple(TERRAFORM_VARIABLES), ancestors=()):
     lines = []
     for name in names:
-        tagged, newest = image_state(ecr, name, sha)
-        digest = tagged or newest
+        _, digest = image_state(ecr, name, sha, ancestors)
         if digest:
             lines.append(f"TF_VAR_{TERRAFORM_VARIABLES[name]}={registry.rstrip('/')}/froop-{name}@{digest}")
     return lines

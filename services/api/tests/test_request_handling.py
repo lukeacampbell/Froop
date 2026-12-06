@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from froop_api import routes
-from froop_api.deps import get_bank, get_profile_store
+from froop_api.deps import get_applied_store, get_bank, get_profile_store
 from handler import app
 
 from tests.helpers import OTHER_SUB, SUB, invoke
@@ -67,6 +67,23 @@ class FakeBank:
 
 FAKE_BANK = FakeBank()
 
+
+class FakeAppliedStore:
+    """Stands in for the real store here. WEB-T09's own tests use the real one."""
+
+    def __init__(self):
+        self.subs = []
+
+    def mark_applied(self, sub, posting_key):
+        self.subs.append(sub)
+        return "2026-12-06T12:00:00Z"
+
+    def clear_applied(self, sub, posting_key):
+        self.subs.append(sub)
+
+
+FAKE_APPLIED = FakeAppliedStore()
+
 # What each built route answers when the fakes are behind it.
 BUILT = {
     ("GET", "/me"): (200, ME),
@@ -74,17 +91,21 @@ BUILT = {
     ("POST", "/uploads"): None,  # a 501 for regenerate: true, checked in WEB-T06's tests
     ("GET", "/experience"): (200, {"status": "none"}),
     ("DELETE", "/experience"): (204, None),
+    ("PUT", "/matches/jobicy.123/applied"): (200, {"appliedAt": "2026-12-06T12:00:00Z"}),
+    ("DELETE", "/matches/jobicy.123/applied"): (204, None),
 }
 
 
 def setUpModule():
     app.dependency_overrides[get_profile_store] = lambda: FAKE_STORE
     app.dependency_overrides[get_bank] = lambda: FAKE_BANK
+    app.dependency_overrides[get_applied_store] = lambda: FAKE_APPLIED
 
 
 def tearDownModule():
     app.dependency_overrides.pop(get_profile_store, None)
     app.dependency_overrides.pop(get_bank, None)
+    app.dependency_overrides.pop(get_applied_store, None)
 
 
 # (method, path, valid JSON body or None) for every signed-in route.
@@ -110,7 +131,7 @@ ROUTES = [
 
 
 # Routes whose handlers are still placeholders. `/me` (WEB-T05), `/uploads`, and
-# `/experience` (WEB-T06) are built.
+# `/experience` (WEB-T06), and the applied mark (WEB-T09) are built.
 STUB_ROUTES = [route for route in ROUTES if (route[0], route[1]) not in BUILT]
 
 
@@ -212,11 +233,15 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
     def test_a_built_handler_receives_the_claims_sub(self):
         FAKE_STORE.subs.clear()
         FAKE_BANK.subs.clear()
+        FAKE_APPLIED.subs.clear()
         invoke("GET", "/me", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("PUT", "/me", sub=SUB, body=ROUTES[1][2])
         invoke("POST", "/uploads", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("GET", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("DELETE", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
+        invoke("PUT", "/matches/jobicy.123/applied", sub=SUB, query=f"sub={OTHER_SUB}")
+        invoke("DELETE", "/matches/jobicy.123/applied", sub=SUB, query=f"sub={OTHER_SUB}")
+        self.assertEqual(FAKE_APPLIED.subs, [SUB, SUB])
         self.assertEqual(FAKE_STORE.subs, [SUB, SUB])
         self.assertEqual(FAKE_BANK.subs, [SUB, SUB, SUB])
 

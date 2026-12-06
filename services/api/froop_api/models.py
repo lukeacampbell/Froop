@@ -64,3 +64,9 @@ class ExperienceOut(BaseModel):
     docId: str | None = None
     reason: str | None = None
     bank: dict[str, Any] | None = None
+
+
+class AppliedOut(BaseModel):
+    """`PUT /matches/{postingKey}/applied` (WEB-I01)."""
+
+    appliedAt: str

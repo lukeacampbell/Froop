@@ -3,7 +3,8 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06).
+task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06), and the applied
+mark (WEB-T09).
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
@@ -14,9 +15,10 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
-from .deps import get_bank, get_profile_store
+from .applied import AppliedStore
+from .deps import get_applied_store, get_bank, get_profile_store
 from .errors import ApiError
-from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
+from .models import AppliedOut, ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
 
@@ -116,14 +118,15 @@ def get_match(postingKey: str, sub: str = Depends(require_sub)):
     return not_built(sub, "WEB-T08")
 
 
-@router.put("/matches/{postingKey}/applied")
-def put_applied(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T09")
+@router.put("/matches/{postingKey}/applied", response_model=AppliedOut)
+def put_applied(postingKey: str, sub: str = Depends(require_sub), store: AppliedStore = Depends(get_applied_store)):
+    return {"appliedAt": store.mark_applied(sub, postingKey)}
 
 
-@router.delete("/matches/{postingKey}/applied")
-def delete_applied(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T09")
+@router.delete("/matches/{postingKey}/applied", status_code=204)
+def delete_applied(postingKey: str, sub: str = Depends(require_sub), store: AppliedStore = Depends(get_applied_store)):
+    store.clear_applied(sub, postingKey)
+    return Response(status_code=204)
 
 
 @router.post("/matches/{postingKey}/regenerate")

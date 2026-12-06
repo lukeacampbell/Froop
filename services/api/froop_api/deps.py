@@ -7,6 +7,7 @@ first time a request needs it (OPS-I01), and tests replace it with
 import os
 from functools import lru_cache
 
+from .applied import AppliedStore
 from .profile import ProfileStore
 
 
@@ -28,3 +29,10 @@ def get_bank():
     from experience_bank import ExperienceBank
 
     return ExperienceBank.from_env()
+
+
+@lru_cache(maxsize=1)
+def get_applied_store() -> AppliedStore:
+    import boto3
+
+    return AppliedStore(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))

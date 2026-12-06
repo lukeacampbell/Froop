@@ -6,7 +6,7 @@ from unittest.mock import Mock
 import boto3
 import pytest
 
-from bank_ranking import InvalidRanking, validated_ranking
+from bank_ranking import InvalidRanking, candidates, validated_ranking
 from experience_bank import ExperienceBank
 from froop_budget import Budget, Caps, ModelPrice, Pricing
 from experience_bank.testing import seed_bank
@@ -23,6 +23,25 @@ BANK = json.loads((Path(__file__).resolve().parents[2] / "libs/experience_bank/c
 def response(scores):
     return {"stopReason": "tool_use", "output": {"message": {"content": [
         {"toolUse": {"name": "record_scores", "input": {"scores": scores}}}]}}}
+
+
+def test_direct_section_bullets_use_the_original_section_and_stable_order():
+    path = Path(__file__).resolve().parents[2] / "libs/experience_bank/contracts/banks/other_template.json"
+    bank = json.loads(path.read_text(encoding="utf-8"))
+    rows = candidates(bank)
+    expected = {}
+    for category in ("experience", "projects"):
+        for section in bank["sections"].get(category, []):
+            for bullet in section["bullets"]:
+                expected[bullet["itemId"]] = section["itemId"]
+    assert expected
+    assert {i: row["parent"] for i, row in rows.items() if row["kind"] == "section_bullet"} == expected
+    scores = [{"id": i, "parent": row["parent"], "score": 0.5} for i, row in reversed(rows.items())]
+    assert validated_ranking(response(scores), rows)["rankedSectionBullets"] == [
+        {"bulletId": i, "score": 0.5} for i in sorted(expected)]
+    next(row for row in scores if row["id"] in expected)["parent"] = ""
+    with pytest.raises(InvalidRanking):
+        validated_ranking(response(scores), rows)
 
 
 def reply(**args):

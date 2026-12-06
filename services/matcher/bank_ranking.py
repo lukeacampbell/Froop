@@ -40,6 +40,8 @@ def candidates(bank):
 
     for category, kind in (("experience", "role"), ("projects", "project")):
         for section in bank["sections"].get(category, []):
+            for bullet in section.get("bullets", []):
+                add(bullet, "section_bullet", section["itemId"])
             for item in section["entries"]:
                 entry(item, kind)
     for section in bank["sections"].get("technical_skills", []):
@@ -100,6 +102,8 @@ def validated_ranking(reply, rows):
             result[field].append({key: ident, "score": scores[ident], "rankedBullets": [
                 {"bulletId": child, "score": scores[child]} for child in children.get(ident, [])
                 if rows[child]["kind"] == "bullet"]})
+        elif kind == "section_bullet":
+            result.setdefault("rankedSectionBullets", []).append({"bulletId": ident, "score": scores[ident]})
         elif kind == "category":
             result["skills"].append({"category": ident, "score": scores[ident], "rankedSkills": children.get(ident, [])})
     return result

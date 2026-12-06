@@ -113,6 +113,22 @@ def test_1_regeneration_keys_follow_db_i04_amendment_a():
     assert k.regeneration_request(SUB, REQUEST) == {"PK": f"USER#{SUB}", "SK": f"REGENREQ#{REQUEST}"}
 
 
+def test_1_a_child_of_an_upload_fan_out_uses_the_upload_work_id_as_its_parent():
+    parent = k.upload_regeneration_work_id("doc7")
+    assert k.work(SUB, k.match_regeneration_work_id(parent, "jobicy.42"))["SK"] == "WORK#regen:regen-upload:doc7:jobicy.42"
+
+
+@pytest.mark.parametrize("bad", ["regen-upload:", "regen-upload:doc 7", "regen-uploads:doc7", "regen:doc7"])
+def test_1_a_malformed_upload_parent_is_refused(bad):
+    with pytest.raises(ValueError):
+        k.match_regeneration_work_id(bad, "jobicy.42")
+
+
+def test_1_the_request_key_item_takes_only_a_uuid():
+    with pytest.raises(ValueError):
+        k.regeneration_request(SUB, k.upload_regeneration_work_id("doc7"))
+
+
 @pytest.mark.parametrize("bad", ["", "not-a-uuid", REQUEST.upper(), "{" + REQUEST + "}", REQUEST + "x"])
 def test_1_regeneration_request_ids_are_lower_case_uuids(bad):
     with pytest.raises(ValueError):

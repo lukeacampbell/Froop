@@ -1,0 +1,60 @@
+{
+  "outcome": "parsed",
+  "headerMissing": false,
+  "header": {
+    "text": "Alex Example 555-0100 | alex@example.com"
+  },
+  "sections": [
+    {
+      "heading": "Experience",
+      "category": "experience",
+      "entries": [
+        {
+          "entryType": "role",
+          "fields": {
+            "topLeft": "Acme Labs",
+            "topRight": "Springfield, ST",
+            "bottomLeft": "Software Engineering Intern",
+            "bottomRight": "May 2026 – Aug. 2026"
+          },
+          "bullets": [
+            "Notes at https://example.com/a%20b for the team",
+            "Wrote the onboarding guide for new hires",
+            "Linked the runbook from every alert",
+            "Read the team FAQ every week",
+            "Fixed the build in one week"
+          ],
+          "subEntries": []
+        }
+      ],
+      "bullets": [],
+      "skillCategories": []
+    },
+    {
+      "heading": "Technical Skills",
+      "category": "technical_skills",
+      "entries": [],
+      "bullets": [],
+      "skillCategories": [
+        {
+          "name": "Languages",
+          "skills": [
+            "Python",
+            "Go",
+            "SQL"
+          ]
+        },
+        {
+          "name": "Tools",
+          "skills": [
+            "Git",
+            "Docker",
+            "Terraform"
+          ]
+        }
+      ]
+    }
+  ],
+  "leftovers": [],
+  "note": "A raw % in an \\href or \\url address inside Jake's macros isn't a comment, so it doesn't cut a \\resumeItem, \\resumeSubheading, or skills-line argument short (EB-023 amendment A, EB-T10). A % anywhere else in an argument still is: after a link, in an \\href label, before a link (commenting it out), and in a skills line (so the commented-out Kubernetes isn't a skill)."
+}

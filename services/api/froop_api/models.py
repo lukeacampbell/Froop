@@ -47,6 +47,52 @@ class MeOut(BaseModel):
     settings: SettingsOut
 
 
+class MatchSummary(BaseModel):
+    """One match in the feed (WEB-I01)."""
+
+    postingKey: str
+    title: str
+    company: str
+    location: str
+    createdAt: str | None = None
+    appliedAt: str | None = None
+    renderStatus: str | None = None
+
+
+class MatchesOut(BaseModel):
+    """`GET /matches`: `nextCursor` is absent on the last page (WEB-006)."""
+
+    items: list[MatchSummary]
+    nextCursor: str | None = None
+
+
+class PostingOut(BaseModel):
+    title: str
+    company: str
+    location: str
+    applyUrl: str
+    description: str
+
+
+class ResumeLink(BaseModel):
+    generation: int
+    url: str
+    expiresAt: str
+
+
+class MatchOut(BaseModel):
+    """`GET /matches/{postingKey}` (WEB-I01). `regenerating` waits for DB-I04 amendment A."""
+
+    postingKey: str
+    posting: PostingOut
+    createdAt: str | None = None
+    appliedAt: str | None = None
+    renderStatus: str | None = None
+    renderReason: str | None = None
+    notifyStatus: str | None = None
+    resume: ResumeLink | None = None
+    earlierResumes: list[ResumeLink]
+
 
 class UploadLink(BaseModel):
     url: str

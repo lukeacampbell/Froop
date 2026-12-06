@@ -473,6 +473,7 @@ remain prerequisites. Please update OPS-I05/intake, workflow plan and diagram.
 - *Follow-up 7: the handler checks that the lease outlasts the function's actual timeout (from `context` at start), not just that it's at least 180 seconds. Otherwise a later timeout increase would let two workers run at once.*
 - *Nothing can be deployed until OPS-T02, OPS-T04, and OPS-T11 create the table, ECR repository, SNS topic, permissions boundary, state bucket, and OIDC role in Ryan's account (OPS-Q12). That's an ordering fact, not a defect.*
 - *Graham accepts the conditional interim rollout in person as reported by Luke Campbell (2026-12-03). Luke owns conditions 1 to 3. Account-owner approval is required for deployment.*
+- *Accepted by: Graham Cohick (2026-12-06), on Ryan Fusco's conditions 1 to 3 and follow-ups 4 to 7.*
 
 Luke's response to Q09/Q10 (2026-12-02): see JDM-015, DB-I04 amendment B
 revision 2, and the OPS review addendum. These select one contract while explicitly

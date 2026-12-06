@@ -77,7 +77,8 @@ def test_pages_filter_and_recheck_unsubscribed_candidates(db):
 
     def unsubscribe_after_query(**kwargs):
         response = query(**kwargs)
-        client.delete_item(TableName=table, Key=_encode({"PK": "USER#alice", "SK": "SUB#" + JOBICY_SOURCE_ID}))
+        member = subscription("alice", JOBICY_SOURCE_ID)
+        client.delete_item(TableName=table, Key=_encode({k: member[k] for k in ("PK", "SK")}))
         return response
 
     with patch.object(client, "query", side_effect=unsubscribe_after_query):

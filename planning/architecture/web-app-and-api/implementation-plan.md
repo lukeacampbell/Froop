@@ -34,7 +34,7 @@ Acceptance criteria:
 6. Logs are JSON and include the route, the status, and `sub`. A test that sends a token, an email address, and resume text through each route finds none of them in the log output.
 7. Test claims for local development can be supplied only when a development setting is on. With that setting off, as in every deployed environment, a request without authorizer claims gets 401.
 Status: Done (2026-12-03). Built and merged to `main` in PR #7, with fixes in PR #30. Its unit tests pass in CI: `ci.yml` (OPS-T06, PR #11) ran them on `main` at commit 4cc75fd.
-Implementation notes (2026-12-02), for Graham Cohick to confirm:
+Implementation notes (2026-12-02), confirmed by Graham Cohick (2026-12-06):
 - **Three routes are left out:** `POST /sources`, `DELETE /sources/{sourceId}`, and `POST /sources/{sourceId}/refresh`. Criterion 2 says every route in WEB-001, but WEB-015 and JDM-I01 amendment A remove these three for the fixed Jobicy feed. A test checks that they answer 404. Graham Cohick marked WEB-015 Accepted and in effect on 2026-12-02, and criterion 2 and WEB-001 now say so.
 - **Routes whose handlers aren't built answer 501 `not_implemented`.** That status isn't in WEB-I01. It disappears as WEB-T05 to WEB-T10 build each handler.
 - **Sign-in is checked before the body is read.** FastAPI parses a JSON body before its dependencies run, so a request with no claims and a malformed body would otherwise get 400. A custom route class checks first, and a test covers it.
@@ -52,7 +52,8 @@ Acceptance criteria:
 4. Callback and sign-out URLs come from a variable for each environment. Localhost is allowed in dev and not in prod.
 5. The module outputs the user pool ID, the client ID, and the hosted UI domain, for the API's authorizer and the dashboard's build.
 Status: In Progress. Merged to `main` in PR #9 (2026-12-03), and called from `infra/envs/dev` as `module "app"` since OPS-T03 (PR #37), switched on once an API image and the signing public key are supplied. Not Done: nothing has been applied, so no user pool exists, and its Terraform tests don't run in CI (`discovery.yml` tests only `envs/dev` and `modules/ingestion`).
-Implementation notes (2026-12-02), for Graham Cohick to confirm:
+Implementation notes (2026-12-02), confirmed by Graham Cohick (2026-12-06):
+- *Update (2026-12-06): the first bullet below is out of date. `module "app"` has been called from `infra/envs/dev` since OPS-T03 (PR #37).*
 - **Not wired into `infra/envs/dev`.** That folder is shared, OPS-T03 hasn't built the environment, and the one root there today is the Jobicy worker's (JDM-Q10). Adding the `module "app"` block is a change every owner reviews.
 - **Tested against a mocked provider only.** The tests check the configuration Terraform would send. Whether Cognito accepts it, and criterion 3's "a sign-up request is refused", can only be confirmed once it is applied to the dev account.
 - **Criterion 4's localhost rule** is a variable, `allow_localhost_urls`, off by default. With it off, a localhost URL fails validation. Plain `http://` is refused for any other host.
@@ -71,7 +72,8 @@ Acceptance criteria:
 5. The API Lambda's role grants only what this area's Requirements Intake row lists, on named resources.
 6. Alarms on API 5xx responses, API Lambda errors, and API latency send to the team's alarm topic (OPS-I04).
 Status: In Progress. Merged to `main` in PR #30 (2026-12-03), with the browser preflight route added after Luke Campbell's review, and called from `infra/envs/dev` (OPS-T03). Not Done: nothing has been applied, the `api` image hasn't been built, and its Terraform tests don't run in CI.
-Implementation notes (2026-12-03), for Graham Cohick to confirm:
+Implementation notes (2026-12-03), confirmed by Graham Cohick (2026-12-06):
+- *Clarification (2026-12-06): criterion 1's 401 covers a missing, expired, or wrongly issued token (issuer or audience). A token that is valid but lacks the `openid` scope, such as an ID token, gets API Gateway's 403, as the first bullet says.*
 - **Only access tokens pass.** An ID token from the same user pool has the right audience, so the signed-in route also requires the `openid` scope, which only an access token carries. API Gateway answers a token without the scope with 403, not the 401 criterion 1 names. A missing, expired, or wrongly issued token still gets 401.
 - **Three routes:** `GET /health` with no authorizer, `OPTIONS /{proxy+}` with no authorizer, and `$default` with the JWT authorizer for everything else. The API code decides which paths exist (WEB-T01).
 - **The preflight route was added after review.** A browser's CORS preflight carries no token, and `$default` would have caught it and refused it, so no browser request would have worked. Luke Campbell found this in his review of PR #30, and AWS's CORS guide for HTTP APIs confirms it. The API also answers any `OPTIONS` with 204 and no body, in case API Gateway passes the preflight on.
@@ -90,7 +92,7 @@ Acceptance criteria:
 4. The public half of the signing key is registered with the distribution. The private half is only in Secrets Manager.
 5. The module outputs the distribution's domain and ID, for the callback URLs, the CORS origins, and the publish step.
 Status: In Progress. Merged to `main` in PR #31 (2026-12-03) and called from `infra/envs/dev` (OPS-T03). Not Done: nothing has been applied, so no distribution exists, and its Terraform tests don't run in CI.
-Implementation notes (2026-12-03), for Graham Cohick to confirm:
+Implementation notes (2026-12-03), confirmed by Graham Cohick (2026-12-06):
 - **Criterion 2 is configuration only.** `resume/*` requires a URL signed with the key group's key, and the dashboard's files don't. That an unsigned request is really refused, and a signed one really returns the PDF, can only be confirmed against a deployed distribution with the private key in Secrets Manager (OPS-014).
 - **This module sets the bucket policies** of the static-site and resumes buckets, because each policy names the distribution. A bucket can have one policy, so OPS-T04 must not set one on those two buckets. The policy lets CloudFront read `resume/*` only; the Renderer writes through its own role.
 - **The distribution's address is wired in automatically:** it is always a Cognito callback and sign-out URL, a CORS origin of the API, and the API Lambda's `RESUME_BASE_URL`. The variables add to it (localhost in dev). This changes two WEB-T02 tests and two WEB-T03 tests, which now expect the address.
@@ -112,7 +114,8 @@ Acceptance criteria:
 5. `PUT /me` is rejected with 400, and changes nothing, when the delivery mode isn't `instant`, `hourly`, or `daily`; when a list has more than 20 terms; when a term is empty or longer than 60 characters after trimming; or when a list repeats a term ignoring case.
 6. One student's request never reads or writes another student's Profile or Settings.
 Status: Done (2026-12-03). Merged to `main` in PR #33. Its unit tests pass in CI: `ci.yml` ran them on `main` at commit 816d81a.
-Implementation notes (2026-12-03), for Graham Cohick to confirm:
+Implementation notes (2026-12-03), confirmed by Graham Cohick (2026-12-06):
+- *Done (2026-12-06): the Requirements Intake row in `build-and-operation/architecture.md` now includes the user pool lookup.*
 - **The email address comes from Cognito's `AdminGetUser`,** looked up by the caller's `sub`, so the API still never reads a token (WEB-005). The API Lambda's role gains that one action on this module's user pool, and the Lambda gets `USER_POOL_ID`. Both are added in `infra/modules/app/api.tf` in the same change. This area's Requirements Intake row in `build-and-operation/architecture.md` should gain "look up a user in the user pool".
 - **An unverified email address answers 409 `email_not_verified`** and creates nothing. No criterion covers this case. The user pool requires a verified address to sign in, so it shouldn't happen.
 - **`PUT /me` from a student with no Profile yet creates the Profile first,** then stores the settings. DB-I05 says a student has a Profile before anything else, and the Notifier needs the email address.
@@ -202,7 +205,8 @@ Acceptance criteria:
 8. The dashboard is built with Vite, React, and TypeScript, and signs in with `oidc-client-ts` (WEB-014). It has no router library and doesn't use Amplify.
 9. The types for every WEB-I01 request and response are generated with `openapi-typescript` from the API's OpenAPI schema, never written by hand (WEB-014 amendment).
 Status: In Progress. Built and merged to `main` in PR #8 (2026-12-03): `web/`, with 44 unit tests passing locally, a clean type-check, and a production build. Ryan Fusco added a fix before merging: sign-in now finishes once when React's StrictMode starts the page twice. Not Done: no CI workflow runs for `web/` yet (WEB-T16), and sign-in hasn't been tried against a real Cognito user pool.
-Implementation notes (2026-12-02), for Graham Cohick to confirm:
+Implementation notes (2026-12-02), confirmed by Graham Cohick (2026-12-06):
+- *Update (2026-12-06): the last bullet is out of date. `GET /me` has been built since WEB-T05 (PR #33).*
 - **The generated types cover requests but few responses yet.** WEB-T01's handlers are placeholders with no response shapes, so `GET /me`'s response is untyped until WEB-T05. Regenerating the types is part of each later API task.
 - **A small script was added to the API folder,** `services/api/dump_openapi.py`, which prints the schema for `npm run generate:types`.
 - **Tokens are kept in `sessionStorage`,** so they are gone when the tab closes. The token is not renewed silently: when it expires, the next API call answers 401 and the student signs in again.

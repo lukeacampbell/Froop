@@ -241,7 +241,7 @@ Consequences:
 - The dashboard's build settings come from Terraform outputs, so nothing is hard-coded in the repository.
 
 ### OPS-013: Deploy only a dev environment for this version
-Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell(2026-12-3).
+Status: Accepted. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell (2026-12-03).
 Date: 2026-11-23
 Context: The project is due in mid-December 2026 and runs on free-tier budgets (OPS-009). The RFC (p.6–7) and OPS-001, OPS-005, and OPS-012 assume two environments, `envs/dev` and `envs/prod`. A second environment doubles the bootstrap, the deploy paths, the manual steps (SES recipients, Bedrock model access, catalog seed), and the chance of an unexpected bill, and the demo doesn't need it.
 Decision:
@@ -251,9 +251,9 @@ Decision:
 Alternatives:
 - Dev and prod, as in the RFC. Rejected for now: twice the setup and cost for no demo benefit.
 Consequences:
-- OPS-T02, OPS-T03, and OPS-T06 drop their prod parts once this is Accepted.
+- OPS-T02, OPS-T03, and OPS-T06 drop their prod parts (done 2026-12-06, now that this is Accepted).
 - Settings that were "per environment" (the sign-up switch WEB-004, CORS origins WEB-010, the caps OPS-002/OPS-010, the budget OPS-009) are set once, in dev's `tfvars`.
-- The revised RFC's "Environments and state" and CI/CD sections change once this is Accepted.
+- The revised RFC's "Environments and state" and CI/CD sections change (done 2026-12-06, now that this is Accepted).
 
 ### OPS-014: The CloudFront signing key pair is made by hand, never by Terraform
 Status: Proposed. Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23). Waiting for: Luke Campbell.
@@ -290,7 +290,7 @@ Consequences:
 - OPS-T03, OPS-T04, and OPS-T10 change; OPS-004's retention is amended for `renderer` only.
 
 ### OPS-016: Git workflow: branches, pull requests, reviews, and acceptance
-Status: Accepted. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01; confirmed the amendment 2026-12-02), Luke Campbell (2026-12-02, as amended). Added by: Ryan Fusco (2026-12-02): the "Start from the latest" rule, confirmed by Luke Campbell (2026-12-04), pending Graham Cohick. The rest of this decision is in force. Amendment B (2026-12-03, Accepted): one reviewer by default. Accepted by: Ryan Fusco (2026-12-03), Graham Cohick (2026-12-03), Luke Campbell (2026-12-03). The review rules below include it.
+Status: Accepted. Proposed by: Ryan Fusco (2026-11-30). Amended by: Ryan Fusco (2026-12-02): only code changes need a pull request. Accepted by: Ryan Fusco (2026-12-02, as amended), Graham Cohick (2026-12-01; confirmed the amendment 2026-12-02), Luke Campbell (2026-12-02, as amended). Added by: Ryan Fusco (2026-12-02): the "Start from the latest" rule, confirmed by Luke Campbell (2026-12-04) and Graham Cohick (2026-12-06). The rest of this decision is in force. Amendment B (2026-12-03, Accepted): one reviewer by default. Accepted by: Ryan Fusco (2026-12-03), Graham Cohick (2026-12-03), Luke Campbell (2026-12-03). The review rules below include it.
 Date: 2026-11-30, amended 2026-12-02
 Context: Every commit so far went straight to `main`, and no rule says how code or planning changes get reviewed. The rules that exist are scattered: `planning/AGENTS.md` (Phase 2) asks for task IDs in branch names, commit messages, and PR descriptions; OPS-005 asks for required checks on `main`; OPS-T11 criterion 5 asks Luke Campbell to turn on branch protection. The JDM-T12 branch (`feature/JDM-T12-jobicy-discovery`, 2026-11-29) showed what's missing:
 - It edits folders owned by other areas (`libs/froop_keys/`, `infra/envs/dev/`, `.github/workflows/`) and other areas' planning files, with nothing requiring those owners to review it.
@@ -426,7 +426,7 @@ Contract:
 Accepted by: Ryan Fusco (2026-11-19), Graham Cohick (2026-11-19). Luke Campbell confirms acceptance (2026-11-21).
 
 #### OPS-I05 amendment A: Runtime configuration for JDM-T05
-Status: Proposed. Proposed by: Luke Campbell (2026-12-03). Accepted by: Ryan Fusco (2026-12-03, PR #38). Luke Campbell accepts (2026-12-04, JDM-T05 provider). Waiting for: Graham Cohick.
+Status: Accepted. Proposed by: Luke Campbell (2026-12-03). Accepted by: Ryan Fusco (2026-12-03, PR #38), Luke Campbell (2026-12-04, JDM-T05 provider), Graham Cohick (2026-12-06).
 Consumers: job-discovery-and-matching, experience-bank, build-and-operation
 Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Every field OPS-I05 already defines is unchanged.
 - Both callers (the parser and Matcher) receive the same `BEDROCK_PRICING` JSON (version and regions keyed by model ID, with `input_per_1000` and `output_per_1000` in micro-USD) and an independently pinned `BEDROCK_PRICING_VERSION`.
@@ -434,7 +434,7 @@ Contract: adds runtime configuration for JDM-T05 under OPS-I01 and OPS-I05. Ever
 
 #### OPS-I05 amendment B: Jobicy discovery worker
 
-Proposed by Luke Campbell (2026-12-04) for operations-owner review. Records the
+Status: Proposed. Proposed by: Luke Campbell (2026-12-04) for operations-owner review. Accepted by: Ryan Fusco (2026-12-06), Graham Cohick (2026-12-06). Waiting for: Luke Campbell (to record his acceptance of the amendment as written). Reviewed against `infra/modules/ingestion/` and `infra/envs/dev/`: the minute-17 hourly schedule, batch size 1, event-source maximum concurrency 2, 120-second timeout, 720-second visibility, `discovery_lease_seconds` (180, at least 180) and `discovery_interval_seconds` (3600, at least 3600) and `log_retention_days` (14) match the text, and it is the OPS-I05 follow-up 4 and 5 that Ryan Fusco asked for under JDM-Q10. Records the
 implemented discovery path under JDM-Q10. EventBridge Scheduler sends the fixed
 Jobicy engineering source directly to SQS at minute 17 UTC each hour. Discovery
 starts disabled. SQS invokes the 120-second scraper with batches of one and up
@@ -455,7 +455,7 @@ One row per need, citing where it came from. Rows taken from the RFC are `Propos
 
 | Area | Need | Source | Status |
 |---|---|---|---|
-| web-app-and-api | **Sign-in:** Cognito user pool, hosted UI, and a public app client using the code flow with PKCE (WEB-002); the self sign-up switch and callback URLs as variables for each environment (WEB-004). **API:** API Gateway HTTP API with a JWT authorizer, CORS origins as a variable for each environment (WEB-010), and throttling values; the `api` image with no function URL (WEB-005) and a timeout under 30 seconds (WEB-011). **Table:** read and write on Profile, Settings, Subscription, and private Source items, `appliedAt` on matches, and queries on GSI1 and GSI3 (DB-I05, DB-I04). **Buckets:** write to `uploads/` for upload links, with the uploads bucket allowing a browser POST from the dashboard's origin (EB-018), delete through the bank package (EB-I03), and list `resume/` (WEB-007). **Queues:** send a refresh request (JDM-I01), and send regeneration work to the match queue after writing its Work record (JDM-I05, WEB-013). **CloudFront:** the static site, and `resume/` behind signed URLs, with read access to the signing key. **Alarms:** API Lambda errors and latency, with the API 5xx alarm. **CI:** the dashboard build and publish step (OPS-012). | RFC p.3–4, 7; WEB-001 to WEB-011; `web-app-and-api` review item 17 | Proposed (revised 2026-11-18; confirmed by Graham Cohick, OPS-Q07) |
+| web-app-and-api | **Sign-in:** Cognito user pool, hosted UI, and a public app client using the code flow with PKCE (WEB-002); the self sign-up switch and callback URLs as variables for each environment (WEB-004). **API:** API Gateway HTTP API with a JWT authorizer, CORS origins as a variable for each environment (WEB-010), and throttling values; the `api` image with no function URL (WEB-005) and a timeout under 30 seconds (WEB-011). **User pool:** look up a user in the user pool (`cognito-idp:AdminGetUser`, for a student's verified email address, WEB-T05; added 2026-12-06). **Table:** read and write on Profile, Settings, Subscription, and private Source items, `appliedAt` on matches, and queries on GSI1 and GSI3 (DB-I05, DB-I04). **Buckets:** write to `uploads/` for upload links, with the uploads bucket allowing a browser POST from the dashboard's origin (EB-018), delete through the bank package (EB-I03), and list `resume/` (WEB-007). **Queues:** send a refresh request (JDM-I01), and send regeneration work to the match queue after writing its Work record (JDM-I05, WEB-013). **CloudFront:** the static site, and `resume/` behind signed URLs, with read access to the signing key. **Alarms:** API Lambda errors and latency, with the API 5xx alarm. **CI:** the dashboard build and publish step (OPS-012). | RFC p.3–4, 7; WEB-001 to WEB-011; `web-app-and-api` review item 17 | Proposed (revised 2026-11-18; confirmed by Graham Cohick, OPS-Q07) |
 | experience-bank | Uploads bucket that accepts only `.tex` through a presigned POST (EB-018: content type, 1 byte to 1 MB, 15-minute expiry; POST allowed from the dashboard's origin), with event notifications to the Bank parser; an SQS dead-letter queue as the parser's asynchronous on-failure destination (EB-021); parser Lambda with 1 asynchronous retry, a 120-second timeout, and 512 MB (EB-025; small: a Python LaTeX parser, with no OCR and no TeX install, EB-001, EB-009); Bedrock invoke permission; budget reservations through the shared package (JDM-I04, EB-017); table access for experience items | RFC p.3, 5; EB-I01; EB-017; EB-018 | Proposed |
 | job-discovery-and-matching | One dispatcher tick; HTTP-only Greenhouse scraper; Matcher; scrape/match/render queues and DLQs; durable recovery and cost reservations; seed catalog. Digest schedules stay with delivery. See OPS-I05 for permissions/configuration. | JDM-001 to JDM-007, OPS-011 | Proposed amendment; replaces RFC-derived JDM intake |
 | delivery | Renderer Lambda (`renderer` image, OPS-003, with a minimal TeX distribution holding only the template's packages, compiled with shell escape off and file access restricted, DEL-002); Notifier Lambda (sends raw MIME email with attachments through SES at most once, DEL-004, DEL-018; invoked asynchronously by the Renderer for instant matches, so the Renderer role needs `lambda:InvokeFunction` on the Notifier only, DEL-021; the Notifier role reads the Profile item for the address, DB-I05, and reads `resume/` to attach the PDF to instant emails, DEL-004 — added 2026-11-23, accepted by Ryan Fusco and Graham Cohick (2026-11-23), waiting for Luke Campbell); hourly and daily digest schedules that trigger the Notifier (DEL-019); resumes bucket with no expiry (DEL-007); SES identity, in the sandbox with verified recipients (OPS-008); read access to the signing key; digest schedule target | RFC p.3–5; DEL-I01 | Proposed |
@@ -516,6 +516,6 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 |---|---|---|
 | OPS-T01 criterion 4; Phase 2 working agreement | `implementation-plan.md`; `AGENTS.md` in this area and in `database` | Luke Campbell: review the per-folder `AGENTS.md` requirement and the Phase 2 rules added on 2026-11-23. |
 | OPS-015, OPS-T11, OPS-T12 | this file; `implementation-plan.md` | Luke Campbell: review the low-cost defaults (now including "no VPC"), the account setup and teardown tasks, the `CLOUDFRONT_KEY_PAIR_ID` setting in OPS-014, and OPS-T06 criterion 5 (`moto`, no Docker) (2026-11-23). |
-| JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham's in-person agreement to those conditions was reported by Luke Campbell on 2026-12-03). |
+| JDM-Q10 | [Jobicy change requests](../job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) | Luke Campbell: make conditions 1 to 3 at JDM-Q10 (Ryan Fusco accepts as an interim rollout with those conditions; Graham Cohick accepts (2026-12-06)). |
 
 Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discovery workflow may deploy manually from main using the protected froop-dev environment with account-owner approval. Use the shared dev state. Retire this workflow's deploy job when the shared deploy workflow takes over.

@@ -14,11 +14,13 @@ from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
-from .deps import get_bank, get_profile_store, get_source_store
+from .deps import get_bank, get_profile_store
 from .errors import ApiError
-from .models import ExperienceOut, MeOut, SettingsBody, SourcesOut, UploadBody, UploadOut
+from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
 from .settings import validate_settings
+from .deps import get_source_store
+from .models import SourcesOut
 from .sources import SourceStore
 
 

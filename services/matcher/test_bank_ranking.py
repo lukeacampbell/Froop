@@ -86,6 +86,7 @@ def test_replaced_bank_reenters_queue_and_ranks_current_doc(db, setup, queue):
     assert ranker.rank(lease) is None
     row = read(db, work(lease.sub, lease.work_id))
     assert row["state"] == "pending" and "renderPayload" not in row and "matchQueueSentAt" not in row
+    assert row["attemptCount"] == 0 and row["leaseGeneration"] == lease.lease_generation
     recover(db, queue)
     message, = drain(queue)
     ranker.bedrock.converse.side_effect = reply

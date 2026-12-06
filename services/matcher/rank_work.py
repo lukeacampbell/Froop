@@ -56,7 +56,9 @@ class MatcherRanker:
             values[":next"] = next_attempt
         update["UpdateExpression"] += " REMOVE leaseOwner, leaseUntil, renderPayload, docId, rankingVersion"
         if state == "pending":
-            update["UpdateExpression"] += ", matchQueueSentAt"
+            # A changed bank invalidates this claim; preserve the fencing generation and spend.
+            update["UpdateExpression"] += ", matchQueueSentAt ADD attemptCount :undo"
+            values[":undo"] = -1
         update["ExpressionAttributeValues"].update(_encode(values))
         self.db.update_item(**update)
 

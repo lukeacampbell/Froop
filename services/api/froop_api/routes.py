@@ -3,21 +3,23 @@
 Each handler gets the caller's `sub` from `require_sub` and nothing else. Handlers
 are thin: they call a store and return its result. Until its own task lands, a
 route answers 501 `not_implemented`, which is not part of WEB-I01 and goes away
-task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06).
+task by task. Built so far: `/me` (WEB-T05), `/uploads` and `/experience` (WEB-T06), and
+regeneration (WEB-T10).
 
 Not registered here: `POST /sources`, `DELETE /sources/{sourceId}`, and
 `POST /sources/{sourceId}/refresh`. WEB-015 and JDM-I01 amendment A say the
 fixed Jobicy feed has no private-board or refresh routes.
 """
-from fastapi import APIRouter, Depends, Request, Response
+from fastapi import APIRouter, Depends, Header, Request, Response
 from fastapi.responses import JSONResponse
 from fastapi.routing import APIRoute
 
 from .auth import require_sub
-from .deps import get_bank, get_profile_store
+from .deps import get_bank, get_profile_store, get_regeneration_store
 from .errors import ApiError
-from .models import ExperienceOut, MeOut, SettingsBody, UploadBody, UploadOut
+from .models import ExperienceOut, MeOut, RegenerateOut, SettingsBody, UploadBody, UploadOut
 from .profile import ProfileStore
+from .regeneration import RegenerationStore, parse_idempotency_key
 from .settings import validate_settings
 
 
@@ -58,12 +60,14 @@ def put_me(body: SettingsBody, sub: str = Depends(require_sub), store: ProfileSt
 
 
 @router.post("/uploads", response_model=UploadOut)
-def post_uploads(body: UploadBody | None = None, sub: str = Depends(require_sub), bank=Depends(get_bank)):
-    if body is not None and body.regenerate:
-        # WEB-013: a regeneration request is saved before the link is returned, and never
-        # dropped silently. That's WEB-T10, so until then the choice is refused, not ignored.
-        raise ApiError(501, "not_implemented", "Regenerating resumes on upload isn't built yet (WEB-T10).")
-    upload = bank.create_upload(sub, regenerate=False)
+def post_uploads(body: UploadBody | None = None, sub: str = Depends(require_sub), bank=Depends(get_bank),
+                 regen: RegenerationStore = Depends(get_regeneration_store)):
+    regenerate = body is not None and body.regenerate
+    upload = bank.create_upload(sub, regenerate=regenerate)
+    if regenerate:
+        # WEB-013: the command is saved before the link is returned. If it can't be, this
+        # raises, the student gets a 500 and no link, and the unused upload record expires.
+        regen.request_upload(sub, upload["docId"])
     return {"docId": upload["docId"], "upload": {"url": upload["url"], "fields": upload["fields"]},
             "expiresAt": upload["expiresAt"]}
 
@@ -126,6 +130,9 @@ def delete_applied(postingKey: str, sub: str = Depends(require_sub)):
     return not_built(sub, "WEB-T09")
 
 
-@router.post("/matches/{postingKey}/regenerate")
-def post_regenerate(postingKey: str, sub: str = Depends(require_sub)):
-    return not_built(sub, "WEB-T10")
+@router.post("/matches/{postingKey}/regenerate", status_code=202, response_model=RegenerateOut)
+def post_regenerate(postingKey: str, sub: str = Depends(require_sub),
+                    idempotency_key: str | None = Header(default=None, alias="Idempotency-Key"),
+                    regen: RegenerationStore = Depends(get_regeneration_store)):
+    request_id = parse_idempotency_key(idempotency_key)
+    return JSONResponse({"requestId": regen.request_match(sub, postingKey, request_id)}, status_code=202)

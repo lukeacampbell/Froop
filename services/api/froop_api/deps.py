@@ -28,3 +28,20 @@ def get_bank():
     from experience_bank import ExperienceBank
 
     return ExperienceBank.from_env()
+
+
+@lru_cache(maxsize=1)
+def get_regeneration_store():
+    """WEB-T10. The match queue is optional: until it's wired (MATCH_QUEUE_URL), work waits
+    for the dispatcher's recovery scan instead of being sent (JDM-004)."""
+    import boto3
+
+    from .regeneration import RegenerationStore
+
+    queue_url = os.environ.get("MATCH_QUEUE_URL")
+    return RegenerationStore(
+        boto3.client("dynamodb"),
+        os.environ["TABLE_NAME"],
+        sqs=boto3.client("sqs") if queue_url else None,
+        queue_url=queue_url,
+    )

@@ -64,3 +64,9 @@ class ExperienceOut(BaseModel):
     docId: str | None = None
     reason: str | None = None
     bank: dict[str, Any] | None = None
+
+
+class RegenerateOut(BaseModel):
+    """`POST /matches/{postingKey}/regenerate` (WEB-I01): 202 with the Idempotency-Key as `requestId`."""
+
+    requestId: str

@@ -20,7 +20,8 @@ from experience_bank.testing import seed_bank, seed_upload
 from froop_keys.testing import create_table
 from moto import mock_aws
 
-from froop_api.deps import get_bank
+from froop_api.deps import get_bank, get_regeneration_store
+from froop_api.regeneration import RegenerationStore
 from handler import app
 from tests.helpers import OTHER_SUB, SUB, invoke
 
@@ -43,7 +44,9 @@ class BankTestCase(unittest.TestCase):
         self.s3.create_bucket(Bucket=BUCKET)
         self.now = datetime(2026, 12, 3, 12, 0, tzinfo=timezone.utc).timestamp()
         self.bank = ExperienceBank(self.table, self.s3, BUCKET, clock=lambda: self.now)
-        self.enterContext(patch.dict(app.dependency_overrides, {get_bank: lambda: self.bank}))
+        regen = RegenerationStore(boto3.client("dynamodb"), name, clock=lambda: self.now)
+        self.enterContext(patch.dict(app.dependency_overrides, {
+            get_bank: lambda: self.bank, get_regeneration_store: lambda: regen}))
 
     def items_for(self, sub):
         return [i for i in self.table.scan(ConsistentRead=True)["Items"] if i["PK"] == f"USER#{sub}"]
@@ -81,12 +84,7 @@ class Criterion1PostUploadsPassesCreateUploadThrough(BankTestCase):
         for forbidden in ("generate_presigned_post", "generate_presigned_url", "content-length-range"):
             self.assertNotIn(forbidden, source)
 
-    def test_asking_to_regenerate_is_refused_and_writes_nothing(self):
-        # WEB-013: the choice is saved before a link is returned (WEB-T10), never dropped silently.
-        status, payload = invoke("POST", "/uploads", sub=SUB, body={"regenerate": True})
-        self.assertEqual(status, 501)
-        self.assertEqual(payload["error"]["code"], "not_implemented")
-        self.assertEqual(self.items_for(SUB), [])
+    # `regenerate: true` (WEB-013) is WEB-T10's: see test_regeneration.py.
 
 
 class Criterion2TheLinkAcceptsOnlyTheRightFile(BankTestCase):

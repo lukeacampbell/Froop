@@ -213,3 +213,45 @@ def test_2_every_terraform_image_variable_exists_in_the_dev_environment():
 def test_2_a_first_push_or_an_unknown_base_builds_everything():
     assert ci_images.changed_files(ci_images.ZERO_SHA, "HEAD") is None
     assert ci_images.changed_files("", "HEAD") is None
+
+
+def _cli_repo(tmp_path, monkeypatch, ecr, commits=3):
+    """A temp git repo as ci_images.ROOT, and a fake ECR/STS behind main(); returns the commit SHAs, oldest first."""
+    import subprocess
+    git = lambda *a: subprocess.run(["git", *a], cwd=tmp_path, check=True, capture_output=True, text=True).stdout.strip()  # noqa: E731
+    git("init", "-q"); git("config", "user.email", "t@example.com"); git("config", "user.name", "t")
+    shas = []
+    for i in range(commits):
+        (tmp_path / "f").write_text(str(i))
+        git("add", "f"); git("commit", "-qm", str(i)); shas.append(git("rev-parse", "HEAD"))
+    (tmp_path / "services").mkdir()
+    for name in NAMES:
+        (tmp_path / "services" / name).mkdir()
+        (tmp_path / "services" / name / "Dockerfile").write_text("FROM x")
+    ecr.meta = type("Meta", (), {"region_name": "us-east-1"})()
+    monkeypatch.setattr(ci_images, "ROOT", tmp_path)
+    monkeypatch.setattr(ci_images, "_ecr", lambda: ecr)
+    monkeypatch.setattr(ci_images, "_account", lambda: "1")
+    return shas
+
+
+def test_2_the_digests_command_pins_an_unchanged_image_on_a_docs_only_push(tmp_path, monkeypatch, capsys):
+    ecr = FakeEcr({"froop-api": [(digest("1"), ["placeholder"], 0)]})
+    shas = _cli_repo(tmp_path, monkeypatch, ecr)
+    ecr.repositories["froop-api"] = [(digest("1"), [shas[0]], 0)]  # built at the oldest commit; HEAD is docs-only
+    assert ci_images.main(["digests", shas[2]]) == 0
+    assert capsys.readouterr().out.split() == [f"TF_VAR_api_image_uri=1.dkr.ecr.us-east-1.amazonaws.com/froop-api@{digest('1')}"]
+
+
+def test_2_the_digests_command_fails_naming_a_function_whose_image_is_older_than_the_lookback(tmp_path, monkeypatch, capsys):
+    ecr = FakeEcr({"froop-api": [(digest("1"), ["d" * 40], 0)], "froop-parser": [(digest("2"), ["x"], 0)]})
+    shas = _cli_repo(tmp_path, monkeypatch, ecr)
+    ecr.repositories["froop-parser"] = [(digest("2"), [shas[1]], 0)]
+    assert ci_images.main(["digests", shas[2]]) == 1
+    captured = capsys.readouterr()
+    assert "api" in captured.err and "parser" not in captured.err and "lookback" in captured.err
+    assert captured.out == ""
+
+
+def test_2_a_repository_with_no_images_is_left_unset_not_an_error():
+    assert ci_images.image_variables(FakeEcr({}), REGISTRY, SHA, ancestors=[OLDER]) == []

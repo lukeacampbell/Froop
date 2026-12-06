@@ -7,7 +7,8 @@
 `changes` and `needed` follow OPS-004: a change under libs/ (the shared base image), to the build script, or to ci.yml rebuilds every
 image, and a change under services/<name>/ rebuilds that image. `digests` pins every image Terraform
 deploys by digest: the one tagged with the commit SHA if it was pushed, else the one built at the nearest
-earlier commit on main (an unchanged function keeps the image its source is at, however many images were
+earlier commit on main (within ANCESTOR_LIMIT commits; a function whose repository has images but none in that
+range makes `digests` exit 1 naming it, rather than be left out of the plan) (an unchanged function keeps the image its source is at, however many images were
 pushed since, so a delayed rerun picks the same images the original run did), so a deploy always passes
 every image the environment already runs (scripts/check_plan.py stops a plan
 that would delete a module whose image was left out). Images that don't exist yet are left unset, and
@@ -102,12 +103,31 @@ def has_any_image(ecr, name):
     return False
 
 
+class ImageNotFoundForCommit(Exception):
+    """A function's repository holds images, but none belongs to this commit or its lookback ancestors."""
+
+
 def image_variables(ecr, registry, sha, names=tuple(TERRAFORM_VARIABLES), ancestors=()):
-    lines = []
+    """TF_VAR lines for every image Terraform deploys.
+
+    A repository with no image at all is left unset (nothing deployed yet; Terraform leaves the module out).
+    A repository that has images, but none at `sha` or within `ancestors`, raises: that function is deployed
+    from an image older than the lookback (or one ECR's lifecycle expired), and leaving it out would make the
+    plan delete the function. Falling back to the newest image would be wrong: it may be built from code that
+    is not an ancestor of this commit (a rerun of an older commit, or an unmerged branch).
+    """
+    lines, stale = [], []
     for name in names:
         _, digest = image_state(ecr, name, sha, ancestors)
         if digest:
             lines.append(f"TF_VAR_{TERRAFORM_VARIABLES[name]}={registry.rstrip('/')}/froop-{name}@{digest}")
+        elif has_any_image(ecr, name):
+            stale.append(name)
+    if stale:
+        raise ImageNotFoundForCommit(
+            f"no image tagged with {sha} or any of its {len(ancestors)} nearest ancestors for: {', '.join(stale)}. "
+            "The function's image is older than the lookback (ANCESTOR_LIMIT); rebuild it by running deploy.yml "
+            "after a change under its folder, or raise ANCESTOR_LIMIT.")
     return lines
 
 
@@ -124,6 +144,11 @@ def _ecr():
     return boto3.client("ecr")
 
 
+def _account():
+    import boto3
+    return boto3.client("sts").get_caller_identity()["Account"]
+
+
 def main(argv):
     names = image_names()
     if argv[:1] == ["changes"] and len(argv) == 3:
@@ -138,9 +163,14 @@ def main(argv):
         print(" ".join(images_to_build(_ecr(), names, changed, argv[1])))
         return 0
     if argv[:1] == ["digests"] and len(argv) == 2:
-        import boto3
-        registry = f"{boto3.client('sts').get_caller_identity()['Account']}.dkr.ecr.{_ecr().meta.region_name}.amazonaws.com"
-        print("\n".join(image_variables(_ecr(), registry, argv[1])))
+        ecr = _ecr()
+        registry = f"{_account()}.dkr.ecr.{ecr.meta.region_name}.amazonaws.com"
+        try:
+            lines = image_variables(ecr, registry, argv[1], ancestors=ancestor_shas(argv[1]))
+        except ImageNotFoundForCommit as error:
+            print(f"error: {error}", file=sys.stderr)
+            return 1
+        print("\n".join(lines))
         return 0
     print(__doc__)
     return 2

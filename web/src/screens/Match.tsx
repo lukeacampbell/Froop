@@ -96,10 +96,8 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
 
   // Criterion 8: while a regeneration runs, check again until it's done.
   const regenerating = data?.regenerating === true;
-  useEffect(() => {
-    // Once it's done, the "being made" message is no longer true.
-    if (!regenerating) setMessage((m) => (m === MAKING || m === ALREADY_MAKING ? null : m));
-  }, [regenerating]);
+  // Once it's done, a "being made" message is no longer true, so it isn't shown.
+  const shownMessage = !regenerating && (message === MAKING || message === ALREADY_MAKING) ? null : message;
   useEffect(() => {
     if (!regenerating) return;
     let cancelled = false;
@@ -258,7 +256,7 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
           Try again
         </button>
       )}
-      {message && <p role="status">{message}</p>}
+      {shownMessage && <p role="status">{shownMessage}</p>}
 
       {data.earlierResumes.length > 0 && (
         <>

@@ -22,7 +22,7 @@ locals {
 
 resource "aws_cloudwatch_log_group" "renderer" {
   name              = "/aws/lambda/${local.renderer}"
-  retention_in_days = 14
+  retention_in_days = var.log_retention_days
 }
 
 resource "aws_iam_role" "renderer" {
@@ -95,7 +95,7 @@ resource "aws_lambda_event_source_mapping" "render" {
 
 resource "aws_cloudwatch_log_group" "notifier" {
   name              = "/aws/lambda/${local.notifier}"
-  retention_in_days = 14
+  retention_in_days = var.log_retention_days
 }
 
 resource "aws_iam_role" "notifier" {

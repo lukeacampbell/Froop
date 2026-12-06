@@ -28,3 +28,15 @@ Unit tests need no AWS account, network, or Docker. AWS is faked with `moto`, an
 
 Turn on the git hooks once per clone: `git config core.hooksPath .githooks`.
 
+
+## Building the images
+
+Every Lambda is a container image built `FROM` one shared base image (`libs/froop_runtime`, OPS-T05), tagged with the full commit SHA. Needs Docker; the unit tests don't.
+
+```sh
+python scripts/build_images.py                     # the base image, then every image, tagged froop-<name>:<HEAD sha>
+python scripts/build_images.py --only api scraper  # some images
+python scripts/build_images.py --dry-run           # print the docker commands only
+```
+
+Each Dockerfile sets `CMD` (its handler entry point) and `FROOP_REQUIRED_ENV`: the variables the function can't run without. A function with one missing fails at start-up and names it.

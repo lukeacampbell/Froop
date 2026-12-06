@@ -12,6 +12,15 @@ from .profile import ProfileStore
 
 
 @lru_cache(maxsize=1)
+def get_applied_store():
+    import boto3
+
+    from .applied import AppliedStore
+
+    return AppliedStore(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))
+
+
+@lru_cache(maxsize=1)
 def get_profile_store() -> ProfileStore:
     import boto3
 
@@ -22,9 +31,44 @@ def get_profile_store() -> ProfileStore:
     )
 
 
+# WEB-007: a dashboard link works for 15 minutes. Settable, like every limit (OPS-I01).
+DEFAULT_LINK_TTL_SECONDS = "900"
+
+
+@lru_cache(maxsize=1)
+def get_match_store():
+    import boto3
+
+    from .matches import MatchStore
+    from .signing import ResumeLinkSigner
+
+    signer = ResumeLinkSigner(
+        boto3.client("secretsmanager"),
+        os.environ["SIGNING_KEY_SECRET_ARN"],
+        os.environ["CLOUDFRONT_KEY_PAIR_ID"],
+        os.environ["RESUME_BASE_URL"],
+        os.environ.get("RESUME_LINK_TTL_SECONDS", DEFAULT_LINK_TTL_SECONDS),
+    )
+    return MatchStore(
+        boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]),
+        boto3.client("s3"),
+        os.environ["RESUMES_BUCKET"],
+        signer,
+    )
+
+
 @lru_cache(maxsize=1)
 def get_bank():
     """The experience bank package (EB-I03), the only way the API touches the bank (EB-010)."""
     from experience_bank import ExperienceBank
 
     return ExperienceBank.from_env()
+
+
+@lru_cache(maxsize=1)
+def get_source_store():
+    import boto3
+
+    from .sources import SourceStore
+
+    return SourceStore(boto3.resource("dynamodb").Table(os.environ["TABLE_NAME"]))

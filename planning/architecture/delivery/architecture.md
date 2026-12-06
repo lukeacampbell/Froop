@@ -571,6 +571,7 @@ Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Ryan Fusco (
 
 - **DEL-Q17: How are bullets with no role or project ranked?** JDM-I03 ranks bullets only inside `rankedExperiences` and `rankedProjects`. A resume from another template can put bullets straight under a section, with no role heading (EB-T08 `other_template`). The Matcher has nowhere to rank them, so DEL-T03 never puts them on the page. Found while building DEL-T03 (2026-12-02).
   - *Proposed answer (Ryan Fusco, 2026-12-02): add an optional `rankedSectionBullets: [{bulletId, score}]` to JDM-I03. Delivery treats them as candidates with no entry heading. Until it's agreed, such resumes render their header, Education, and Skills only.*
+  - Luke Campbell accepts Ryan Fusco's proposed shape as JDM-I03 provider (2026-12-06). Existing payloads omit the field. Matcher and delivery implementations must cover the other_template fixture before this is considered shipped.
   - Owner: Luke Campbell (JDM-I03 provider), Ryan Fusco (delivery)
   - Blocks: nothing in DEL-T03; it limits resumes from templates other than Jake's
 Answered: DEL-Q01 (DEL-004), DEL-Q02 (DEL-005), DEL-Q03 (DEL-006), DEL-Q04 (DEL-010), DEL-Q05 (DEL-007), DEL-Q06 (DEL-011), DEL-Q07 (EB-015), DEL-Q08 (DEL-008), DEL-Q09 (DEL-015, which supersedes DEL-012), DEL-Q10 and DEL-Q11 (DEL-014), DEL-Q14 (DEL-016).

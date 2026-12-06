@@ -30,7 +30,7 @@ run "table_matches_table_json" {
     error_message = "Criterion 1: GSI1 to GSI3, and no other index."
   }
   assert {
-    condition     = one([for g in aws_dynamodb_table.main.global_secondary_index : g.projection_type if g.name == "GSI2"]) == "KEYS_ONLY" && contains(tolist(one([for g in aws_dynamodb_table.main.global_secondary_index : g.non_key_attributes if g.name == "GSI3"])), "pdfKey")
+    condition     = one([for g in aws_dynamodb_table.main.global_secondary_index : g.projection_type if g.name == "GSI2"]) == "KEYS_ONLY" && toset(one([for g in aws_dynamodb_table.main.global_secondary_index : g.non_key_attributes if g.name == "GSI3"])) == toset(["createdAt", "renderStatus", "notifyStatus", "appliedAt", "generation", "pdfKey", "title", "company", "location"])
     error_message = "Criterion 1: each index has the projection table.json gives it."
   }
   assert {

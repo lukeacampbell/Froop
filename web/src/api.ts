@@ -10,6 +10,18 @@ type JsonBody<P extends Path, M extends Method> = paths[P] extends Record<M, inf
     : never
   : never;
 
+/**
+ * Fill a schema path's `{name}` placeholders, URL-encoding each value. The result keeps the
+ * schema path's type, so `request` still checks the method and body against that path.
+ */
+export function pathWith<P extends Path>(path: P, params: Record<string, string>): P {
+  return path.replace(/\{([^}]+)\}/g, (_whole, name: string) => {
+    const value = params[name];
+    if (value === undefined) throw new Error(`No value for {${name}} in ${path}`);
+    return encodeURIComponent(value);
+  }) as P;
+}
+
 export class ApiError extends Error {
   constructor(
     readonly status: number,

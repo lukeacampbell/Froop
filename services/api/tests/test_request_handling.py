@@ -12,7 +12,7 @@ import unittest
 from unittest.mock import patch
 
 from froop_api import routes
-from froop_api.deps import get_bank, get_profile_store
+from froop_api.deps import get_bank, get_profile_store, get_regeneration_store
 from handler import app
 
 from tests.helpers import OTHER_SUB, SUB, invoke
@@ -68,6 +68,24 @@ class FakeBank:
 
 FAKE_BANK = FakeBank()
 
+
+class FakeRegeneration:
+    """Stands in for the regeneration store here. WEB-T10's own tests use the real one."""
+
+    def __init__(self):
+        self.subs = []
+
+    def request_upload(self, sub, doc_id):
+        self.subs.append(sub)
+
+    def request_match(self, sub, posting_key, request_id):
+        self.subs.append(sub)
+        return request_id
+
+
+FAKE_REGEN = FakeRegeneration()
+KEY = "3f2b8c1e-7a4d-4e6b-9c0d-1a2b3c4d5e6f"
+
 # What each built route answers when the fakes are behind it.
 BUILT = {
     ("GET", "/me"): (200, ME),
@@ -75,17 +93,22 @@ BUILT = {
     ("POST", "/uploads"): None,  # a 501 for regenerate: true, checked in WEB-T06's tests
     ("GET", "/experience"): (200, {"status": "none"}),
     ("DELETE", "/experience"): (204, None),
+    # WEB-T10: without an Idempotency-Key the request is refused before anything runs.
+    ("POST", "/matches/jobicy.123/regenerate"): (
+        400, {"error": {"code": "invalid_request", "message": "The Idempotency-Key header must hold a UUID."}}),
 }
 
 
 def setUpModule():
     app.dependency_overrides[get_profile_store] = lambda: FAKE_STORE
     app.dependency_overrides[get_bank] = lambda: FAKE_BANK
+    app.dependency_overrides[get_regeneration_store] = lambda: FAKE_REGEN
 
 
 def tearDownModule():
     app.dependency_overrides.pop(get_profile_store, None)
     app.dependency_overrides.pop(get_bank, None)
+    app.dependency_overrides.pop(get_regeneration_store, None)
 
 
 # (method, path, valid JSON body or None) for every signed-in route.
@@ -123,9 +146,10 @@ def is_placeholder(method, path):
 # fake-backed checks below only for the routes in BUILT.
 STUB_ROUTES = [route for route in ROUTES if is_placeholder(route[0], route[1])]
 
-# One route that stays a placeholder until WEB-T10, for the tests that need a stub handler
-# to stand in for any handler.
-STUB_METHOD, STUB_PATH = "POST", "/matches/jobicy.123/regenerate"
+# One route that is still a placeholder, for the tests that need a stub handler to stand in
+# for any handler. Regeneration is built (WEB-T10), so this uses WEB-T07's unsubscribe, which the
+# WEB-T07 branch builds; once every route is built these tests go.
+STUB_METHOD, STUB_PATH, STUB_ROUTE = "DELETE", "/subscriptions/jobicy.engineering", "/subscriptions/{sourceId}"
 
 
 def assert_error_shape(test, payload):
@@ -231,8 +255,13 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
         invoke("POST", "/uploads", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("GET", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
         invoke("DELETE", "/experience", sub=SUB, query=f"sub={OTHER_SUB}")
+        FAKE_REGEN.subs.clear()
+        invoke("POST", "/uploads", sub=SUB, body={"regenerate": True}, query=f"sub={OTHER_SUB}")
+        invoke("POST", "/matches/jobicy.123/regenerate", sub=SUB, query=f"sub={OTHER_SUB}",
+               headers={"Idempotency-Key": KEY})
         self.assertEqual(FAKE_STORE.subs, [SUB, SUB])
-        self.assertEqual(FAKE_BANK.subs, [SUB, SUB, SUB])
+        self.assertEqual(FAKE_BANK.subs, [SUB, SUB, SUB, SUB])
+        self.assertEqual(FAKE_REGEN.subs, [SUB, SUB])
 
     def test_handler_receives_the_claims_sub(self):
         for method, path, body in STUB_ROUTES:
@@ -249,7 +278,7 @@ class Criterion3SubComesOnlyFromClaims(unittest.TestCase):
 
     def test_sub_in_path_is_ignored(self):
         with patch.object(routes, "not_built", return_value={}) as handler_body:
-            invoke(STUB_METHOD, f"/matches/{OTHER_SUB}/regenerate", sub=SUB)
+            invoke(STUB_METHOD, STUB_ROUTE.replace("{sourceId}", OTHER_SUB), sub=SUB)
         self.assertEqual(handler_body.call_args.args[0], SUB)
 
     def test_sub_in_body_is_rejected_not_used(self):
@@ -353,10 +382,10 @@ class Criterion6Logs(unittest.TestCase):
         with self.assertLogs("froop.api", level="INFO") as logs:
             invoke(STUB_METHOD, STUB_PATH, sub=SUB)
         record = json.loads(logs.records[-1].getMessage())
-        self.assertEqual(record["route"], "/matches/{postingKey}/regenerate")
+        self.assertEqual(record["route"], STUB_ROUTE)
         self.assertEqual(record["status"], 501)
         self.assertEqual(record["sub"], SUB)
-        self.assertEqual(record["method"], "POST")
+        self.assertEqual(record["method"], STUB_METHOD)
 
     def test_no_token_email_or_resume_text_in_logs(self):
         calls = [("GET", "/health", None)] + ROUTES + [("GET", "/no-such-endpoint", None)]

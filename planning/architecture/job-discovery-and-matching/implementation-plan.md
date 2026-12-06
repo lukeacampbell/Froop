@@ -58,6 +58,23 @@ Acceptance criteria:
 5. Work creation is durable before enqueue; failed sends can be recovered, claims use leases/fencing, and stale workers cannot commit.
 Status: Blocked (JDM-002/004 remain Proposed; DB-I04 base Accepted)
 
+New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
+`fanout_pending_page(client, table, posting_key)` per pending posting and continue
+on `more`. The pending record stores the completed subscriber page cursor. The
+worker creates deterministic `new:{postingKey}` work under each eligible user and
+acknowledges the posting after the final page. The subscriber GSI is eventually
+consistent. First-subscription backfill covers enrollment and remains separate.
+With a match queue URL, fan-out sends the JDM-I02 reference after work admission.
+The sender records matchQueueSentAt only after SQS accepts the message. The
+standalone match_dispatch.py recovery pass pages through unsent pending new-match
+work, including work created before this handoff. An uncertain send can produce
+duplicate references to the same work. The ranking_lease.py consumer accepts a JDM-I02 reference, rechecks membership and
+conditionally takes an expiring lease. Each takeover increments leaseGeneration
+and attemptCount. Ranking result transactions must update the Work row using
+RankingLease.write_guard and commit their other writes in the same transaction.
+The batch adapter leaves contested leases and uncommitted outcomes retryable.
+Ranking, scheduled recovery, IAM, and live deployment are later steps.
+
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
 Acceptance criteria:
@@ -126,11 +143,11 @@ Acceptance criteria:
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
 Status: Blocked (DB-I04 regeneration amendment; JDM-011 Accepted 2026-11-23; predecessor tasks pending; WEB-T10 linked)
 
+### JDM-T10: Wire infrastructure, metrics and operating instructions
 JDM-T10 deployment check: set the ranking lease below the match queue visibility timeout and verify the configured values together.
 
 JDM-T10 runbook: inspect the failed record and repair the cause before an operator redrives match references from the DLQ. Existing Work and request IDs must be preserved on redrive.
 
-### JDM-T10: Wire infrastructure, metrics and operating instructions
 Depends on: JDM-T04/T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
 Acceptance criteria:
 1. Dispatcher/scraper/Matcher use the agreed ingestion module, small independent images and least-privilege roles. Scraper has no Bedrock permission or browser dependency.
@@ -186,23 +203,6 @@ no new user subscription/matching or delivery implementation is claimed.
 ### JDM-T13: Reconcile Jobicy with the reviewed shared contracts
 Depends on: JDM-I01 amendment A, DB-I04 amendment B revision 2, JDM-Q10
 Status: In Progress (2026-12-04). The reviewed schema and enrollment contracts are accepted. PR #42 removes reserved concurrency; PR #43 adds transactional PendingDiscovery items; this slice adds Source META conditional seeding/health, UTC pubDate normalization and GSI1 recent-postings indexing, 30-day posting retention with daily refresh, handler lease/metric checks, and Matcher recent/pending eligibility queries. End-to-end subscription backfill and downstream ranking/delivery consumer wiring remain open.
-New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
-`fanout_pending_page(client, table, posting_key)` per pending posting and continue
-on `more`. The pending record stores the completed subscriber page cursor. The
-worker creates deterministic `new:{postingKey}` work under each eligible user and
-acknowledges the posting after the final page. The subscriber GSI is eventually
-consistent. First-subscription backfill covers enrollment and remains separate.
-With a match queue URL, fan-out sends the JDM-I02 reference after work admission.
-The sender records matchQueueSentAt only after SQS accepts the message. The
-standalone match_dispatch.py recovery pass pages through unsent pending new-match
-work, including work created before this handoff. An uncertain send can produce
-duplicate references to the same work. The ranking_lease.py consumer accepts a JDM-I02 reference, rechecks membership and
-conditionally takes an expiring lease. Each takeover increments leaseGeneration
-and attemptCount. Ranking result transactions must update the Work row using
-RankingLease.write_guard and commit their other writes in the same transaction.
-The batch adapter leaves contested leases and uncommitted outcomes retryable.
-Ranking, scheduled recovery, IAM, and live deployment are later steps.
-
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.
 2. Enforce retention/eligibility and at-most-daily sighting refresh; queries paginate and filter before the 25-match enrollment limit.

@@ -1,23 +1,9 @@
-> **2026-11-27 source migration:** JDM-013 supersedes deployed Greenhouse discovery.
-> JDM-T11 below is explicitly authorized and locally implemented. Existing T02/T03/T04/T10
-> criteria referring to board sources, gh keys, or absence-based closure are historical
-> pending JDM-Q07 amendments, not permission to implement them for Jobicy.
+> **Phase 2, deployed Jobicy feed.** JDM-T02 and JDM-T10 describe Jobicy work and deployment. Greenhouse board criteria in legacy tasks apply only to local tools.
 
 # Job Discovery and Matching Implementation Plan
 
 Owner: Luke Campbell. Contributor: Ryan Fusco (Matcher/ranking).
-Date: 2026-11-18. Phase: Architecture Planning. State: Draft.
 
-**Implementation update (2026-11-23):** Luke explicitly authorized implementing
-the Greenhouse API part, approving Phase 2 for JDM-T01 only. The adapter and its
-unit tests now live in `services/scraper/`. The earlier planning-only statements
-below describe the prior state; other tasks retain their recorded blockers.
-
-This is the Greenhouse-only build plan. JDM-001/006/007/008/009 are Accepted; JDM-I03/I04 have provider/consumer agreement. Other design choices and shared schemas remain Proposed. Blocked means a named planning dependency needs agreement before implementation, not that the task has been attempted. No application or test code exists in this checkout. Phase 2 begins only after human confirmation under `planning/AGENTS.md`.
-
-Recommended order: adapter and identity → data/recovery foundation → API and polling → ranking/budget → delivery/regeneration → integration. Each Phase 2 task includes unit tests for its acceptance criteria; cross-area/system test plans belong to Phase 3.
-
-**2026-11-21 dependency update:** JDM-I01 and base JDM-I05 have producer/consumer agreement; DB-I01/I03/I04 base and OPS-I05 are Accepted. Remaining regeneration blocker: DB-I04 amendment A (drafted 2026-11-23; Ryan and Graham accept, Luke to review). WEB-Q08/JDM-011 and OPS-I01 to I04 were settled on 2026-11-23. Keep conditional generation ownership, pagination and atomic reservations; review JDM-T02/T04 on November 30 (JDM-012). Provider tasks now include DB-T01/T02, OPS-T02 to T08, EB-T01/T02 and DEL-T04 to T07. Phase 1 remains current.
 ### JDM-T01: Implement the Greenhouse adapter
 Depends on: JDM-001; approved Phase 2 transition
 Acceptance criteria:
@@ -56,7 +42,7 @@ Acceptance criteria:
 3. Dispatch only committed work. Recover uncertain sends with the same reference. Conditional leases and fencing prevent stale writers. Operator redrive preserves identity.
 4. Recover due deferred_budget work after its reset, waiting_bank when a bank is current, and abandoned ranking after lease expiry. Bound pages and attempts, and retain replayable state after interruption. Recovery must work with the deployed Jobicy schedule under JDM-014.
 5. JDM-T07 owns atomic match creation and immutable snapshots, including the 128 KiB snapshot and 300 KiB item bounds. JDM-T02 replay must preserve progress for existing work.
-Status: Blocked pending shared acceptance of JDM-I02 and the proposed DB-I04 fields. Luke Campbell accepted JDM-004 and his part of both interfaces on 2026-12-05.
+Status: Planned (JDM-004, JDM-I02 and DB-I04 amendment C accepted). Deployment of scheduled recovery depends on the OPS-I05 scheduling amendment.
 
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
 Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
@@ -99,6 +85,7 @@ Acceptance criteria:
 Status: Blocked pending predecessor JDM-T02 and provider acceptance of the EB-I03 transaction condition by Ryan Fusco. JDM-005 is Accepted and JDM-T05 has merged.
 
 ### JDM-T07: Apply settings and create matches
+Reject immutable snapshots above 128 KiB UTF-8 and serialized items above 300 KiB before the transaction. For subscription_backfill set the match deliveryMode to daily regardless of current Settings.
 Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
 Acceptance criteria:
 1. Per JDM-009, normalized literal substrings apply: intern matches Internship and Internal; missing Settings skips the user. Empty filters include all subscribed jobs; OR within include dimensions, AND across dimensions, exclusions win, and missing location never implies remote eligibility.
@@ -129,12 +116,12 @@ Status: Blocked (DB-I04 regeneration amendment; JDM-011 Accepted 2026-11-23; pre
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
 Depends on: JDM-T04/T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
 Acceptance criteria:
-1. Dispatcher/scraper/Matcher use the agreed ingestion module, small independent images and least-privilege roles. Scraper has no Bedrock permission or browser dependency.
+1. Wire Jobicy scraping, Matcher and the scheduled recovery/enrollment worker under OPS-I05. Configure its bounded page budget, durable cursor and least-privilege role. Scraper has no Bedrock permission or browser dependency.
 2. Queue visibility/worker timeouts, partial-batch failures, bounded receives, DLQs and alarms match OPS-I05; missing config fails clearly.
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
-5. Group agrees revised Greenhouse demo: catalog plus user-added board, repeated poll without duplicate matches, tailored PDF, isolated board failure. Integration validation waits for the approved Phase 3/4 plan.
-Status: Blocked (JDM-003 remains Proposed, through JDM-T04; OPS-I01 to I05 Accepted; shared Greenhouse demo wording is agreed)
+5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
+Status: Blocked pending the OPS-I05 scheduling amendment and predecessor implementation.
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).

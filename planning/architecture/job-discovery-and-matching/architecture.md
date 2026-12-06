@@ -80,7 +80,7 @@ Consequences: API help text, catalog data, scraper image requirements, demo and 
 Evidence: [Greenhouse Job Board API](https://docs.greenhouse.io/job-board), Authentication and List jobs, checked 2026-11-18.
 
 ### JDM-002: Use stable provider identity and explicit availability
-Status: Proposed
+Status: Historical Greenhouse proposal. Deployed Jobicy identity and eligibility follow JDM-013 and DB-I04 amendment B revision 2.
 Date: 2026-11-18
 Context: Greenhouse-only discovery does not need fuzzy cross-provider deduplication.
 Decision: `postingKey = gh:{boardToken}:{jobPostId}`; use the API's job-post `id`, not `internal_job_id`. Preserve the validated board token's spelling. Catalog sources use `gh:{boardToken}`; user-added sources use `private:{sub}:gh:{boardToken}`. Shared posting records contain only public job content; never expose another user's private source or subscription. The same board added through either route maps to the same posting. Distinct post IDs remain distinct, even if titles match.
@@ -307,8 +307,10 @@ Accepted by: Luke Campbell (2026-12-02, provider), Graham Cohick (2026-12-02, co
   - *have the handler check that the lease outlasts the function's actual timeout*
 - *Drop JDM-T13 criterion 4's migration of revision 1 data: nothing was deployed, so there's nothing to migrate.*
 
-#### JDM-I02: Jobicy match-work queue
-Status: Proposed pending shared consumer acceptance. Accepted by: Luke Campbell (2026-12-05, producer and build-and-operation co-owner). Waiting for Ryan Fusco and Graham Cohick as build-and-operation co-owners.
+#### JDM-I02: Match-work queue
+Status: Accepted. Accepted by: Luke Campbell (2026-12-05), Ryan Fusco (2026-12-05, build-and-operation and database co-owner) and Graham Cohick (2026-12-05, build-and-operation and database co-owner; JDM-I02 producer), per the conditional acceptance recorded in Ryan’s review of PR #52.
+Producers: Matcher for new and backlog matches; API for JDM-I05 regeneration commands. Consumer: Matcher. Build-and-operation owns queue wiring.
+Route by the authoritative Work type after validating the reference. Until JDM-T08/T09 handle regeneration, acknowledge a valid regeneration reference only after confirming its durable command under that user. Leave the command pending for DB-AP16 recovery. Unknown types and malformed references remain individual failures.
 Contract: Each UTF-8 JSON message contains exactly `{"schemaVersion":1,"sub":"<student>","workId":"<work>"}`. The durable Work row supplies the posting, reason and generation. Duplicate references are safe. Reject malformed messages and unknown versions as individual SQS batch failures; bounded redelivery ends in the DLQ. Operators redrive after fixing the cause. JDM-014 schedules Jobicy directly.
 
 #### JDM-I03: Render request
@@ -588,3 +590,11 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | Repository `AGENTS.md` | `AGENTS.md` at the repository root | Luke Campbell: check the Code Map rows for this area's folders, and add a Phase 2 block to this area's `AGENTS.md` like the ones in the other areas (added 2026-11-23). |
 | EB-I03 return shapes | `experience-bank/architecture.md` | Luke Campbell: as a consumer (the Matcher), confirm the return shapes and the `ExperienceBank` class that EB-T01 documents under EB-I03 (Proposed 2026-12-02) (added 2026-12-05). |
 | DEL-Q17 | `delivery/architecture.md` | Luke Campbell: as JDM-I03's provider, accept or change Ryan Fusco's proposed optional `rankedSectionBullets` for bullets with no role or project (added 2026-12-05). |
+
+
+**Review requests from JDM-T02 (#52)**
+
+| Owner | Requested decision |
+|---|---|
+| Ryan Fusco | Review current_doc_id(sub) as EB-I03 provider and the proposed OPS-I05 scheduled recovery invocation as operations coordinator. |
+| Graham Cohick | Review the proposed OPS-I05 scheduled worker and its permissions. The API continues writing enrollment and producing regeneration references under JDM-I05. |

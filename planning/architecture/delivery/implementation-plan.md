@@ -3,7 +3,7 @@
 Owner: Ryan Fusco.
 Date: 2026-11-19, revised 2026-12-05. Phase: 2. Implementation (since 2026-12-02). State: Draft.
 
-This plan builds the design in `architecture.md`: decisions DEL-001 to DEL-027 (Accepted, except DEL-012, which is superseded, and DEL-027, which is Proposed) and interface DEL-I01 (Accepted). It consumes JDM-I03 (the render message) and EB-I03 (the bank package). DEL-T01 to DEL-T07 are merged to `main` (PRs #21 to #27 and #40); each task's status says what's left.
+This plan builds the design in `architecture.md`: decisions DEL-001 to DEL-027 (Accepted, except DEL-012, which is superseded) and interface DEL-I01 (Accepted). It consumes JDM-I03 (the render message) and EB-I03 (the bank package). DEL-T01 to DEL-T07 are merged to `main` (PRs #21 to #27 and #40); each task's status says what's left.
 
 **What the statuses mean here.** `Planned` means everything the task depends on is Accepted. `Blocked` means a named decision or interface still needs agreement before the task can be built. It doesn't mean the task was tried and failed.
 
@@ -17,7 +17,6 @@ This plan builds the design in `architecture.md`: decisions DEL-001 to DEL-027 (
 | Waiting on | Tasks it blocks |
 |---|---|
 | A CI job that runs the Renderer's TeX tests in its image (DEL-T07's image build, or OPS-T06) | T01 to T03 |
-| Graham Cohick accepting DEL-027 (the `DigestSend` item) | T06 |
 | OPS-T03 calling the `resumes` module from `infra/envs/dev`, JDM-T10's render queue, and the dev deploy | T07 |
 
 ## Building the resume
@@ -92,9 +91,9 @@ Acceptance criteria:
 5. **Skipped and failed matches** lose the mark, and no email is sent.
 6. A run repeated for the same send sends nothing twice.
 7. A marked match found in `sending` for more than 15 minutes is marked `failed`, loses its mark, and isn't sent (DEL-018, DEL-022).
-Status: In Progress (2026-12-05). Merged to `main` in PR #26, and `ci.yml` runs its unit tests on `main` (they passed at commit 8b1a899). All seven criteria are built in `services/notifier/digest.py`, `signing.py`, and `email_content.py`, and tested in `services/notifier/test_digest.py` (signed links are verified against the test key). Criterion 1's two schedules are defined in `infra/modules/resumes/digest_schedules.json`; DEL-T07 provisions them. Each run serves the window of the schedule's `scheduledTime`. Settings and the link format are in DEL-026 (Accepted). The merged code uses the `DigestSend` item of DEL-027, which is still `Proposed` (waiting for Graham Cohick). It's Done once DEL-027 is Accepted.
-Revised 2026-12-03 for Luke Campbell's PR #26 review, Proposed for Ryan Fusco to confirm: a run claims all of one student's matches for an email in one DynamoDB transaction (all or none) instead of one at a time, so two overlapping runs of a window can't each email part of a student's digest. The loser claims nothing and sends nothing for that student. A match the winner didn't see stays `pending` for the next run. A transaction holds at most 100 items, so one email lists at most 100 matches, oldest first, and the rest wait for the next send. No new item type was needed. The digest also uses the single-attempt SES client from DEL-T05.
-Revised again 2026-12-03 for Luke Campbell's second PR #26 review: the same transaction also creates the student's `DigestSend` item for the mode and window (DEL-027, Proposed), so two runs that select different matches still send one email per student per window. A run that loses leaves its matches `pending` for the next send, and one email lists at most 99 matches. The Notifier's role needs `dynamodb:PutItem` (DEL-T07).
+Status: Done (2026-12-06). Merged to `main` in PR #26, and `ci.yml` runs its unit tests on `main` (they passed at commit 8b1a899). All seven criteria are built in `services/notifier/digest.py`, `signing.py`, and `email_content.py`, and tested in `services/notifier/test_digest.py` (signed links are verified against the test key). Criterion 1's two schedules are defined in `infra/modules/resumes/digest_schedules.json`; DEL-T07 provisions them. Each run serves the window of the schedule's `scheduledTime`. Settings and the link format are in DEL-026 (Accepted). The merged code uses the `DigestSend` item of DEL-027, which is Accepted (2026-12-06), so the task is Done.
+Revised 2026-12-03 for Luke Campbell's PR #26 review (confirmed by Ryan Fusco, 2026-12-06, against `services/notifier/digest.py`): a run claims all of one student's matches for an email in one DynamoDB transaction (all or none) instead of one at a time, so two overlapping runs of a window can't each email part of a student's digest. The loser claims nothing and sends nothing for that student. A match the winner didn't see stays `pending` for the next run. A transaction holds at most 100 items, so one email lists at most 100 matches, oldest first, and the rest wait for the next send. No new item type was needed. The digest also uses the single-attempt SES client from DEL-T05.
+Revised again 2026-12-03 for Luke Campbell's second PR #26 review: the same transaction also creates the student's `DigestSend` item for the mode and window (DEL-027, Accepted 2026-12-06), so two runs that select different matches still send one email per student per window. A run that loses leaves its matches `pending` for the next send, and one email lists at most 99 matches. The Notifier's role needs `dynamodb:PutItem` (DEL-T07).
 
 ## Infrastructure
 

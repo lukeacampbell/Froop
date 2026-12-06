@@ -4,7 +4,7 @@
     python scripts/ci_images.py needed SHA --changed "api scraper"   # images to build and push now
     python scripts/ci_images.py digests SHA             # print TF_VAR_<name>_image_uri=<repo>@sha256:... lines
 
-`changes` and `needed` follow OPS-004: a change under libs/ (the shared base image) rebuilds every
+`changes` and `needed` follow OPS-004: a change under libs/ (the shared base image), to the build script, or to ci.yml rebuilds every
 image, and a change under services/<name>/ rebuilds that image. `digests` pins every image Terraform
 deploys by digest: the one tagged with the commit SHA if it was pushed, else the newest in the repository,
 so a deploy always passes every image the environment already runs (scripts/check_plan.py stops a plan
@@ -19,7 +19,8 @@ ROOT = Path(__file__).resolve().parent.parent
 ZERO_SHA = "0" * 40
 # ECR repository (froop-<name>, infra/bootstrap) -> the infra/envs/dev variable that takes its image.
 TERRAFORM_VARIABLES = {name: f"{name}_image_uri" for name in ("api", "scraper", "parser", "renderer", "notifier")}
-SHARED_IMAGE_INPUTS = ("libs/",)
+# libs/ is the shared base image (OPS-004); the build script and the CI job that checks the images change how every image is built.
+SHARED_IMAGE_INPUTS = ("libs/", "scripts/build_images.py", ".github/workflows/ci.yml")
 TEX_INPUTS = ("services/renderer/", "libs/", ".github/workflows/ci.yml")
 
 

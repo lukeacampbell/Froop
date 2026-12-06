@@ -43,6 +43,8 @@ def test_2_a_change_to_one_service_rebuilds_only_its_image():
 def test_2_a_change_to_libs_rebuilds_every_image():
     assert ci_images.classify(["libs/froop_keys/keys.py"], NAMES)["images"] == NAMES
     assert ci_images.classify(["libs/froop_runtime/Dockerfile"], NAMES)["images"] == NAMES
+    assert ci_images.classify(["scripts/build_images.py"], NAMES)["images"] == NAMES
+    assert ci_images.classify([".github/workflows/ci.yml"], NAMES)["images"] == NAMES
 
 
 def test_2_planning_and_terraform_changes_rebuild_nothing():

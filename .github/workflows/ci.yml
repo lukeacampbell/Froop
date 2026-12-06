@@ -208,7 +208,7 @@ jobs:
         run: |
           set -uo pipefail
           for image in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep "^froop-.*:$GITHUB_SHA$" | grep -v '^froop-base:'); do
-            out="$(docker run --rm --platform linux/amd64 "$image" 2>&1)"; code=$?
+            out="$(docker run --rm --platform linux/amd64 "$image" 2>&1)" && code=0 || code=$?
             echo "$image -> exit $code"
             [ "$code" -eq 1 ] && echo "$out" | grep -q 'missing required environment variable' \
               || { echo "$out"; echo "::error::$image didn't stop at start-up with the missing-variable message"; exit 1; }
@@ -230,7 +230,8 @@ jobs:
       - name: The renderer image stops at start-up with the missing-variable message (OPS-T05 criterion 3)
         run: |
           set -uo pipefail
-          out="$(docker run --rm --platform linux/amd64 "froop-renderer:$GITHUB_SHA" 2>&1)"; code=$?
+          # `&& ... || code=$?`: the step runs with -e, and the container is meant to exit 1.
+          out="$(docker run --rm --platform linux/amd64 "froop-renderer:$GITHUB_SHA" 2>&1)" && code=0 || code=$?
           echo "$out"
           [ "$code" -eq 1 ] && echo "$out" | grep -q 'missing required environment variable'
       - name: Run the Renderer's tests inside the image, where pdflatex exists

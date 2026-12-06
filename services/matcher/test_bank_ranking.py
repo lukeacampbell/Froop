@@ -121,5 +121,8 @@ def test_no_inference(db, setup, case, reason):
     else:
         ranker.budget.reserve.return_value = {"status": "deferred", "nextAttemptAt": "2026-12-05T00:00:00Z"}
     assert ranker.rank(lease) is None
-    assert read(db, work(lease.sub, lease.work_id))["errorCode"] == reason
+    row = read(db, work(lease.sub, lease.work_id))
+    assert row["errorCode"] == reason
+    if case == "defer":
+        assert row["attemptCount"] == 0 and row["leaseGeneration"] == lease.lease_generation
     ranker.bedrock.converse.assert_not_called()

@@ -9,7 +9,7 @@ from froop_keys import work
 from jobicy_postings import _encode
 from ranking_lease import RetryClaim, claim_match_message, process_match_batch
 from test_discovery_fanout import db, JOB, read, run, subscribe
-from test_match_dispatch import drain, queue
+from test_match_dispatch import drain, queue, sweep
 
 
 @pytest.fixture
@@ -49,6 +49,20 @@ def test_duplicate_then_expiry_and_stale_worker_fencing(db, body):
     row = read(db, key)
     assert (row["state"], row["errorCode"]) == ("failed", "attempts_exhausted")
     assert claim(db, body, 200) is None
+
+
+def test_scheduled_recovery_preserves_attempt_limit_and_fences_old_owner(db, body, queue):
+    first = claim(db, body, 10)
+    second = claim(db, body, 40)
+    assert second.lease_generation > first.lease_generation
+    sweep(db, queue, lambda sub: None)
+    with pytest.raises(ClientError):
+        save_result(db, second, 100)
+    recovered = drain(queue)
+    assert recovered == [json.loads(body)]
+    assert claim(db, json.dumps(recovered[0]), 100) is None
+    row = read(db, work("alice", "new:" + JOB))
+    assert row["state"] == "failed" and row["errorCode"] == "attempts_exhausted"
 
 
 def test_competing_readers_cannot_both_acquire(db, body):

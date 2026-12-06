@@ -528,7 +528,13 @@ Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discove
 
 ### OPS-I05 proposed amendment: Matcher recovery and first enrollment
 Status: Proposed for Ryan Fusco and Graham Cohick as operations co-owners. JDM-T10 owns implementation.
-Create a separate hourly EventBridge Scheduler schedule at minute 17 targeting the recovery worker, with its own invoke role. The existing discovery schedule keeps its SQS target. Configure a maximum of 100 evaluated items per DynamoDB Scan page and a page budget per invocation (default one). Persist LastEvaluatedKey after successful processing; resume next tick and clear it only after a full sweep. A retried page is idempotent. Reserve enough Lambda time to checkpoint. Scope IAM to the Froop table and match queue: Scan, required reads/conditional and transactional writes, and sqs:SendMessage. Review the checkpoint key with database owners before deployment.
+Proposed JDM-T10 settings following Ryan's review:
+
+- Run recovery hourly at minute 47, thirty minutes after discovery. Give Scheduler its own invoke role. Keep discovery's SQS target.
+- Evaluate at most 100 table items per Scan page. For a daily sweep, configure at least ceil(expected table items / 2400) pages per hourly run, with a minimum of one. Measure completed sweep time and adjust when table size or processing time increases.
+- Set the Lambda timeout to 120 seconds. Reserve the final 15 seconds for checkpointing. Bound SDK retries and stop processing before that reserve. On interruption, repeat the unfinished page. Persist LastEvaluatedKey only for completed pages and clear it after a full sweep.
+- Retry Scheduler delivery twice within one hour and send exhausted delivery failures to a recovery SQS dead-letter queue. Configure Lambda asynchronous invocation separately with two function-error retries, a one-hour event age, and an on-failure destination. Alarm on visible dead-letter messages and failed delivery to the destination under OPS-I04.
+- Before deployment, database owners must accept the DB-I04 recovery checkpoint item and DB-T02 must publish its key builder. Fence cursor updates against concurrent invocations. Scope worker IAM to the table reads, Scan, conditional and transactional writes, and the match queue send. JDM-T10 provisions these resources after operations review.
 Process due deferred_budget, waiting_bank with a current bank, expired ranking leases and pending unsent work. For current subscriptions without a receipt for that enrollment timestamp, invoke backfill, then dispatch committed per-posting work through the ordinary sender. The API only writes the Subscription. A failed send is recoverable under DB-AP16.
 
 **Ryan Fusco's review (2026-12-06): accepts once these conditions are in the amendment.**

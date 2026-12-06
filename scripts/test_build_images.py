@@ -127,3 +127,12 @@ def test_4_image_names_match_the_ecr_repositories_bootstrap_creates():
     variables = (ROOT / "infra/bootstrap/variables.tf").read_text()
     for name in NAMES:
         assert f'"{name}"' in variables
+
+
+def test_1_a_workflow_that_builds_a_function_image_by_hand_builds_the_base_first():
+    for path in (ROOT / ".github" / "workflows").glob("*.yml"):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        for number, line in enumerate(lines):
+            if "docker build" in line and "-f services/" in line:
+                earlier = "\n".join(lines[:number])
+                assert "-f libs/froop_runtime/Dockerfile" in earlier, f"{path.name}:{number + 1}"

@@ -5,6 +5,7 @@ from unittest.mock import Mock
 
 import boto3
 import pytest
+from botocore.exceptions import ClientError
 
 from bank_ranking import InvalidRanking, candidates, validated_ranking
 from experience_bank import ExperienceBank
@@ -142,6 +143,19 @@ def test_no_inference(db, setup, case, reason):
     assert ranker.rank(lease) is None
     row = read(db, work(lease.sub, lease.work_id))
     assert row["errorCode"] == reason
-    if case == "defer":
+    if case in ("defer", "missing"):
         assert row["attemptCount"] == 0 and row["leaseGeneration"] == lease.lease_generation
     ranker.bedrock.converse.assert_not_called()
+
+
+def test_profile_without_token_count_reserves_for_complete_request(setup):
+    ranker, lease = setup
+    ranker.limits = Limits("fixture", 100_000, 500)
+    ranker.bedrock.count_tokens.side_effect = ClientError(
+        {"Error": {"Code": "ValidationException"}}, "CountTokens")
+    assert ranker.rank(lease)["docId"] == BANK["docId"]
+    sent = ranker.bedrock.converse.call_args.kwargs
+    payload = {key: sent[key] for key in ("system", "messages", "toolConfig")}
+    tokens = len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) + 1000
+    expected = ranker.budget.estimate_micro_usd("fixture", tokens, 500)
+    assert ranker.budget.reserve.call_args.args[2] == expected

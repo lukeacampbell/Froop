@@ -253,5 +253,6 @@ def test_current_document_condition_rejects_replaced_and_deleted_bank(env):
     assert replaced.value.response["CancellationReasons"][0]["Code"] == "ConditionalCheckFailed"
     check("new")
     bank.delete_bank(ALEX)
-    with pytest.raises(client.exceptions.TransactionCanceledException):
+    with pytest.raises(client.exceptions.TransactionCanceledException) as deleted:
         check("new")
+    assert deleted.value.response["CancellationReasons"][0]["Code"] == "ConditionalCheckFailed"

@@ -23,9 +23,10 @@ class Limits:
     model: str
     input_tokens: int
     output_tokens: int
+    request_overhead_tokens: int = 1000
 
     def __post_init__(self):
-        if not self.model or min(self.input_tokens, self.output_tokens) < 1:
+        if not self.model or min(self.input_tokens, self.output_tokens, self.request_overhead_tokens) < 1:
             raise ValueError("A model and positive token limits are required")
 
 
@@ -37,7 +38,8 @@ class MatcherRanker:
     @classmethod
     def from_env(cls):
         limits = Limits(os.environ["BEDROCK_MODEL_MATCHER_RANK"], int(os.environ["MATCHER_MAX_INPUT_TOKENS"]),
-                        int(os.environ["MATCHER_MAX_OUTPUT_TOKENS"]))
+                        int(os.environ["MATCHER_MAX_OUTPUT_TOKENS"]),
+                        int(os.environ.get("MATCHER_REQUEST_OVERHEAD_TOKENS", "1000")))
         db = boto3.client("dynamodb")
         runtime = boto3.client("bedrock-runtime", config=Config(retries={"total_max_attempts": 1}))
         return cls(db, os.environ["TABLE_NAME"], ExperienceBank.from_env(),
@@ -57,7 +59,7 @@ class MatcherRanker:
         update["UpdateExpression"] += " REMOVE leaseOwner, leaseUntil, renderPayload, docId, rankingVersion"
         if state == "pending":
             update["UpdateExpression"] += ", matchQueueSentAt"
-        if state in ("pending", "deferred_budget"):
+        if state in ("pending", "deferred_budget", "waiting_bank"):
             # Bank replacement and a declined reservation are waits, not failed attempts.
             update["UpdateExpression"] += " ADD attemptCount :undo"
             values[":undo"] = -1
@@ -87,7 +89,11 @@ class MatcherRanker:
         return True
 
     def rank(self, lease):
-        """Return a checkpointed JDM-I03 payload, or None after a durable wait/failure."""
+        """Return the checkpointed payload or None after parking the work.
+
+        A bank change parks it in pending: the batch adapter retries the reference
+        so the next owner can rank the current document.
+        """
         post = self._read(posting(lease.posting_key))
         if not is_jobicy_posting_eligible(post, now=self.clock(), has_pending=True):
             return self._park(lease, "failed", "posting_expired")
@@ -117,9 +123,12 @@ class MatcherRanker:
             try:
                 count = self.bedrock.count_tokens(modelId=self.limits.model, input={"converse": model_input})["inputTokens"]
             except ClientError as exc:
-                if exc.response["Error"]["Code"] == "ValidationException":
-                    return self._park(lease, "blocked_configuration", "token_count_unavailable")
-                raise
+                if exc.response["Error"]["Code"] != "ValidationException":
+                    raise
+                # Some model profiles reject CountTokens. Include the tool schema,
+                # system prompt, messages and framing allowance in the reservation.
+                count = len(json.dumps(model_input, ensure_ascii=False).encode("utf-8"))
+                count += self.limits.request_overhead_tokens
             if count > self.limits.input_tokens:
                 return self._park(lease, "failed", "ranking_input_too_large")
             try:

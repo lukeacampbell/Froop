@@ -338,7 +338,8 @@ Decision:
 - **Agents:**
   - Agents put code changes on a branch and open the PR as a draft.
   - Agents commit planning changes to `main` only when the person they work for asks.
-  - Agents never push code to `main`, merge, approve, force-push a branch someone else uses, or deploy.
+  - Agents never push code to `main`, approve, force-push a branch someone else uses, or deploy.
+  - Agents merge only under a person's supervision: when the person they work for says to merge that PR, following `.claude/agents/templates/pr-review.md`, never on their own. *(Changed 2026-12-07 by Ryan Fusco, from "agents never merge", to match how the team already works: agents have been merging at a person's instruction.)*
   - Agents never record another person's acceptance or approval (`planning/AGENTS.md`).
 - **Deploys** come only from `main`, through the CI workflows (OPS-005, OPS-T11 criterion 4). A workflow that deploys from any other branch isn't merged.
 

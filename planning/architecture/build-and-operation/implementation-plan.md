@@ -129,7 +129,7 @@ Acceptance criteria:
 1. An AWS Budgets cost budget of `monthly_budget_usd` (default: $50) alerts at the `budget_alert_percents` (default: 50, 80, and 100 percent of actual spend) and at 100 percent of forecast spend.
 2. Alerts go to the team's SNS topic.
 3. Changing the amount means editing `tfvars` and applying, with no code change.
-Status: Planned
+Status: In Progress (2026-12-06, branch `OPS-T09-budget-alert`). `infra/modules/ops` adds `aws_budgets_budget.monthly` (`froop-dev-monthly`, a COST budget of `monthly_budget_usd`), one ACTUAL notification per `budget_alert_percents` entry and a FORECASTED one at 100 percent, all to the alarm topic (criteria 1 and 2). The topic gets a policy that keeps the account's default statement and lets `budgets.amazonaws.com` publish for this account only (`aws:SourceAccount`). Dev already passes both variables (criterion 3); the module rejects a budget of 0 or less and more than four or repeated percentages (Budgets allows five notifications, and the forecast takes one). Tests: `infra/modules/ops/tests/budget.tftest.hcl` (6 runs, mocked provider). The deploy role already allows `budgets:*` on `budget/froop-*`. Done when dev applies it (AWS-30) and the alarm addresses confirm their subscriptions (AWS-11).
 
 ### OPS-T10: Document and do the manual steps
 Depends on: OPS-T02, OPS-006, OPS-008

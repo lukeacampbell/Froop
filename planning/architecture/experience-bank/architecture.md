@@ -599,9 +599,9 @@ Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Luke Campbel
 
 ## Open Questions
 
-Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, since superseded by EB-015), EB-Q09 (EB-012), EB-Q11 (EB-013), EB-Q12 (EB-014), EB-Q13 (EB-015). Review of Luke Campbell's contribution (2026-11-18): C5 → EB-017, C6 → EB-007 deferred. Review of Graham Cohick's contribution (2026-11-19): WEB-Q01 → EB-018, WEB-Q02 and the JDM-I05 status lookup → EB-019.
+Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, since superseded by EB-015), EB-Q09 (EB-012), EB-Q11 (EB-013), EB-Q12 (EB-014), EB-Q13 (EB-015), EB-Q10 (EB-001, EB-002, WEB-001; EB-I01 Accepted), EB-Q14 (JDM-I04, OPS-I05 amendment A), EB-Q15 (EB-023, built by EB-T04; EB-T08 samples in PR #86), EB-Q16 (EB-T10), EB-Q17 (EB-T11, PR #55), EB-Q18 (EB-T12, PR #90). Review of Luke Campbell's contribution (2026-11-18): C5 → EB-017, C6 → EB-007 deferred. Review of Graham Cohick's contribution (2026-11-19): WEB-Q01 → EB-018, WEB-Q02 and the JDM-I05 status lookup → EB-019.
 
-- **EB-Q10: The API, and the shared sections of the RFC, still need updating for EB-001 and EB-002.** The revised RFC (`architecture/revised-rfc/`) now covers this area's sections: the Summary, Goal 3, Bedrock's role, the Data Model, the upload file type, and Demo step 1. Still open:
+- **EB-Q10: The API, and the shared sections of the RFC, needed updating for EB-001 and EB-002.** The revised RFC (`architecture/revised-rfc/`) now covers this area's sections: the Summary, Goal 3, Bedrock's role, the Data Model, the upload file type, and Demo step 1. What was open:
   - `DELETE /uploads/{docId}` needs to become something like `DELETE /experience`. It's marked pending in the revised RFC.
     - *Answered by Graham Cohick (2026-11-18): it becomes `DELETE /experience` (WEB-001, Accepted). The revised RFC is updated.*
   - The group needs to confirm the Summary, Goal 3, and Demo step 1 changes, since those are shared sections. *Ryan Fusco asked Graham Cohick and Luke Campbell to confirm (2026-11-19), through their Requests From Other Areas tables. Graham Cohick confirms the wording (2026-11-19). Luke Campbell confirms the Summary, Goal 3 and Demo step 1 (2026-11-21): one LaTeX resume and verbatim bullets match the agreed Matcher inputs and avoid text generation. Shared wording is now agreed.*
@@ -615,7 +615,8 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
     - *Why this is safe:* a file with an unclosed brace doesn't compile, so there is no valid reading to preserve. `strip_comments`, the structure scan, the reader (EB-T11), and the Renderer's sanitizer all use `comment_ranges`, so they still agree with one another. What changes is that commented-out text after the bad address is stripped like any other comment, instead of being read as part of the address. The dangerous-command check is applied to the text left after comments are removed, as it is for every other file.
     - *Where:* `_group_end` in `libs/experience_bank/latex_text.py` returns `len(source)` for an unclosed group. Change it to report "unclosed" (for example `None`), and have `comment_ranges` then advance by `link.end()` instead of jumping to the end. Add tests in `libs/experience_bank` (an unclosed `\url{` followed by `% \begin{document}` on a later line) and in the parser's structure and reader tests, as part of EB-T11 or a small follow-up task, once this is Accepted.
   - Owner: Ryan Fusco
-  - Blocks: nothing. Malformed input only; the result is never less safe.
+  - *Resolved 2026-12-07: built by EB-T12 (PR #90).*
+  - Blocks: nothing (done). Malformed input only; the result was never less safe.
 - **EB-Q17: The reader's `\begin{document}` check has its own comment rule.** `services/parser/reader.py` decides comments with `_in_comment`, which treats any unescaped `%` earlier on the line as a comment. So a raw-`%` link address before `\begin{document}` on the same line hides the document start, and the upload is rejected as having no document body. EB-T10 fixed only `structure.py`. Found during EB-T10 (2026-12-05).
   - *Resolved (Ryan Fusco, 2026-12-05): the reader uses the same rule as `strip_comments` and the structure scan, as task EB-T11.*
   - Owner: Ryan Fusco
@@ -628,8 +629,9 @@ Answered: EB-Q01–Q06 (EB-001 to EB-006), EB-Q07 (EB-010), EB-Q08 (EB-011, sinc
 - **EB-Q15: Do escaped braces survive EB-023 rule 9?** Rule 5 turns `\{` and `\}` into `{` and `}`, then rule 9 removes "braces left over". So `\{x\}` could end as `{x}` or `x`. `\textbackslash{}` has the same problem with its empty group. Found while writing the EB-T08 samples (2026-12-02).
   - *Proposed answer (Ryan Fusco, 2026-12-02): rule 9 removes only grouping braces that were in the source. Braces produced by rule 5 stay, so `\{x\}` becomes `{x}`, and `\textbackslash{}` becomes `\`. This keeps EB-023's promise that no character the student wrote is removed.*
   - *Resolved (Ryan Fusco, 2026-12-02): the proposed answer is accepted. It's the simplest, and the parser already works this way (EB-T04, `libs/experience_bank/latex_text.py`). Rule 9 removes only grouping braces written in the source.*
+  - *Built: EB-T04 implements it, and the EB-T08 samples are in PR #86.*
   - Owner: Ryan Fusco
-  - Blocks: EB-T04 criterion 9 for these three escapes, and an EB-T08 sample for them
+  - Blocks: nothing (done). It blocked EB-T04 criterion 9 for these three escapes, and an EB-T08 sample for them.
 - **EB-Q14: Where do Bedrock model prices live?** EB-024 turns the parser's worst-case tokens into micro-USD for `reserve(...)` (JDM-I04), so it needs a price per input and output token. The Matcher's configuration mentions a "pricing version", but no price settings exist.
   - JDM-T05 implementation: operations supplies one versioned price table for both callers. The shared package loads it with `budget_from_env` and checks the independent version pin per OPS-I05 amendment A (`BEDROCK_PRICING` and `BEDROCK_PRICING_VERSION`). Rates stay in deployment configuration. Amendment A is Accepted (2026-12-06).
   - *Ryan Fusco's proposed answer (2026-11-24): the reservation package (JDM-T05) holds one price table per model ID (input and output micro-USD per 1,000 tokens, with a version), and offers a helper that turns a model ID and token counts into `upperBoundMicroUsd`. Both callers use it.*

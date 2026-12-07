@@ -409,7 +409,8 @@ class Criterion3OneMatch(MatchesTestCase):
         self.assertEqual(payload, {
             "postingKey": "jobicy.1",
             "posting": {"title": "Title jobicy.1", "company": "Company jobicy.1", "location": "Remote",
-                        "applyUrl": "https://example.com/jobicy.1", "description": "Description of jobicy.1"},
+                        "applyUrl": "https://example.com/jobicy.1", "description": "Description of jobicy.1",
+                        "attribution": "Jobicy"},
             "createdAt": created_at(5), "appliedAt": "2026-12-06T09:00:00Z",
             "renderStatus": "failed", "renderReason": "template_error", "notifyStatus": "sent",
             "resume": None, "earlierResumes": [], "regenerating": False,
@@ -420,6 +421,21 @@ class Criterion3OneMatch(MatchesTestCase):
         self.table.put_item(Item={**froop_keys.posting("jobicy.1"), "itemType": "Posting", "title": "Changed later"})
         _, payload = invoke("GET", "/matches/jobicy.1", sub=SUB)
         self.assertEqual(payload["posting"]["title"], "Title jobicy.1")
+
+    def test_attribution_is_the_copys_own(self):
+        # WEB-T17 criterion 1: passed through from the match's own postingSnapshot.
+        snapshot = {**match_item(SUB, "jobicy.1")["postingSnapshot"], "attribution": "Jobicy feed"}
+        self.add(SUB, "jobicy.1", postingSnapshot=snapshot)
+        _, payload = invoke("GET", "/matches/jobicy.1", sub=SUB)
+        self.assertEqual(payload["posting"]["attribution"], "Jobicy feed")
+
+    def test_attribution_is_empty_when_the_copy_has_none(self):
+        # WEB-T17 criterion 1: a copy written without attribution answers an empty string.
+        snapshot = match_item(SUB, "jobicy.1")["postingSnapshot"]
+        del snapshot["attribution"]
+        self.add(SUB, "jobicy.1", postingSnapshot=snapshot)
+        _, payload = invoke("GET", "/matches/jobicy.1", sub=SUB)
+        self.assertEqual(payload["posting"]["attribution"], "")
 
     def test_a_match_that_does_not_exist_is_404(self):
         status, payload = invoke("GET", "/matches/jobicy.404", sub=SUB)

@@ -334,4 +334,4 @@ Acceptance criteria:
 1. `GET /matches/{postingKey}` returns `posting.attribution` from the match's own `postingSnapshot`, as a string, and an empty string when the copy has none.
 2. The generated TypeScript types include the new field (WEB-014 amendment, WEB-T16 criterion 6).
 3. The Match screen shows "Listing via {attribution}" beside the apply link when `attribution` isn't empty, and shows nothing for it when it is.
-Status: Planned. Added 2026-12-07 for WEB-Q10. Accepted by: Graham Cohick (2026-12-07).
+Status: In Progress (2026-12-07, branch `WEB-T17-posting-attribution`). Added 2026-12-07 for WEB-Q10. Accepted by: Graham Cohick (2026-12-07). Built in `services/api/froop_api/matches.py` and `models.py` (`PostingOut.attribution`), the regenerated `web/src/api-types.gen.ts`, and `web/src/screens/Match.tsx`, which replaces its fixed "(listing from Jobicy)" with the match's own attribution. Two new tests in `services/api/tests/test_matches.py` (criterion 1) and two in `web/src/screens/Match.test.tsx` (criterion 3); `api-types.yml` checks criterion 2. Done once it merges and CI passes on `main`.

@@ -77,6 +77,11 @@ variable "budget_alert_percents" {
   type    = list(number)
   default = [50, 80, 100]
 }
+variable "bedrock_alarm_percent" {
+  description = "OPS-T08: alarm at this percentage of the platform's hourly and daily Bedrock caps (OPS-002, OPS-010)."
+  type        = number
+  default     = 80
+}
 variable "log_retention_days" {
   description = "OPS-015: how long every Lambda's logs are kept. The app, ingestion, and resumes modules all read it."
   type        = number

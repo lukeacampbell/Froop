@@ -221,3 +221,12 @@ run "an_older_complete_parser_override_still_plans" {
     error_message = "An old-shaped parser override must plan, with request_overhead_tokens defaulting to 1000."
   }
 }
+
+# OPS-T08 criterion 3 and OPS-T09 criterion 1: dev always composes the dashboard and the budget.
+run "ops_dashboard_and_budget" {
+  command = plan
+  assert {
+    condition     = module.ops.budget_name == "froop-dev-monthly" && output.cloudwatch_dashboard_name == "froop-dev"
+    error_message = "Dev always composes the budget and the dashboard."
+  }
+}

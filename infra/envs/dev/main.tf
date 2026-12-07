@@ -68,6 +68,8 @@ module "ops" {
   alarm_email_addresses = var.alarm_email_addresses
   monthly_budget_usd    = var.monthly_budget_usd
   budget_alert_percents = var.budget_alert_percents
+  bedrock_caps_usd      = local.bedrock_caps_usd
+  bedrock_alarm_percent = var.bedrock_alarm_percent
 }
 
 module "app" {

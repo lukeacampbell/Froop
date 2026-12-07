@@ -5,6 +5,7 @@ output "resumes_bucket_name" { value = module.data.resumes_bucket_name }
 output "static_site_bucket_name" { value = module.data.static_site_bucket_name }
 output "signing_key_secret_arn" { value = module.data.signing_key_secret_arn }
 output "alarm_topic_arn" { value = module.ops.alarm_topic_arn }
+output "cloudwatch_dashboard_name" { value = module.ops.dashboard_name }
 
 output "api_url" { value = one(module.app[*].api_url) }
 output "dashboard_url" { value = one(module.app[*].dashboard_url) }

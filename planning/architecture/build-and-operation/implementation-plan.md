@@ -121,7 +121,7 @@ Acceptance criteria:
    - API 5xx
    - SES bounces
    - 80% of the hourly and daily Bedrock caps
-Status: Planned
+Status: In Progress (2026-12-06, branch `OPS-T08-T09-observability-budget`). Criterion 1: `libs/froop_log` (`Logger`: one JSON line per event with `service`, `environment` from `FROOP_ENV`, `requestId`, and the trace IDs; it drops fields named like tokens, secrets, email, resume text, LaTeX, descriptions, prompts, or bodies, any value that looks like an email address, a JWT, or a bearer token, and any free text over 200 characters or nested value). Criterion 2: `Logger.metric` writes EMF, with no dimensions, in the `Froop` namespace (`FROOP_METRICS_NAMESPACE`), for exactly the names in `froop_log.METRICS`: `PostingsFound`, `Matches`, `PdfsRendered`, `EmailsSent`, `BedrockSpendUSD` (the dollars of one call; summed per hour), `DeferredWork`, `InvalidRankingOutput`. Criterion 3: `infra/modules/ops/observability.tf`, one dashboard per environment with those metrics next to queue depth and Lambda errors, found by a search on the name prefix so no module has to list its queues and functions. Criterion 4: the DLQ, scrape-error, API 5xx, and SES bounce alarms already live in the modules that own those resources (OPS-I01) and notify this topic; the ops module adds the Bedrock spend alarms at `bedrock_alarm_percent` (default 80) of the platform's hourly and daily caps (the daily one sums the last 24 hours, so it can fire early, never late). Tests: `libs/froop_log/test_froop_log.py`, `infra/modules/ops/tests/ops.tftest.hcl`, `scripts/test_observability.py`. What remains: each area's handlers adopt `froop_log` (the scraper, parser, Renderer, and Matcher write EMF today in their own namespaces, `Froop/Discovery`, `Froop/Parser`, `Froop/Delivery`, and `Froop/Matcher`, which the dashboard and the spend alarms don't read), the Bedrock callers emit `BedrockSpendUSD`, and a dev deploy.
 
 ### OPS-T09: The monthly budget alert
 Depends on: OPS-T03, OPS-009
@@ -129,7 +129,7 @@ Acceptance criteria:
 1. An AWS Budgets cost budget of `monthly_budget_usd` (default: $50) alerts at the `budget_alert_percents` (default: 50, 80, and 100 percent of actual spend) and at 100 percent of forecast spend.
 2. Alerts go to the team's SNS topic.
 3. Changing the amount means editing `tfvars` and applying, with no code change.
-Status: Planned
+Status: In Progress (2026-12-06, branch `OPS-T08-T09-observability-budget`). Criteria 1 and 2: `infra/modules/ops/budget.tf`, a `{prefix}-monthly` cost budget of `monthly_budget_usd` with an alert at each of `budget_alert_percents` of actual spend and at 100% of forecast spend, all on the alarm topic. The topic now has a policy that lets `budgets.amazonaws.com` (and CloudWatch) publish from this account only. Criterion 3: both are dev variables (`terraform.tfvars.example`). Tests: `infra/modules/ops/tests/ops.tftest.hcl` (`t09_*` runs) and `infra/envs/dev/tests/composition.tftest.hcl`. It's Done when it deploys to dev.
 
 ### OPS-T10: Document and do the manual steps
 Depends on: OPS-T02, OPS-006, OPS-008

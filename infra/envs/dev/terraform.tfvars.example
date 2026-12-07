@@ -29,3 +29,7 @@ schedule_enabled = false
 # discovery_lease_seconds    = 180
 # discovery_interval_seconds = 3600
 # log_retention_days         = 14
+
+# monthly_budget_usd    = 50             # OPS-T09: the AWS Budgets alert
+# budget_alert_percents = [50, 80, 100]  # of actual spend; 100% of forecast is always on
+# bedrock_alarm_percent = 80             # OPS-T08: alarm at this % of the hourly and daily Bedrock caps

@@ -21,6 +21,12 @@ variable "github_repository" {
   default = "lukeacampbell/Froop"
 }
 
+variable "github_repository_immutable" {
+  description = "The repository's immutable OIDC subject prefix (owner@ownerId/repo@repoId). This repository has GitHub's immutable subject claims turned on, so tokens carry this form; null trusts only the name form."
+  type        = string
+  default     = "lukeacampbell@174220044/Froop@1445053829"
+}
+
 variable "deploy_environment" {
   description = "The GitHub environment deploys run in (main only, with an account-owner reviewer; see infra/README.md)."
   type        = string

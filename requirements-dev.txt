@@ -2,3 +2,4 @@
 pytest==8.3.4
 boto3==1.44.14
 moto[dynamodb,s3,sqs]==5.2.6
+ruff==0.17.6

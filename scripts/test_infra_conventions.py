@@ -39,7 +39,7 @@ def test_3_dev_passes_log_retention_days_to_every_module_that_logs():
     assert re.search(r'variable "log_retention_days"', (DEV / "variables.tf").read_text(encoding="utf-8"))
 
 
-def test_3_dev_sets_every_input_the_resumes_module_requires():
+def test_3_every_dev_module_reads_log_retention_days():
     module_vars = "\n".join(tf_text(MODULES / "resumes").values())
     main = (DEV / "main.tf").read_text(encoding="utf-8")
     for name in ("app", "ingestion", "resumes"):

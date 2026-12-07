@@ -14,7 +14,7 @@ Web App and API is how a student gets into Froop and uses it: signing in, upload
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
 Area state: Draft
-Last reviewed: 2026-12-04
+Last reviewed: 2026-12-07
 
 ## Files
 
@@ -23,7 +23,7 @@ Last reviewed: 2026-12-04
 | `AGENTS.md` | This guide | Current. Purpose and ground rules approved by the owner on 2026-11-18. |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Draft. Scope (confirmed), Initial Architecture, Architecture Review (17 findings), Decisions WEB-001 to WEB-014 (Accepted) and WEB-015 (Accepted: one fixed Jobicy feed), Interfaces (WEB-I01 Accepted; WEB-I02 Accepted), and Open Questions have content (WEB-Q01 to WEB-Q08 answered). Requests From Other Areas is empty. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Slightly out of date since 2026-12-02: the job-discovery box and its arrow still say "refresh", which WEB-015 removed. No box or arrow is added or removed. Update the two labels and re-export before the area goes to `In Review`. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | 16 tasks (WEB-T01 to WEB-T16). WEB-T01, WEB-T05, and WEB-T06 are Done. WEB-T02, T03, T04, and T11 are merged and stay In Progress until they are applied or run in CI. WEB-T07 is Planned (its backlog question is answered, 2026-12-05); WEB-T13 is Blocked until WEB-T07 is Done. WEB-T10 is Blocked on DB-I04 amendment A, and WEB-T12 and WEB-T14 are Blocked on WEB-T10. WEB-T07, WEB-T08, WEB-T09, and WEB-T15 have draft PRs open (#56, #62, #58, #60); each PR sets its own task's status in `implementation-plan.md`. The rest are Planned. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | 17 tasks (WEB-T01 to WEB-T17). The API tasks WEB-T01 and WEB-T05 to WEB-T10 are Done. WEB-T02, T03, and T04 are merged and stay In Progress until they are applied. The dashboard screens WEB-T12 to WEB-T15 are Done (2026-12-06): merged, and CI runs the dashboard's lint, type check, tests, and build on `main`. WEB-T11 stays In Progress until sign-in is tried against a real Cognito user pool. WEB-T16 is In Progress: criterion 6 is Done and criterion 1 is built except the required check (OPS-T13); criteria 2, 3, and 5 wait on a Deploy run that succeeds. WEB-T17 (the posting's attribution, WEB-Q10) is Planned. |
 | Code (Phase 2) | `services/api/`, `web/`, and `infra/modules/app/`. | All three are on `main`. `infra/modules/app/` is called from `infra/envs/dev` (OPS-T03) but hasn't been applied. |
 
 Where to look:

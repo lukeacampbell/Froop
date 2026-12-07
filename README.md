@@ -1,17 +1,50 @@
 # Froop
 
-Job discovery now has a working local Jobicy collector: one shared engineering
-feed, resumable pagination, persistent deduplication, and a quiet initial baseline.
-See [setup, output examples, decisions, and next steps](services/scraper/README.md).
+<!-- project-status:start -->
+## Project status
 
-The DynamoDB worker, Lambda container, SQS retry path, hourly schedule and Terraform
-deployment configuration are implemented and locally tested. See the
-[AWS setup and deployment runbook](infra/README.md). Nothing is deployed yet.
+**Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-Greenhouse tools and catalog data live separately on `feature/JDM-T01-greenhouse-local`; they are not included on this branch. Resume matching, PDF generation,
-and email delivery are not connected yet.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo.
 
-Owner-specific [Jobicy planning requests](planning/architecture/job-discovery-and-matching/architecture.md#jobicy-change-requests-2026-12-01) are recorded for teammate review.
+**Tasks** (from each area's `implementation-plan.md`)
+
+| Area | Done | In progress | Planned | Blocked |
+|---|---|---|---|---|
+| Experience bank (Ryan) | 9/12 | 2 | 1 | 0 |
+| Delivery (Ryan) | 6/7 | 1 | 0 | 0 |
+| Web app & API (Graham) | 14/17 | 2 | 1 | 0 |
+| Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
+| Database (shared) | 2/3 | 1 | 0 | 0 |
+| Build & operation (shared) | 4/13 | 6 | 2 | 1 |
+| **Total** | **36/65** | **17** | **4** | **8** |
+
+Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
+
+**AWS deploy** (from the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md))
+
+| Stage | Done | In progress | Blocked |
+|---|---|---|---|
+| Account and manual steps | 10/12 | 1 | 0 |
+| GitHub settings | 3/5 | 1 | 0 |
+| Code merged before first apply | 4/9 | 2 | 2 |
+| Terraform applies | 8/11 | 0 | 1 |
+| End-to-end smoke test | 1/7 | 1 | 0 |
+| Blockers and risks resolved | 1/7 | 0 | 2 |
+| **Total** | **27/51** | **5** | **5** |
+
+**Blocking the demo**
+
+| Blocker | Owner | Unblocks |
+|---|---|---|
+| Accept DB-I04 amendment D (recovery checkpoint) | Luke | Key builder PR #82, then JDM-T10 |
+| Matcher ranking, matches, render payloads (JDM-T06 to T08) | Luke | Matches and resumes in the demo |
+| Matcher infrastructure and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying the parser, Renderer and Notifier (AWS-33) |
+| Accept DEL-028 (backfill delivery) | Luke | Backfill (JDM-T13) |
+| Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
+<!-- project-status:end -->
+
+Froop finds internship postings from the Jobicy feed and builds a tailored one-page LaTeX resume for each match, using only the student's own words. The design lives in [planning/](planning/); the AWS rollout is tracked in the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md). For the local Jobicy collector, see [services/scraper/README.md](services/scraper/README.md); for the infrastructure, see [infra/README.md](infra/README.md).
 
 ## Running the unit tests
 
@@ -40,3 +73,7 @@ python scripts/build_images.py --dry-run           # print the docker commands o
 ```
 
 Each Dockerfile sets `CMD` (its handler entry point) and `FROOP_REQUIRED_ENV`: the variables the function can't run without. A function with one missing fails at start-up and names it.
+
+## CI and deploys
+
+`.github/workflows/ci.yml` runs on every pull request: lint (`ruff` for errors that break code, `terraform fmt`), every folder's unit tests, the dashboard's checks when it changed, `terraform validate` and `terraform test`, dev's plan with the read-only role, a build of each changed image, and the Renderer's TeX tests inside its image. `.github/workflows/deploy.yml` runs on every push to `main`: the same checks, then the changed images, `terraform apply` for dev (the only environment), and the dashboard. Both reach AWS only through OIDC; the repository variables they read are listed in `infra/bootstrap/README.md`.

@@ -41,13 +41,15 @@ Then:
 
 ## Hand the outputs to CI (OPS-T11 criterion 5)
 
-`terraform output` gives the values. In GitHub, create the environment `froop-dev` with a deployment-branch rule of **main only** and an account-owner reviewer, then set these variables (identifiers, not secrets):
+`terraform output` gives the values. In GitHub, create the environment `froop-dev` with a deployment-branch rule of **main only** and an account-owner reviewer, then set these variables (identifiers, not secrets) as **repository** variables. `ci.yml`'s pull-request plan job runs in no environment (the plan role trusts pull requests, not an environment), so it can't read an environment's variables; the deploy jobs run in `froop-dev` and read the repository's too. Each deploy job (`images`, `terraform`, `dashboard`) waits for the environment's reviewer, so one deploy asks for three approvals.
 
 | Variable | Value |
 |---|---|
 | `AWS_ACCOUNT_ID` | the account ID |
 | `AWS_REGION` | `us-east-1` |
 | `AWS_DEPLOY_ROLE_ARN` | `deploy_role_arn` |
+| `AWS_PLAN_ROLE_ARN` | `plan_role_arn` (`ci.yml`'s read-only plan on pull requests; the plan is skipped, with a notice, until this and the variables above are set) |
+| `TF_VARS_JSON` | optional: dev's other settings as one line of JSON, written to `infra/envs/dev/ci.auto.tfvars.json` (the sender address, alarm emails, callback URLs, `render_queue`, and so on; see `terraform.tfvars.example`) |
 | `TF_STATE_BUCKET` | `state_bucket` |
 | `FROOP_PERMISSIONS_BOUNDARY_ARN` | `permissions_boundary_arn` |
 | `SCRAPER_ECR_REPOSITORY_URL` | `ecr_repository_urls["scraper"]` (likewise for the other images, OPS-T05) |

@@ -43,7 +43,7 @@ Acceptance criteria:
 4. Recover due deferred_budget work after its reset, waiting_bank when a bank is current, and abandoned ranking after lease expiry. Bound pages and attempts, and retain replayable state after interruption. Recovery must work with the deployed Jobicy schedule under JDM-014.
 5. JDM-T07 owns atomic match creation and immutable snapshots, including the 128 KiB snapshot and 300 KiB item bounds. JDM-T02 replay must preserve progress for existing work.
 Scope of #46 to #48: fan-out, unsent pending dispatch and fenced claims. Criterion 4 remains open after those slices. The deployed worker reads its page budget from environment configuration, uses the Lambda region and clears matchQueueSentAt on return to pending.
-Status: Planned (JDM-004, JDM-I02 and DB-I04 amendment C accepted). Deployment of scheduled recovery depends on the OPS-I05 scheduling amendment.
+Status: In Progress. The Matcher recovery page handles the four new-match states in criterion 4. JDM-T10 still needs to wire the hourly worker, time budget, and durable checkpoint under OPS-I05.
 
 New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
 `fanout_pending_page(client, table, posting_key)` per pending posting and continue
@@ -53,8 +53,10 @@ acknowledges the posting after the final page. The subscriber GSI is eventually
 consistent. First-subscription backfill covers enrollment and remains separate.
 With a match queue URL, fan-out sends the JDM-I02 reference after work admission.
 The sender records matchQueueSentAt only after SQS accepts the message. The
-standalone match_dispatch.py recovery pass pages through unsent pending new-match
-work, including work created before this handoff. An uncertain send can produce
+standalone match_dispatch.py recovery pass pages through unsent pending work, due budget
+resets, expired ranking leases, and waits with a current bank (EB-I03). It orders eligible
+work within a page by due time, preserves saved rankings and attempt counts, and returns
+the scan cursor only after all sends on that page succeed. An uncertain send can produce
 duplicate references to the same work. The ranking_lease.py consumer accepts a JDM-I02 reference, rechecks membership and
 conditionally takes an expiring lease. Each takeover increments leaseGeneration
 and attemptCount. Ranking result transactions must update the Work row using
@@ -129,7 +131,8 @@ Acceptance criteria:
 2. Per-match regeneration authorizes ownership and uses retained posting details even when the original posting is gone.
 3. Command retries with the same request ID do not create a second operation; new requests receive monotonically increasing generations.
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
-Status: Blocked (DB-I04 regeneration amendment; JDM-011 Accepted 2026-11-23; predecessor tasks pending; WEB-T10 linked)
+JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. Coordinate the proposed shared send marker with DB-I04 and WEB-T10 owners before deployment (OPS-I05 recovery amendment). Test both an API send failure and a lost acknowledgement against the same command identity.
+Status: Blocked on predecessor tasks. DB-I04 regeneration amendment A is accepted and WEB-T10 is merged.
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
 

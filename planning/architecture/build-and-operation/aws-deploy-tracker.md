@@ -18,7 +18,7 @@
 | AWS-01 | Account hygiene: root MFA, no root keys, billing alerts, Cost Explorer, S3 account-level Block Public Access | Ryan | none | In progress | Account-level S3 Block Public Access on, verified 2026-12-06. Admin MFA skipped by Ryan's decision (2026-12-06) for the course timeline; revisit if the account outlives the course | OPS-T11 c1 |
 | AWS-02 | Teammate IAM users and group `froop-developers` | Ryan | none | Done | Created 2026-12-02 (users, group, two policies, password policy) | OPS-T11 c3 |
 | AWS-03 | Lambda concurrency quota (at least 50) | Ryan | none | Done | Limit is 1,000, checked read-only 2026-12-03 | OPS-T11 c7 |
-| AWS-04 | Credits and free-tier check, written in the runbook | Ryan | none | Not started | Listed under "Still to do" in OPS-T11 | OPS-T11 c2 |
+| AWS-04 | Credits and free-tier check, written in the runbook | Ryan | none | Done | Checked 2026-12-07 (Cost Explorer, Free Tier API): AWS free plan, about $199.84 of credits left, plan expires 2027-03-02. Credits have offset all spend so far (ECR, S3, DynamoDB, API Gateway, Secrets Manager; about $0.11). Bedrock not used yet, so its coverage shows after the first parse; free-plan credits apply to Bedrock usage per AWS's free-plan terms | OPS-T11 c2 |
 | AWS-05 | Bedrock model access for the parser model (Amazon Nova Micro, `us.amazon.nova-micro-v1:0`) | Ryan | none | Done | AVAILABLE and AUTHORIZED, no form needed (checked 2026-12-03) | OPS-T11 c8, EB-024 |
 | AWS-06 | Decide and enable the Matcher model; record its price | Ryan, Luke | none | Done | Ryan Fusco chose Amazon Nova Micro (`us.amazon.nova-micro-v1:0`) for the Matcher, same as the parser (2026-12-06); Luke to confirm for ranking quality | OPS-T11 c8, JDM-T05 |
 | AWS-07 | `bedrock_pricing` value for the reservation package (version, per-token prices) | Luke, Ryan | AWS-05, AWS-06 | Done | Price verified with the AWS Price List API 2026-12-06 (35 / 140 micro-USD per 1000 tokens); set in TF_VARS_JSON as version `aws-price-list-2026-12-06` | JDM-I04 |
@@ -94,7 +94,7 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 | AWS-47 | Bedrock cost: caps are `cost_cap_*` variables; budget alert not built (OPS-T09) | Ryan | AWS-25a | Not started | | OPS-002, OPS-T09 |
 | AWS-48 | SES sandbox: only verified recipients can receive mail; production access is a separate request | Ryan | AWS-08 | Not started | | OPS-008 |
 | AWS-49 | Two deploy paths (`discovery.yml` and `deploy.yml`) share one state and lock; use one at a time | Luke, Ryan | AWS-21 | Not started | JDM-Q10 temporary exception | OPS-I01 |
-| AWS-50 | Teardown after the course (OPS-T12) awaits account setup and the teardown date | Ryan | AWS-44 | Blocked | | OPS-T12 |
+| AWS-50 | Teardown after the course (OPS-T12) awaits account setup and the teardown date | Ryan | AWS-44 | Blocked | OPS-T11 criterion 2 done 2026-12-07; waits on the end of the course and the teardown date (OPS-T12 criterion 1). Ordered checklist prepared in OPS-T12 | OPS-T12 |
 
 ## Critical path (2026-12-06)
 

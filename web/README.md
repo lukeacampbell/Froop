@@ -24,6 +24,7 @@ Run these in `web/`, with Node 22 or later:
 npm ci
 npm test            # unit tests (Vitest, jsdom, React Testing Library)
 npm run typecheck
+npm run lint        # ESLint; any warning fails
 npm run build       # needs the four settings below
 npm run dev         # http://localhost:5173
 ```

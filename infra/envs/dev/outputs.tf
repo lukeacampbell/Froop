@@ -10,6 +10,7 @@ output "api_url" { value = one(module.app[*].api_url) }
 output "dashboard_url" { value = one(module.app[*].dashboard_url) }
 output "user_pool_client_id" { value = one(module.app[*].user_pool_client_id) }
 output "hosted_ui_domain" { value = one(module.app[*].hosted_ui_domain) }
+output "issuer_url" { value = one(module.app[*].issuer_url) }
 output "cloudfront_key_pair_id" { value = one(module.app[*].cloudfront_key_pair_id) }
 output "distribution_id" { value = one(module.app[*].distribution_id) }
 

@@ -71,7 +71,7 @@ Consequences:
 
 ## Access Patterns
 
-Every way the data is read or written. They come from the RFC (pp.4–5) and the decisions since. Rows follow their defining contracts; only the regeneration amendment (DB-I04 amendment A) remains Proposed. Nothing goes into the table design unless a row here needs it.
+Every way the data is read or written. They come from the RFC (pp.4–5) and the decisions since. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) is Accepted (2026-12-06). Nothing goes into the table design unless a row here needs it.
 
 | ID | Access pattern | Needed by | Served by | Source |
 |---|---|---|---|---|
@@ -95,15 +95,16 @@ Every way the data is read or written. They come from the RFC (pp.4–5) and the
 | DB-AP18 | *Superseded by DB-AP25 (2026-12-02).* Persist dispatcher continuation/lease | dispatcher | SYSTEM#JDM / DISPATCH#{passType} | JDM-003 |
 | DB-AP19 | *Superseded for Jobicy (2026-12-02): no private sources (WEB-015).* List a user's private sources | web-app-and-api | GSI1 `USER#{sub}#SOURCES` (DB-I04) | RFC p.5, DB-I04 |
 | DB-AP20 | *Superseded by DB-AP23 (2026-12-02): feed absence isn't closure (JDM-013).* List a board's postings, to reconcile after a complete poll | job-discovery-and-matching | GSI1 `BOARD#{boardToken}#POSTINGS` (DB-I04) | JDM-002, DB-I04 |
-| DB-AP21 | Admit a regeneration request: request key, work item, and the match's active request, in one transaction | web-app-and-api (per match), job-discovery-and-matching (fan-out children) | `USER#{sub}` / `REGENREQ#…`, `WORK#…`, `MATCH#…` (DB-I04 amendment A, Proposed) | JDM-I05, WEB-013 |
-| DB-AP22 | Save and resume an upload regeneration's fan-out position | job-discovery-and-matching | `USER#{sub}` / `WORK#regen-upload:{docId}`, `fanoutCursor` (DB-I04 amendment A, Proposed) | JDM-I05 |
+| DB-AP21 | Admit a regeneration request: request key, work item, and the match's active request, in one transaction | web-app-and-api (per match), job-discovery-and-matching (fan-out children) | `USER#{sub}` / `REGENREQ#…`, `WORK#…`, `MATCH#…` (DB-I04 amendment A) | JDM-I05, WEB-013 |
+| DB-AP22 | Save and resume an upload regeneration's fan-out position | job-discovery-and-matching | `USER#{sub}` / `WORK#regen-upload:{docId}`, `fanoutCursor` (DB-I04 amendment A) | JDM-I05 |
 | DB-AP23 | List a source's recent postings, newest published first, for a new subscriber's first matches | job-discovery-and-matching | GSI1 `SOURCE#{sourceId}#POSTINGS` / `{publishedAt}#{postingKey}`, descending | DB-I04 amendment B revision 2, JDM-I01 amendment A |
 | DB-AP24 | Query, then acknowledge, pending discoveries | job-discovery-and-matching | `SOURCE#{sourceId}` / `begins_with(SK, "PENDING#")`, paginated | DB-I04 amendment B revision 2 |
 | DB-AP25 | Claim, save, and resume the feed's discovery checkpoint | job-discovery-and-matching (scraper) | `SOURCE#{sourceId}` / `DISCOVERY`, fenced conditional updates | DB-I04 amendment B, JDM-014 |
+| DB-AP26 | *Proposed.* Claim, save, resume, and clear the Matcher recovery sweep's checkpoint | job-discovery-and-matching (Matcher recovery worker, JDM-T10) | `SYSTEM#JDM` / `RECOVERY#{sweep}`, fenced conditional updates | DB-I04 amendment D, OPS-I05 |
 
 ## Item Types
 
-The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) remains Proposed. The digest send claim (DEL-027) is Accepted (2026-12-06).
+The item types listed in RFC p.5. Rows follow their defining contracts; the regeneration amendment (DB-I04 amendment A) is Accepted (2026-12-06). The digest send claim (DEL-027) is Accepted (2026-12-06).
 
 | Item type | `PK` | `SK` | Written by (area) | Read by | Definition |
 |---|---|---|---|---|---|
@@ -120,7 +121,8 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Discovery checkpoint (`DiscoveryCheckpoint`) | `SOURCE#{sourceId}` | `DISCOVERY` | job-discovery-and-matching (scraper) | scraper | DB-I04 amendment B |
 | Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | scraper creates; Matcher checkpoints subscriberCursor and acknowledges | Matcher | DB-I04 amendments B and C |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
-| Regeneration request key | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Proposed) |
+| Recovery checkpoint (`RecoveryCheckpoint`, *Proposed*) | `SYSTEM#JDM` | `RECOVERY#{sweep}` | job-discovery-and-matching (Matcher recovery worker) | Matcher recovery worker | DB-I04 amendment D (Proposed) |
+| Regeneration request key (`RegenerationRequest`) | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Accepted) |
 | Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
 
 ## Interfaces
@@ -224,6 +226,15 @@ Contract: adds to DB-I04. Every field DB-I04 already defines is unchanged.
 - **New access patterns:** DB-AP21 (admit a regeneration request in one transaction) and DB-AP22 (save and resume the fan-out cursor). Finding pending commands reuses DB-AP16, and choosing matches reuses DB-AP13.
 Accepted by: Ryan Fusco (2026-11-23), Graham Cohick (2026-11-23), Luke Campbell (2026-12-06, Matcher consumer and database co-owner). Retaining the durable command and generation lets replay preserve the intended match and delivery state.
 
+**Proposed extension (2026-12-06): the send marker on regeneration work.** Proposed by Luke Campbell in the OPS-I05 recovery amendment (PR #72), and written here by Graham Cohick, whose API creates the commands.
+- `matchQueueSentAt`, which amendment C defines for `new_match` work, also applies to `upload_regenerate` and `per_match_regenerate` work. It is the epoch second at which SQS accepted the command's JDM-I02 reference.
+- Whoever sends the reference (the API after it writes the command, or the Matcher's recovery sender) sets it with one conditional update: only while `state` is `pending`, the marker is absent and `leaseGeneration` matches the send attempt (zero for the initial API send). A command the Matcher has already claimed is left alone.
+- A pending command without the marker, including one written before this extension, is eligible for the recovery scan (DB-AP16). JDM-T09 owns that recovery.
+- Setting it is best effort. If the update is lost after a successful send, recovery sends the same deterministic work ID once more, and the consumer's conditional claim makes the repeat harmless.
+- As for `new_match` work, clear it when returning a command to `pending` for redispatch.
+
+Status: Accepted (2026-12-06). Accepted by: Graham Cohick (2026-12-06, API owner and database co-owner). Accepted by: Luke Campbell (2026-12-06, Matcher consumer). Accepted by: Ryan Fusco (2026-12-06, database co-owner).
+
 #### DB-I04 amendment C: Jobicy Matcher work and enrollment receipts
 
 Status: Accepted. Accepted by: Luke Campbell (2026-12-05), Ryan Fusco (2026-12-05, build-and-operation and database co-owner) and Graham Cohick (2026-12-05, build-and-operation and database co-owner; JDM-I02 producer), per the conditional acceptance recorded in Ryan’s review of PR #52.
@@ -235,6 +246,26 @@ Access patterns reuse DB-AP16 for work recovery, DB-AP23 for enrollment selectio
 - Enrollment-created new-match work carries discoveryOrigin=subscription_backfill. JDM-T07 stores deliveryMode=daily on a newly created backlog match. Existing work preserves its origin and progress.
 - One completed Work receipt per user at backfill:jobicy.engineering has workType=subscription_backfill, subscriptionCreatedAt and ordered postingKeys (up to 25). Commit it with the selected work, checking current membership and settings. Re-enrollment may replace it only under the new membership timestamp; replay returns the original selection. Receipts do not enter the match queue.
 - Ranking uses the existing renderPayload (serialized JDM-I03 payload, at most 200 KiB), docId and rankingVersion fields.
+
+#### DB-I04 amendment D: Matcher recovery checkpoint
+
+Status: Proposed (2026-12-07). Drafted by Ryan Fusco for OPS-I05's Matcher recovery amendment (Ryan's condition 3), which gates the JDM-T10 recovery worker's deployment on this item and its DB-T02 key builder.
+Written by: job-discovery-and-matching (the Matcher recovery worker, JDM-T10; JDM-T09 may add its own sweep)
+Consumers: job-discovery-and-matching
+Contract: adds one item type to DB-I04. Every existing field and key is unchanged.
+- **Key:** `PK=SYSTEM#JDM`, `SK=RECOVERY#{sweep}`; `itemType=RecoveryCheckpoint`. `sweep` names one paginated recovery scan (DB-AP16) and matches `[a-z0-9_-]{1,64}`. The JDM-T10 worker uses `matcher`. It's a platform singleton, keyed like the superseded dispatcher checkpoint (`SYSTEM#JDM` / `DISPATCH#…`), because the sweep covers every student's partition and belongs to no source (unlike `SOURCE#{sourceId}` / `DISCOVERY`). The keys come only from `froop_keys.recovery_checkpoint(sweep)`, which returns `PK` and `SK` only: no index keys, so the item never appears in GSI1 to GSI3.
+- **Fields:**
+  - `lastEvaluatedKey`: the base-table Scan's `LastEvaluatedKey` (a map of string `PK` and `SK`) after the last *completed* page. Absent means the next run starts a new sweep from the beginning.
+  - `sweepStartedAt`: epoch seconds when the current sweep began. `lastSweepCompletedAt`: epoch seconds when the last full sweep finished, so operations can measure sweep time (OPS-I05).
+  - Fencing: `leaseOwner` (a unique invocation token, such as the Lambda request ID), `leaseUntil` (epoch seconds), and `leaseGeneration` (an integer, raised by 1 on every claim). `updatedAt` (epoch seconds).
+- **Claim:** at the start of a run, one conditional update creates the item if it's missing, or takes it over if the lease has expired: condition `attribute_not_exists(PK) OR leaseUntil <= :now`; set `leaseOwner`, `leaseUntil = :now + lease`, `leaseGeneration = if_not_exists(leaseGeneration, 0) + 1`, and `sweepStartedAt` if no cursor is stored. The lease is at least the function timeout (120 seconds, OPS-I05), from configuration (OPS-I01). If the claim fails, another run holds the sweep: this run exits without scanning.
+- **Save after each completed page:** set `lastEvaluatedKey` (or, after the final page, remove it and set `lastSweepCompletedAt`), with the condition `leaseOwner = :me AND leaseGeneration = :gen`. A stale run whose lease was taken over fails the condition and stops, so cursors never move backwards or skip a page. A page interrupted before this write is repeated by the next run; recovery actions are already idempotent (conditional claims, deterministic work IDs).
+- **Release:** at the end of a run, set `leaseUntil = :now` under the same fence, so the next hourly run doesn't wait for expiry. A lost release only delays the next run until `leaseUntil`.
+- **The sweep skips this item.** It lives in the scanned table, and the worker processes only `itemType=Work`. A malformed `lastEvaluatedKey` is logged (no key values) and cleared under the fence, which restarts the sweep rather than stalling it.
+- **Retention:** no TTL. One item per sweep, a few hundred bytes.
+- **New access pattern:** DB-AP26 (claim, save, resume, and clear the recovery checkpoint). The scan itself stays DB-AP16.
+
+Accepted by: Ryan Fusco (2026-12-07), Graham Cohick (2026-12-07). Waiting for: Luke Campbell (Matcher owner and database co-owner).
 
 #### DB-I05: Profile and Settings items
 Status: Accepted (2026-11-19). Proposed by Graham Cohick, whose area writes both items (answers his part of DB-Q01). Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
@@ -438,5 +469,5 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | DB-Q11 | this file | Resolved 2026-12-06: the match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
-| DB-I04 amendment A | this file | Luke Campbell: review and accept the regeneration amendment (Ryan Fusco and Graham Cohick have accepted). |
+| DB-I04 amendment D | this file; OPS-I05 | Luke Campbell: accept (or amend) the Matcher recovery checkpoint item. Its key builder is in a draft PR on branch `DB-T02-recovery-checkpoint-key`. OPS-I05 gates deploying the JDM-T10 recovery worker on both. |
 | JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

@@ -215,7 +215,8 @@ export interface components {
         };
         /**
          * MatchOut
-         * @description `GET /matches/{postingKey}` (WEB-I01). `regenerating` waits for DB-I04 amendment A.
+         * @description `GET /matches/{postingKey}` (WEB-I01). `regenerating` is true while the match has an
+         *     active regeneration request (DB-I04 amendment A).
          */
         MatchOut: {
             /** Appliedat */
@@ -229,6 +230,11 @@ export interface components {
             posting: components["schemas"]["PostingOut"];
             /** Postingkey */
             postingKey: string;
+            /**
+             * Regenerating
+             * @default false
+             */
+            regenerating: boolean;
             /** Renderreason */
             renderReason?: string | null;
             /** Renderstatus */
@@ -290,6 +296,14 @@ export interface components {
         ProfileOut: {
             /** Email */
             email: string;
+        };
+        /**
+         * RegenerateOut
+         * @description `POST /matches/{postingKey}/regenerate` (WEB-I01): 202 with the Idempotency-Key as `requestId`.
+         */
+        RegenerateOut: {
+            /** Requestid */
+            requestId: string;
         };
         /** ResumeLink */
         ResumeLink: {
@@ -583,7 +597,9 @@ export interface operations {
     post_regenerate_matches__postingKey__regenerate_post: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
             path: {
                 postingKey: string;
             };
@@ -592,12 +608,12 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            200: {
+            202: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["RegenerateOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,17 +1,56 @@
-# OPS-T06 criterion 1 (unit-test part) and criterion 5: every pull request runs
-# every folder's unit tests, with no AWS account and no Docker. Linting and the
-# Terraform fmt/validate/plan steps come with the rest of OPS-T06.
+# OPS-T06 criterion 1: every pull request is linted, unit-tested, checked with Terraform
+# (fmt, validate, test, and a plan with the read-only role), and the images it changes are built.
+# deploy.yml calls this workflow before it deploys (criterion 2: unit tests first).
+# Unit tests need no AWS account and no Docker (criterion 5, OPS-005); only the image jobs use Docker.
+# Making this a required check on `main` (criterion 4) is a repository setting for Luke Campbell (OPS-T13).
 name: CI
 
 on:
   pull_request:
   push:
     branches: [main]
+  workflow_call:
 
 permissions:
   contents: read
 
+env:
+  TERRAFORM_VERSION: '1.14.0'
+
 jobs:
+  changes:
+    name: What changed
+    runs-on: ubuntu-latest
+    outputs:
+      images: ${{ steps.changes.outputs.images }}
+      web: ${{ steps.changes.outputs.web }}
+      tex: ${{ steps.changes.outputs.tex }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - id: changes
+        run: |
+          base='${{ github.event.pull_request.base.sha || github.event.before }}'
+          python3 scripts/ci_images.py changes "$base" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
+
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Install ruff at the version requirements-dev.txt pins
+        run: python -m pip install "$(grep '^ruff==' requirements-dev.txt)"
+      - name: Python (errors that break code; the rules are in pyproject.toml)
+        run: ruff check .
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - name: Terraform formatting
+        run: terraform fmt -check -recursive infra
+
   unit-tests:
     runs-on: ubuntu-latest
     steps:
@@ -28,7 +67,190 @@ jobs:
             elif [ -f "$dir/requirements.txt" ]; then python -m pip install -r "$dir/requirements.txt"; fi
           done
       - run: python scripts/run_tests.py
-      - name: The IAM check (OPS-T07) and the deploy plan check (OPS-T03)
+      - name: The repository's own checks (IAM, plans, images, infra conventions) and the IAM scan
         run: |
-          python -m pytest -q scripts/test_check_iam.py scripts/test_check_plan.py
+          python -m pytest -q scripts
           python scripts/check_iam.py
+
+  web:
+    name: Dashboard (type check, tests, build)
+    needs: changes
+    if: needs.changes.outputs.web == 'true'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: Build (the settings are placeholders; deploy.yml builds with dev's)
+        run: npm run build
+        env:
+          VITE_API_URL: https://api.example.invalid
+          VITE_COGNITO_AUTHORITY: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_example
+          VITE_COGNITO_CLIENT_ID: example
+          VITE_COGNITO_DOMAIN: example.auth.us-east-1.amazoncognito.com
+
+  terraform:
+    name: Terraform validate and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - name: validate, then test (mocked provider, no AWS) every configuration that has tests
+        run: |
+          set -euo pipefail
+          for dir in infra/bootstrap infra/modules/* infra/envs/dev; do
+            [ -n "$(ls "$dir"/*.tf 2>/dev/null)" ] || continue
+            echo "== $dir"
+            terraform -chdir="$dir" init -backend=false -input=false
+            terraform -chdir="$dir" validate
+            if ls "$dir"/tests/*.tftest.hcl >/dev/null 2>&1; then terraform -chdir="$dir" test; fi
+          done
+
+  terraform-plan:
+    name: Terraform plan for dev (read-only role)
+    needs: [lint, terraform]
+    # OIDC tokens aren't issued to pull requests from forks, and deploy.yml's call to this workflow is a push.
+    if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scripts/ci_images.py digests walks the commit's ancestors to find unchanged images
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Is the AWS side set up?
+        id: configured
+        run: |
+          missing=''
+          for name in AWS_REGION AWS_ACCOUNT_ID AWS_PLAN_ROLE_ARN TF_STATE_BUCKET; do
+            case "$name" in
+              AWS_REGION) value="$AWS_REGION" ;;
+              AWS_ACCOUNT_ID) value='${{ vars.AWS_ACCOUNT_ID }}' ;;
+              AWS_PLAN_ROLE_ARN) value='${{ vars.AWS_PLAN_ROLE_ARN }}' ;;
+              TF_STATE_BUCKET) value='${{ vars.TF_STATE_BUCKET }}' ;;
+            esac
+            [ -n "$value" ] || missing="$missing $name"
+          done
+          if [ -n "$missing" ]; then
+            echo "::notice::The plan was skipped: set the repository variables$missing (infra/bootstrap/README.md)."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.configured.outputs.ready == 'true'
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - if: steps.configured.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+      - name: Plan with the read-only role, taking no lock and applying nothing
+        if: steps.configured.outputs.ready == 'true'
+        shell: bash
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+          TF_VAR_aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+          TF_VAR_permissions_boundary_arn: ${{ vars.FROOP_PERMISSIONS_BOUNDARY_ARN }}
+          TF_VARS_JSON: ${{ vars.TF_VARS_JSON }}
+        run: |
+          set -euo pipefail
+          python -m pip install -q boto3==1.44.14
+          # The images the environment already runs, pinned by digest (scripts/ci_images.py), so the plan
+          # shows this change and not the removal of every module.
+          python scripts/ci_images.py digests "$GITHUB_SHA" >> "$GITHUB_ENV" || echo "::warning::No image digests were found."
+          set -a; . "$GITHUB_ENV"; set +a
+          if [ -n "${TF_VARS_JSON:-}" ]; then printf '%s' "$TF_VARS_JSON" > infra/envs/dev/ci.auto.tfvars.json; fi
+          terraform -chdir=infra/envs/dev init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=froop/dev/terraform.tfstate" -backend-config="region=$AWS_REGION" \
+            -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          terraform -chdir=infra/envs/dev plan -input=false -lock=false -out=ci.tfplan | tee plan.txt
+          terraform -chdir=infra/envs/dev show -json ci.tfplan > plan.json
+          python scripts/check_plan.py plan.json || echo "::warning::This plan deletes or replaces resources. deploy.yml refuses that."
+          { echo '### Terraform plan for dev'; echo '```'; tail -n 40 plan.txt | sed 's/\x1b\[[0-9;]*m//g'; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+  images:
+    name: Build the changed images
+    needs: changes
+    if: needs.changes.outputs.images != ''
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Build the base and every changed image except the renderer (its job below builds and tests it)
+        run: |
+          set -euo pipefail
+          only=''
+          for name in ${{ needs.changes.outputs.images }}; do [ "$name" = renderer ] || only="$only $name"; done
+          [ -n "$only" ] || { echo "Only the renderer changed."; exit 0; }
+          python scripts/build_images.py --sha "$GITHUB_SHA" --only $only
+      - name: Each image fails at start-up with a clear message when its configuration is missing (OPS-T05 criterion 3)
+        run: |
+          set -uo pipefail
+          for image in $(docker images --format '{{.Repository}}:{{.Tag}}' | grep "^froop-.*:$GITHUB_SHA$" | grep -v '^froop-base:'); do
+            out="$(docker run --rm --platform linux/amd64 "$image" 2>&1)" && code=0 || code=$?
+            echo "$image -> exit $code"
+            [ "$code" -eq 1 ] && echo "$out" | grep -q 'missing required environment variable' \
+              || { echo "$out"; echo "::error::$image didn't stop at start-up with the missing-variable message"; exit 1; }
+          done
+
+  renderer-tex-tests:
+    name: Renderer TeX tests (in the renderer image)
+    needs: changes
+    # DEL-T01 to DEL-T03: the compile, fitting, and end-to-end tests need pdflatex, which only this image has.
+    if: needs.changes.outputs.tex == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - name: Build the base and renderer images
+        run: python scripts/build_images.py --sha "$GITHUB_SHA" --only renderer
+      - name: The renderer image stops at start-up with the missing-variable message (OPS-T05 criterion 3)
+        run: |
+          set -uo pipefail
+          # `&& ... || code=$?`: the step runs with -e, and the container is meant to exit 1.
+          out="$(docker run --rm --platform linux/amd64 "froop-renderer:$GITHUB_SHA" 2>&1)" && code=0 || code=$?
+          echo "$out"
+          [ "$code" -eq 1 ] && echo "$out" | grep -q 'missing required environment variable'
+      - name: Run the Renderer's tests inside the image, where pdflatex exists
+        run: |
+          set -euo pipefail
+          # The repository is mounted read-only; the image's own Python and TeX run the tests, so
+          # the tests that skip without TeX run for real. Only /tmp is written to, as in Lambda.
+          docker run --rm --platform linux/amd64 --entrypoint /bin/sh \
+            -v "$PWD:/repo:ro" -e PYTHONDONTWRITEBYTECODE=1 -e PIP_ROOT_USER_ACTION=ignore \
+            "froop-renderer:$GITHUB_SHA" -c '
+              set -e
+              python -m pip install --quiet --target /tmp/deps -r /repo/requirements-dev.txt
+              cd /repo
+              PYTHONPATH=/tmp/deps:/repo/libs python -m pytest -p no:cacheprovider -rs services/renderer
+            ' 2>&1 | tee tex-tests.txt
+          if grep -q "pdflatex isn't installed" tex-tests.txt; then
+            echo "::error::A TeX test was skipped inside the Renderer image: pdflatex wasn't found."
+            exit 1
+          fi

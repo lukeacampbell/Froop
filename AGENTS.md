@@ -82,6 +82,45 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **If the package you need isn't built yet,** code against its interface in `architecture.md` with a fake in your own tests, and switch to the real package when it lands. Don't wait, and don't build it yourself.
 - **Each folder tests on its own.** `python scripts/run_tests.py <folder>` runs one folder's tests; with no argument it runs every folder, each in its own process (see the root `README.md`).
 
+## AWS deploy tracker
+
+`planning/architecture/build-and-operation/aws-deploy-tracker.md` is the living checklist for getting Froop onto AWS dev (due 2026-12-09).
+- Read it before any AWS or deploy work.
+- Whoever performs, verifies, or unblocks an AWS step updates that step's row in the same change: status, evidence, and date.
+- It never contains secrets, secret ARNs, email addresses, or tokens.
+- Planning-only edits to it may go straight to `main`. The `aws-deploy-tracker` subagent (`.claude/agents/`) can reconcile it on request.
+
+## Project status view
+
+`README.md` opens with a **Project status** section (between `<!-- project-status:start -->` and `<!-- project-status:end -->`): the phase, the deadline, task counts per area, deploy-tracker counts per stage, and what blocks the demo.
+
+- **Keep it current.** Any change that moves a task's `Status:` line, changes the phase, or changes an AWS deploy tracker row updates the counts, the "Where we are" line and the date in the same commit.
+- **Count from the source:** the `Status:` lines in each area's `implementation-plan.md` (Done / In Progress / Planned / Blocked) and the Status column of `aws-deploy-tracker.md`. Don't estimate.
+- It is planning, so it may go straight to `main`. Never put secrets, emails or account IDs in it.
+
+## Reconcile at session start and end
+
+Planning, code, PRs and ideas drift apart. Check that they agree at the start and end of each working session, not on every push (too costly).
+
+- **At session start**, after the latest-main check, and before you build anything:
+  - List the open PRs (`gh pr list`). Read any that share your task, or touch your interface or files.
+  - Find the task's `Status:` line. Check that it matches the code and PRs: merged code still marked by its branch, a `Planned` task with an open PR, or a `Done` task with open work.
+  - Search for an open PR for your task ID (`gh pr list --search <TASK-ID>`). If one exists, continue or review it; don't open a second one.
+- **At session end**, before you stop:
+  - Update the `Status:` line of every task you touched.
+  - Update the deploy tracker rows you changed, and the README Project status view.
+  - Record anything the code taught you as a `Proposed` decision or an Open Question.
+  - Note any idea, follow-up, or contradiction you found in the area that owns it, rather than leaving it in chat.
+- **Fix what you own** in the same change. Flag the rest to its owner as an Open Question; don't edit another area.
+- A **long session** also reconciles after each merge it makes. An orchestrator does this once for all its agents, not once for each agent.
+
+## One open pull request per task
+
+Before you open a pull request, search for an open one for the same task (`gh pr list --search <TASK-ID>`).
+- If one exists, add to it or review it.
+- Open a second PR for the same task only when it is stacked on the first, or is a planned follow-up.
+- In that case, name the other PRs on the `Related PRs:` line of the template. CI's duplicate check fails otherwise (OPS-T06).
+
 ## Git workflow
 
 *Accepted in OPS-016 (`planning/architecture/build-and-operation/architecture.md`, all three owners, 2026-12-02) and in force. The "Start from the latest" rule is a later addition confirmed by Luke Campbell (2026-12-04) and Graham Cohick (2026-12-06). The full rules and their reasons are in OPS-016.*

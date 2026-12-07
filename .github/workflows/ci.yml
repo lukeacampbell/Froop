@@ -7,8 +7,6 @@ name: CI
 
 on:
   pull_request:
-    # edited (a new title or body) re-runs the duplicate-PR check; the defaults are kept. Other jobs skip it.
-    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_call:
@@ -22,7 +20,6 @@ env:
 jobs:
   changes:
     name: What changed
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     outputs:
       images: ${{ steps.changes.outputs.images }}
@@ -37,28 +34,7 @@ jobs:
           base='${{ github.event.pull_request.base.sha || github.event.before }}'
           python3 scripts/ci_images.py changes "$base" "$GITHUB_SHA" | tee -a "$GITHUB_OUTPUT"
 
-  # One open PR per task: fails when another open PR starts with the same task ID, unless this PR is
-  # stacked on it or its description has a `Related PRs: #N` line. Reads PRs only; no secrets, no AWS.
-  duplicate-prs:
-    name: One pull request per task
-    if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version-file: .python-version
-      - run: python scripts/check_duplicate_prs.py "$PR_NUMBER"
-        env:
-          GH_TOKEN: ${{ github.token }}
-          GH_REPO: ${{ github.repository }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
-
   lint:
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,7 +52,6 @@ jobs:
         run: terraform fmt -check -recursive infra
 
   unit-tests:
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -128,7 +103,6 @@ jobs:
 
   terraform:
     name: Terraform validate and test
-    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

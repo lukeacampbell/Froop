@@ -136,9 +136,17 @@ def test_1_the_tex_install_uses_pinned_mirrors_with_timeouts_and_a_bounded_retry
     assert "timeout 600 tlmgr" in packages and "-ge 3" in packages
 
 
-def test_6_ci_reruns_the_duplicate_check_when_a_pr_is_edited_and_other_jobs_skip_that():
+def test_6_duplicate_pr_check_lives_in_its_own_workflow_that_runs_on_edited():
+    meta = (WORKFLOWS / "pr-metadata.yml").read_text(encoding="utf-8")
+    assert re.search(r"types: \[opened, synchronize, reopened, edited\]", meta.split("\njobs:\n")[0])
+    meta_jobs = jobs(meta)
+    assert list(meta_jobs) == ["duplicate-prs"]
+    assert "name: One pull request per task" in meta_jobs["duplicate-prs"]
+    assert "scripts/check_duplicate_prs.py" in meta_jobs["duplicate-prs"]
+    assert "duplicate-prs" not in CI_JOBS and "One pull request per task" not in CI
+
+
+def test_6_ci_does_not_run_on_edited_so_no_skipped_required_checks_appear():
     trigger = CI.split("\njobs:\n")[0]
-    assert re.search(r"types: \[opened, synchronize, reopened, edited\]", trigger)
-    assert "edited" not in CI_JOBS["duplicate-prs"]
-    for name in ("changes", "lint", "unit-tests", "terraform"):
-        assert "github.event.action != 'edited'" in CI_JOBS[name]
+    assert "edited" not in trigger
+    assert "github.event.action" not in CI

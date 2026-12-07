@@ -14,10 +14,10 @@
 | Experience bank (Ryan) | 9/12 | 2 | 1 | 0 |
 | Delivery (Ryan) | 6/7 | 1 | 0 | 0 |
 | Web app & API (Graham) | 14/17 | 2 | 1 | 0 |
-| Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
+| Discovery & matching (Luke) | 1/13 | 6 | 0 | 6 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
 | Build & operation (shared) | 4/13 | 6 | 2 | 1 |
-| **Total** | **36/65** | **17** | **4** | **8** |
+| **Total** | **36/65** | **18** | **4** | **7** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 
@@ -37,10 +37,10 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
-| Accept DB-I04 amendment D (recovery checkpoint) | Luke | Key builder PR #82, then JDM-T10 |
+| Merge the recovery checkpoint builder (DB-I04 amendment D accepted) | Database owners | JDM-T10 |
 | Matcher ranking, matches, render payloads (JDM-T06 to T08) | Luke | Matches and resumes in the demo |
 | Matcher infrastructure and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying the parser, Renderer and Notifier (AWS-33) |
-| Accept DEL-028 (backfill delivery) | Luke | Backfill (JDM-T13) |
+| Review enrollment backfill with accepted DEL-028 routing (#51) | Matcher and delivery reviewers | JDM-T13 |
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 

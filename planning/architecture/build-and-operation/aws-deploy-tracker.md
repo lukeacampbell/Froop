@@ -49,7 +49,7 @@
 | AWS-22 | Parser Lambda wiring (EB-T07) | Ryan | none | In progress | PR #32 merged; `tests/parser.tftest.hcl` not run by CI until PR #61 | EB-T07 |
 | AWS-23 | Renderer, Notifier, digest schedules (DEL-T07) | Ryan | none | In progress | PR #40 merged, 7 mocked Terraform checks | DEL-T07 |
 | AWS-24 | App module: Cognito, API Gateway, API Lambda, CloudFront (WEB-T02 to T04) | Graham | none | Done | PRs #9, #30, #31 merged; applied to dev by Deploy run 47729581038 (2026-12-07) | WEB-T02, T03, T04 |
-| AWS-25 | Ingestion module and the recovery worker (JDM-T10) with the OPS-I05 recovery amendment | Luke | OPS-I05 amendment accepted by Ryan and Graham, DB-I04 checkpoint item and key builder | Blocked | OPS-I05 amendment Accepted 2026-12-06 (Ryan, Graham; PR #72 merged). Still blocked on the DB-I04 checkpoint item and its DB-T02 key builder | OPS-I05, JDM-T10 |
+| AWS-25 | Ingestion module and the recovery worker (JDM-T10) with the OPS-I05 recovery amendment | Luke | OPS-I05 amendment accepted by Ryan and Graham, DB-I04 checkpoint item and key builder | Blocked | OPS-I05 amendment Accepted 2026-12-06 (Ryan, Graham; PR #72 merged). DB-I04 amendment D accepted 2026-12-07; its DB-T02 builder is in PR #82 | OPS-I05, JDM-T10 |
 | AWS-25a | OPS-T08 (logging helper, dashboard, alarms) and OPS-T09 (budget alert) | Shared | none | Not started | Both `Planned` | OPS-T08, OPS-T09 |
 
 ## 4. Terraform applies, in order
@@ -89,7 +89,7 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 | ID | Risk | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
 | AWS-44 | All three owners accept the account setup and teardown plans | Ryan, Graham, Luke | none | Done | All three acceptances recorded in the implementation plan, 2026-12-06 | OPS-T11, OPS-T12 |
-| AWS-45 | The DB-I04 recovery checkpoint item and its DB-T02 key builder must exist before JDM-T10 deploys the worker (OPS-I05 condition 3) | Luke, Graham, Ryan | none | Blocked | OPS-I05 amendment Accepted 2026-12-06 after PR #72; only the checkpoint gate remains | OPS-I05 |
+| AWS-45 | The DB-I04 recovery checkpoint item and its DB-T02 key builder must exist before JDM-T10 deploys the worker (OPS-I05 condition 3) | Luke, Graham, Ryan | none | Blocked | OPS-I05 amendment Accepted 2026-12-06 after PR #72; DB-I04 amendment D accepted 2026-12-07; PR #82 remains open | OPS-I05 |
 | AWS-46 | No workflow has run `deploy.yml` on GitHub; Docker and TeX-install steps are untested on a real runner; the TeX install once hung on a CTAN mirror | Ryan | AWS-21 | Not started | PR #61 body | OPS-T06 |
 | AWS-47 | Bedrock cost: caps are `cost_cap_*` variables; budget alert not built (OPS-T09) | Ryan | AWS-25a | Not started | | OPS-002, OPS-T09 |
 | AWS-48 | SES sandbox: only verified recipients can receive mail; production access is a separate request | Ryan | AWS-08 | Not started | | OPS-008 |

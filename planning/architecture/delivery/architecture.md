@@ -536,7 +536,7 @@ Consequences:
 - The Notifier's tests cover runs with disjoint selections, a match rendered after the window's email, and overflow (`services/notifier/test_digest.py`).
 
 ### DEL-028: Backfilled matches for an instant-mode student go to the dashboard and the next digest
-Status: Proposed (Ryan Fusco, delivery owner, 2026-12-06; answers the "pending Ryan" question in `job-discovery-and-matching/architecture.md`). Not Accepted: it changes how the Matcher marks backfilled matches, so Luke Campbell must accept it, and Graham Cohick for the dashboard.
+Status: Accepted. Ryan Fusco proposed the routing as delivery owner (2026-12-06). Accepted by: Graham Cohick (2026-12-07, dashboard), Luke Campbell (2026-12-07, Matcher). It gives students access to backfilled matches without an enrollment-time burst of email.
 Date: 2026-12-06
 Context: A student who subscribes to a source gets a backlog of recent postings (JDM-I01 amendment A). If their mode is `instant`, treating each backfilled match like a new one would send a burst of emails and PDFs.
 Decision:
@@ -545,7 +545,7 @@ Decision:
 - No render payload or Notifier interface changes. Only the mode the Matcher records for backfilled matches differs.
 Consequences:
 - Matcher tests (JDM-T10) cover an instant-mode student's backfill. Delivery needs no code change if the Matcher marks them with the daily bucket.
-- *Graham Cohick (2026-12-07), for the dashboard: accepted. The API's matches feed (WEB-T08) lists every match the student has as soon as it exists, whatever its delivery mode, so backfilled matches appear with no dashboard change. Still waiting for Luke Campbell, for the Matcher.* Accepted by: Graham Cohick (2026-12-07, dashboard).
+- *Graham Cohick (2026-12-07), for the dashboard: accepted. The API's matches feed (WEB-T08) lists every match the student has as soon as it exists, whatever its delivery mode, so backfilled matches appear with no dashboard change.* Accepted by: Graham Cohick (2026-12-07, dashboard).
 
 ### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
 Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.

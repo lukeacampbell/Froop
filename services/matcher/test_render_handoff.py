@@ -68,9 +68,9 @@ def test_1_end_to_end_ranking_match_creation_and_byte_equivalent_render_send(db,
     assert sent["rankedExperiences"] and sent["rankedProjects"] and sent["skills"]
 
 
-# Criterion 2: JDM-I03 validation and exact 200 KiB UTF-8 byte ceiling ----------------------------------
+# Criterion 1: JDM-I03 validation and exact 200 KiB UTF-8 byte ceiling ----------------------------------
 
-def test_2_validates_jdm_i03_contract_and_200kib_utf8_limit(db, queue, render_queue, capsys):
+def test_1_validates_jdm_i03_contract_and_200kib_utf8_limit(db, queue, render_queue, capsys):
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode="daily")
     handoff = make_render_handoff(*db, *render_queue, clock=lambda: NOW)
     from match_creator import make_match_handoff
@@ -140,7 +140,7 @@ def test_2_validates_jdm_i03_contract_and_200kib_utf8_limit(db, queue, render_qu
         lambda p: {**p, "docId": "different-doc"},
     ],
 )
-def test_2_invalid_jdm_i03_shape_fails_visibly_without_sending(db, queue, render_queue, mutator):
+def test_1_invalid_jdm_i03_shape_fails_visibly_without_sending(db, queue, render_queue, mutator):
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode="daily")
     from match_creator import make_match_handoff
 
@@ -165,16 +165,16 @@ def test_2_invalid_jdm_i03_shape_fails_visibly_without_sending(db, queue, render
     assert read(db, work_key)["errorCode"] == "invalid_render_payload"
 
 
-def test_2_validate_render_payload_rejects_oversize_and_non_json():
+def test_1_validate_render_payload_rejects_oversize_and_non_json():
     with pytest.raises(RenderPayloadTooLarge):
         validate_render_payload("x" * (MAX_RENDER_PAYLOAD_BYTES + 1))
     with pytest.raises(InvalidRenderPayload):
         validate_render_payload("{not json")
 
 
-# Criterion 3: Crash recovery, exact stored byte replay, and complete idempotency ----------------------
+# Criteria 2 and 4: Crash recovery, exact stored byte replay, and complete idempotency ----------------------
 
-def test_3_failed_or_uncertain_sqs_send_recovers_byte_equivalently_and_never_replays_complete(db, queue, render_queue):
+def test_2_and_4_failed_or_uncertain_sqs_send_recovers_byte_equivalently_and_never_replays_complete(db, queue, render_queue):
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode="daily")
     sqs_render, render_url = render_queue
 
@@ -230,9 +230,9 @@ def test_3_failed_or_uncertain_sqs_send_recovers_byte_equivalently_and_never_rep
     assert _raw_bodies(render_queue) == []
 
 
-# Criterion 4: Stale generation and missing match guard --------------------------------------------------
+# Criterion 3: Stale generation and missing match guard --------------------------------------------------
 
-def test_4_stale_generation_and_concurrent_match_bump_do_not_enqueue_stale_render(db, queue, render_queue):
+def test_3_stale_generation_and_concurrent_match_bump_do_not_enqueue_stale_render(db, queue, render_queue):
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode="daily")
     from match_creator import make_match_handoff
 
@@ -256,7 +256,7 @@ def test_4_stale_generation_and_concurrent_match_bump_do_not_enqueue_stale_rende
     assert row["state"] == "failed" and row["errorCode"] == "stale_generation"
 
 
-def test_4_concurrent_generation_bump_during_finalize_marks_stale_generation(db, queue, render_queue):
+def test_3_concurrent_generation_bump_during_finalize_marks_stale_generation(db, queue, render_queue):
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode="daily")
     from match_creator import make_match_handoff
 
@@ -288,7 +288,7 @@ def test_4_concurrent_generation_bump_during_finalize_marks_stale_generation(db,
     assert row["state"] == "failed" and row["errorCode"] == "stale_generation"
 
 
-def test_4_recovery_skips_invalid_work_rows_with_safe_hashed_log(db, render_queue, capsys):
+def test_recovery_skips_invalid_work_rows_with_safe_hashed_log(db, render_queue, capsys):
     db[0].put_item(
         TableName=db[1],
         Item=_encode({

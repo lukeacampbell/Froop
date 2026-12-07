@@ -119,9 +119,9 @@ Depends on: JDM-T07, JDM-I03, JDM-Q02
 Acceptance criteria:
 1. Payload matches JDM-I03, has only validated IDs, and is at most 200 KiB; oversize is a visible terminal error.
 2. Crash before send is recovered; crash after send may resend the same stored payload, which delivery deduplicates by request/generation.
-3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal.
+3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal. JDM-T08 fences stale generations at handoff. JDM-T09 enforces admission for regeneration against the Match renderStatus under JDM-I05.
 4. Ranking is not repeated on queue-send failure; complete work is not automatically replayed by polling.
-5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made.
+5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made. DEL-T05 verifies uncertain sends in services/notifier/test_instant.py (test_3_a_crash_after_claiming_leaves_sending_and_is_never_resent).
 Status: Blocked (JDM-T07; delivery tasks DEL-T04/T07 now exist; JDM-I03 agreed)
 
 ### JDM-T09: Add regeneration commands

@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50) and enrollment backfill (JDM-T13, #51) are merged; matches, render payloads and its infrastructure (#99 to #101) are next.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, whose handler and image are in review. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50) and enrollment backfill (JDM-T13, #51) are merged; matches, render payloads and its infrastructure (#105, #100 and #101) are in review.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -14,10 +14,10 @@
 | Experience bank (Ryan) | 11/12 | 1 | 0 | 0 |
 | Delivery (Ryan) | 6/8 | 1 | 1 | 0 |
 | Web app & API (Graham) | 15/17 | 2 | 0 | 0 |
-| Discovery & matching (Luke) | 3/13 | 4 | 0 | 6 |
+| Discovery & matching (Luke) | 3/13 | 7 | 0 | 3 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
 | Build & operation (shared) | 6/13 | 6 | 0 | 1 |
-| **Total** | **44/66** | **14** | **1** | **7** |
+| **Total** | **44/66** | **17** | **1** | **4** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 

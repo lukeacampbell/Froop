@@ -4,7 +4,7 @@ import re
 import pytest
 
 from experience_bank import sample_files, strip_comments
-from experience_bank.latex_text import _group_end, comment_ranges
+from experience_bank.latex_text import _group_ends, comment_ranges
 
 UNCLOSED = "\\url{https://example.com\nText\n% \\begin{document}\nMore"
 _LINK = re.compile(r"\\(?:href|url)(?![A-Za-z])\s*\{")
@@ -65,10 +65,25 @@ def test_2_closed_addresses_are_read_as_before(source, kept):
     assert comment_ranges(source) == _old_comment_ranges(source)
 
 
-def test_3_group_end_reports_an_unclosed_group():
-    assert _group_end("{abc", 0) is None
-    assert _group_end("{a{b}", 0) is None
-    assert _group_end("{a{b}}x", 0) == 6
+def test_3_group_ends_reports_closed_groups_only():
+    assert _group_ends("{abc") == {}
+    assert _group_ends("{a{b}") == {2: 5}
+    assert _group_ends("{a{b}}x") == {0: 6, 2: 5}
+    assert _group_ends("{a\\}b}") == {0: 6}
+
+
+def test_3_many_unclosed_groups_take_linear_time():
+    import time
+
+    n = 5000
+    source = "\\url{a%b\n" * n + "% last"
+    started = time.perf_counter()
+    ranges = comment_ranges(source)
+    assert time.perf_counter() - started < 2
+    # Every `%` is a comment: each unclosed address is ordinary text.
+    assert len(ranges) == n + 1
+    assert [source[a:b] for a, b in ranges[:2]] == ["%b", "%b"]
+    assert source[ranges[-1][0]:ranges[-1][1]] == "% last"
 
 
 def test_3_scanning_resumes_right_after_the_opening_brace():

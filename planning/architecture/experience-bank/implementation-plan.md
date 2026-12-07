@@ -163,7 +163,7 @@ Decision EB-Q18 (Accepted by Ryan Fusco, 2026-12-06). `_group_end` in `libs/expe
 Acceptance criteria:
 1. With an unclosed `\url{https://example.com` followed on a later line by `% \begin{document}`, `comment_ranges` returns that comment, so `strip_comments` removes it.
 2. A closed address that runs over a line break, and a `%` inside a closed address, are read exactly as before (EB-T09 and EB-T10 tests pass unchanged).
-3. `_group_end` reports an unclosed group (for example `None`), and `comment_ranges` then resumes scanning right after the opening brace.
+3. `comment_ranges` finds every closed group end in one pass over the source (linear time), so many unclosed addresses stay fast. An unclosed group has no end, and scanning resumes right after its opening brace.
 4. The reader (`services/parser`) and the Renderer's sanitizer still agree with `strip_comments` on an unclosed address, because they all use `comment_ranges`. Tests cover the reader's `\begin{document}` check with that input.
 5. Every EB-T08 sample gives the same result as before.
 Status: In Progress (2026-12-07, branch EB-T12-unclosed-link-comments)

@@ -7,6 +7,8 @@ name: CI
 
 on:
   pull_request:
+    # edited (a new title or body) re-runs the duplicate-PR check; the defaults are kept. Other jobs skip it.
+    types: [opened, synchronize, reopened, edited]
   push:
     branches: [main]
   workflow_call:
@@ -20,6 +22,7 @@ env:
 jobs:
   changes:
     name: What changed
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     outputs:
       images: ${{ steps.changes.outputs.images }}
@@ -55,6 +58,7 @@ jobs:
           PR_NUMBER: ${{ github.event.pull_request.number }}
 
   lint:
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -72,6 +76,7 @@ jobs:
         run: terraform fmt -check -recursive infra
 
   unit-tests:
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -121,6 +126,7 @@ jobs:
 
   terraform:
     name: Terraform validate and test
+    if: github.event.action != 'edited'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

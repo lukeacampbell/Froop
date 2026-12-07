@@ -1,5 +1,40 @@
 # Froop
 
+<!-- project-status:start -->
+## Project status
+
+**Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
+
+**Where we are:** CI and `deploy.yml` are live. The first dev deploy created the table and the signing-key secret, then stopped on a Lambda image-format error (fixed in #89, redeploy running). Upload → parse and the dashboard are built; the Matcher (JDM-T06 to T10) is the critical path to an end-to-end demo.
+
+**Tasks** (from each area's `implementation-plan.md`)
+
+| Area | Done | In progress | Planned | Blocked |
+|---|---|---|---|---|
+| Experience bank (Ryan) | 9/12 | 2 | 1 | 0 |
+| Delivery (Ryan) | 3/7 | 4 | 0 | 0 |
+| Web app & API (Graham) | 11/17 | 5 | 1 | 0 |
+| Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
+| Database (shared) | 2/3 | 1 | 0 | 0 |
+| Build & operation (shared) | 0/13 | 8 | 4 | 1 |
+| **All areas** | **26/65** | **25** | **6** | **8** |
+
+Many "In progress" tasks have their code merged and wait only on the dev deploy to be marked Done.
+
+**AWS deploy** (from the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md))
+
+| Stage | Done | In progress | Blocked |
+|---|---|---|---|
+| Account and manual steps | 6/12 | 2 | 0 |
+| GitHub settings | 3/5 | 1 | 0 |
+| Code merged before first apply | 3/9 | 3 | 2 |
+| Terraform applies | 2/11 | 1 | 1 |
+| End-to-end smoke test | 0/7 | 0 | 0 |
+| Blockers and risks resolved | 1/7 | 0 | 2 |
+
+**Blocking the demo:** Matcher handler, image and infra (JDM-T07, T08, T10); DB-I04 amendment D (Luke) for the recovery checkpoint (#82); the render queue (OPS-Q14), without which the parser, Renderer and Notifier aren't deployed.
+<!-- project-status:end -->
+
 Job discovery now has a working local Jobicy collector: one shared engineering
 feed, resumable pagination, persistent deduplication, and a quiet initial baseline.
 See [setup, output examples, decisions, and next steps](services/scraper/README.md).

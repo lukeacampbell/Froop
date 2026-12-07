@@ -53,6 +53,8 @@ For a listed task, the Phase 2 rules in "Phase Guidance" apply to that task alon
 
 Phase 1 itself is not finished: every area is still `Draft`, and some decisions and interfaces are still `Proposed`. This list doesn't change that.
 
+*Note (2026-12-07): since 2026-12-02 the project has been in Phase 2 (see the phase table), so the early-start rows above are historical. The paragraph above describes Phase 1 as it stood when the rows were written.*
+
 ### Moving Between Phases
 
 - A phase ends when its exit criteria (see "Phase Guidance") are met **and** a human confirms it.

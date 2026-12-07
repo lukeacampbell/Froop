@@ -55,12 +55,19 @@ def comment_ranges(source):
     ranges, and the parser's structure scan (EB-T10) skips exactly these, so the two
     can't disagree on which `%` starts a comment.
     """
-    ranges, i = [], 0
+    ranges, i, ends = [], 0, None
     while i < len(source):
         ch = source[i]
         if ch == "\\":
             link = _LINK.match(source, i)
-            i = _group_end(source, link.end() - 1) if link else i + 2
+            if not link:
+                i += 2
+                continue
+            # An unclosed address is ordinary text (EB-T12): scan on right after its `{`.
+            if ends is None:
+                ends = _group_ends(source)  # one linear pass for every group in `source`
+            end = ends.get(link.end() - 1)
+            i = link.end() if end is None else end
         elif ch == "%":
             newline = source.find("\n", i)
             end = len(source) if newline < 0 else newline
@@ -74,22 +81,23 @@ def comment_ranges(source):
 _LINK = re.compile(r"\\(?:href|url)(?![A-Za-z])\s*\{")
 
 
-def _group_end(source, start):
-    """The index just after the `{...}` group that opens at `start` (the end if unclosed)."""
-    depth, i = 0, start
+def _group_ends(source):
+    """For every `{` that is closed, the index just after its `}`, found in one pass (linear time).
+
+    An unclosed `{` has no entry. A backslash and the character after it are skipped, as in TeX.
+    """
+    ends, stack, i = {}, [], 0
     while i < len(source):
         ch = source[i]
         if ch == "\\":
             i += 2
             continue
         if ch == "{":
-            depth += 1
-        elif ch == "}":
-            depth -= 1
-            if depth == 0:
-                return i + 1
+            stack.append(i)
+        elif ch == "}" and stack:
+            ends[stack.pop()] = i + 1
         i += 1
-    return len(source)
+    return ends
 
 
 class _Renderer:

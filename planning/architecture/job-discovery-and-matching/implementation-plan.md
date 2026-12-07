@@ -131,7 +131,7 @@ Acceptance criteria:
 2. Per-match regeneration authorizes ownership and uses retained posting details even when the original posting is gone.
 3. Command retries with the same request ID do not create a second operation; new requests receive monotonically increasing generations.
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
-JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. Coordinate the proposed shared send marker with DB-I04 and WEB-T10 owners before deployment (OPS-I05 recovery amendment). Test both an API send failure and a lost acknowledgement against the same command identity.
+JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. The DB-I04 shared send-marker extension is accepted and the API writer merged in #76. The JDM-T09 consumer clears the marker under the lease on redispatch. Test both an API send failure and a lost acknowledgement against the same command identity.
 Status: Blocked on predecessor tasks. DB-I04 regeneration amendment A is accepted and WEB-T10 is merged.
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions

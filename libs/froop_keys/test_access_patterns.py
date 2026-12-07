@@ -1,7 +1,8 @@
 """DB-T03: access-pattern tests against moto, using the shared table (DB-T01 criterion 7).
 
-Every pattern in DB-T03 criterion 1 is covered here. The recovery checkpoint (DB-AP25's
-sibling work) is tested separately.
+Every pattern in DB-T03 criterion 1 is covered here. DB-AP02 and AP03 go through
+libs/experience_bank (EB-010 reserves the DOC# items to it). The recovery checkpoint
+(DB-AP25 and AP26, DB-I04 amendment D) is tested below too.
 """
 from datetime import datetime, timezone
 
@@ -10,11 +11,13 @@ import uuid
 
 import boto3
 import pytest
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
 import froop_keys as k
+from experience_bank import ExperienceBank, store
+from experience_bank.testing import sample_items, seed_bank
 from froop_keys.testing import create_table
 
 ALICE = "aaaaaaaa-0000-0000-0000-000000000001"
@@ -164,6 +167,65 @@ def test_ap25_checkpoint_claim_is_fenced(table):
     assert table.get_item(Key=k.discovery_checkpoint())["Item"]["leaseOwner"] == "w2"
 
 
+# DB-AP26 (DB-I04 amendment D, Proposed): the Matcher recovery sweep's fenced checkpoint.
+
+CLAIM = ("SET leaseOwner = :me, leaseUntil = :until, itemType = :t, updatedAt = :now, "
+         "leaseGeneration = if_not_exists(leaseGeneration, :zero) + :one, "
+         "sweepStartedAt = if_not_exists(sweepStartedAt, :now)")
+FENCE = "leaseOwner = :me AND leaseGeneration = :gen"
+
+
+def claim_recovery(table, me, now, lease=150):
+    item = table.update_item(
+        Key=k.recovery_checkpoint(), UpdateExpression=CLAIM, ReturnValues="ALL_NEW",
+        ConditionExpression="attribute_not_exists(PK) OR leaseUntil <= :now",
+        ExpressionAttributeValues={":me": me, ":until": now + lease, ":t": "RecoveryCheckpoint", ":now": now,
+                                   ":zero": 0, ":one": 1})["Attributes"]
+    k.check_item(item)
+    return item
+
+
+def save_page(table, me, gen, now, last_evaluated_key):
+    if last_evaluated_key is None:  # a full sweep: clear the cursor
+        update, values = ("REMOVE lastEvaluatedKey, sweepStartedAt SET lastSweepCompletedAt = :now, updatedAt = :now",
+                          {":now": now})
+    else:
+        update, values = "SET lastEvaluatedKey = :lek, updatedAt = :now", {":lek": last_evaluated_key, ":now": now}
+    table.update_item(Key=k.recovery_checkpoint(), UpdateExpression=update, ConditionExpression=FENCE,
+                      ExpressionAttributeValues={**values, ":me": me, ":gen": gen})
+
+
+def test_ap26_recovery_sweep_resumes_from_its_checkpoint_and_clears_after_a_full_sweep(table):
+    for i in range(5):
+        put(table, {**k.work(ALICE, f"new:jobicy.{i}"), "itemType": "Work", "state": "pending"})
+    seen = []
+    for run, now in enumerate((1000, 4600, 8200, 11800)):  # one page of two items per hourly run
+        cp = claim_recovery(table, f"run{run}", now)
+        start = {"ExclusiveStartKey": cp["lastEvaluatedKey"]} if "lastEvaluatedKey" in cp else {}
+        page = table.scan(Limit=2, **start)
+        seen += [i["SK"] for i in page["Items"] if i["itemType"] == "Work"]  # the sweep skips its checkpoint
+        save_page(table, f"run{run}", cp["leaseGeneration"], now, page.get("LastEvaluatedKey"))
+        if "LastEvaluatedKey" not in page:
+            break
+    assert sorted(seen) == sorted(f"WORK#new:jobicy.{i}" for i in range(5))  # no page skipped or repeated
+    done = table.get_item(Key=k.recovery_checkpoint())["Item"]
+    assert "lastEvaluatedKey" not in done and done["lastSweepCompletedAt"] == now
+    nxt = claim_recovery(table, "next", 20000)
+    assert "lastEvaluatedKey" not in nxt and nxt["sweepStartedAt"] == 20000  # a new sweep starts from the top
+
+
+def test_ap26_a_concurrent_run_cannot_claim_and_a_stale_run_cannot_move_the_cursor(table):
+    first = claim_recovery(table, "first", 1000)
+    with pytest.raises(ClientError, match="ConditionalCheckFailed"):
+        claim_recovery(table, "second", 1100)  # lease still held: exit without scanning
+    taken = claim_recovery(table, "third", 1150)  # lease expired: taken over
+    assert taken["leaseGeneration"] == first["leaseGeneration"] + 1
+    with pytest.raises(ClientError, match="ConditionalCheckFailed"):
+        save_page(table, "first", first["leaseGeneration"], 1160, {"PK": "USER#x", "SK": "WORK#y"})
+    save_page(table, "third", taken["leaseGeneration"], 1170, {"PK": "USER#a", "SK": "WORK#b"})
+    assert table.get_item(Key=k.recovery_checkpoint())["Item"]["lastEvaluatedKey"] == {"PK": "USER#a", "SK": "WORK#b"}
+
+
 def test_criterion_4_one_students_query_never_returns_anothers_items(table):
     put(table, {**k.profile(ALICE), "itemType": "Profile"})
     put(table, {**k.profile(BOB), "itemType": "Profile"})
@@ -173,60 +235,78 @@ def test_criterion_4_one_students_query_never_returns_anothers_items(table):
     assert [r["PK"] for r in own] == [k.user_pk(ALICE)] and feed == []
 
 
-# --- DB-AP02 and DB-AP03: the experience bank (items are written only by libs/experience_bank) ---------
+# --- DB-AP02 and DB-AP03: the experience bank, driven through libs/experience_bank -------------------------
+# The package owns the DOC# layout (DOC#CURRENT, DOC#UPLOAD#{docId}, DOC#ITEM#{docId}.{nnnn}), so these tests
+# seed and read it only with the package's own helpers (EB-010). Its own tests (EB-T01 to EB-T05) go deeper.
 
-def _bank_upload(table, sub, doc_id, texts):
-    for n, text in enumerate(texts, 1):
-        put(table, {**k.doc(sub, doc_id, str(n)), "itemType": "Bullet", "text": text, "docId": doc_id})
-
-
-def _current_bank(table, sub):
-    pointer = table.get_item(Key=k.doc(sub, "CURRENT"), ConsistentRead=True)["Item"]
-    prefix = k.doc(sub, pointer["docId"])["SK"] + "#"
-    rows = table.query(KeyConditionExpression=Key("PK").eq(k.user_pk(sub)) & Key("SK").begins_with(prefix))["Items"]
-    return [r["text"] for r in rows]
+BUCKET = "froop-test-uploads"
 
 
-def test_ap02_current_bank_is_the_pointer_then_that_uploads_items(table):
-    _bank_upload(table, ALICE, "docA", ["a1", "a2"])
-    _bank_upload(table, ALICE, "docB", ["b1"])
-    _bank_upload(table, BOB, "docA", ["bob"])
-    put(table, {**k.doc(ALICE, "CURRENT"), "itemType": "CurrentUpload", "docId": "docA"})
-    assert _current_bank(table, ALICE) == ["a1", "a2"]
+@pytest.fixture
+def bank(table):
+    s3 = boto3.client("s3", region_name="us-east-1")
+    s3.create_bucket(Bucket=BUCKET)
+    return ExperienceBank(table, s3, BUCKET)
 
 
-def test_ap03_replace_bank_writes_new_items_switches_pointer_then_deletes_old(table):
-    _bank_upload(table, ALICE, "docA", ["a1", "a2"])
-    put(table, {**k.doc(ALICE, "CURRENT"), "itemType": "CurrentUpload", "docId": "docA"})
-    _bank_upload(table, ALICE, "docB", ["b1"])
-    assert _current_bank(table, ALICE) == ["a1", "a2"]  # until the switch, readers still see the old bank
-    table.update_item(Key=k.doc(ALICE, "CURRENT"), UpdateExpression="SET docId = :d",
-                      ExpressionAttributeValues={":d": "docB"})
-    assert _current_bank(table, ALICE) == ["b1"]
-    for n in (1, 2):
-        table.delete_item(Key=k.doc(ALICE, "docA", str(n)))
-    rows = table.query(KeyConditionExpression=Key("PK").eq(k.user_pk(ALICE)) & Key("SK").begins_with("DOC#docA#"))
-    assert rows["Items"] == []
-    assert _current_bank(table, ALICE) == ["b1"]
+def _bank_doc_ids(result):
+    sections = [s for group in result["sections"].values() for s in group]
+    return {s["itemId"].split(".")[0] for s in sections}
+
+
+def test_ap02_current_bank_is_the_pointer_then_that_uploads_items(table, bank):
+    seed_bank(table, ALICE, "docA")
+    seed_bank(table, ALICE, "docB", current=False)  # an upload the pointer does not name
+    seed_bank(table, BOB, "docA")
+    result = bank.get_bank(ALICE)
+    assert result["docId"] == "docA"
+    assert _bank_doc_ids(result) == {"docA"}
+    assert {i["docId"] for i in store.all_item_keys(table, ALICE)} == {"docA", "docB"}  # docB's items exist, unread
+    assert bank.get_bank("cccccccc-0000-0000-0000-000000000003")["docId"] is None
+
+
+def test_ap03_replace_bank_writes_new_items_switches_pointer_then_deletes_old(table, bank):
+    seed_bank(table, ALICE, "docA", uploaded_at="2000-01-01T00:00:00.000000Z")
+    doc = bank.create_upload(ALICE)["docId"]
+    bank.mark_file_arrived(ALICE, doc)
+    assert bank.get_bank(ALICE)["docId"] == "docA"  # until the switch, readers still see the old bank
+    assert bank.store_bank(ALICE, doc, sample_items(doc)) is True
+    result = bank.get_bank(ALICE)
+    assert result["docId"] == doc and _bank_doc_ids(result) == {doc}
+    assert {i["docId"] for i in store.all_item_keys(table, ALICE)} == {doc}  # the old items are deleted
 
 
 # --- DB-AP13: matches in the regeneration window ----------------------------------------------------------
 
-def test_ap13_matches_in_the_window_not_applied_and_posting_still_active(table):
-    for key in ("jobicy.1", "jobicy.2", "jobicy.3", "jobicy.4"):
+NOW = 1_800_000_000
+
+
+def _jobicy_posting(key, availability, expires_at):
+    return {**k.posting(key), "itemType": "Posting", "provider": "jobicy", "availability": availability,
+            "expiresAt": expires_at}
+
+
+def _is_open(posting, now=NOW):
+    """The eligibility fields discovery writes (DB-I04 amendment B): advertised and not yet expired."""
+    return posting["availability"] == "advertised" and int(posting["expiresAt"]) > now
+
+
+def test_ap13_matches_in_the_window_not_applied_and_posting_still_open(table):
+    for key in ("jobicy.1", "jobicy.2", "jobicy.3", "jobicy.4", "jobicy.5"):
         put(table, new_match(ALICE, key, "2026-12-01T10:00:00Z"))
     put(table, new_match(BOB, "jobicy.9", "2026-12-01T10:00:00Z"))
     table.update_item(Key=k.match(ALICE, "jobicy.2"), UpdateExpression="SET appliedAt = :t",
                       ExpressionAttributeValues={":t": "2026-12-02T09:00:00Z"})
-    for key, active in (("jobicy.1", True), ("jobicy.2", True), ("jobicy.3", False)):  # jobicy.4 has no posting
-        put(table, {**k.posting(key), "itemType": "Posting", "active": active})
-    from boto3.dynamodb.conditions import Attr
+    put(table, _jobicy_posting("jobicy.1", "advertised", NOW + 3600))   # open
+    put(table, _jobicy_posting("jobicy.2", "advertised", NOW + 3600))   # open, but applied
+    put(table, _jobicy_posting("jobicy.3", "unavailable", NOW + 3600))  # no longer advertised
+    put(table, _jobicy_posting("jobicy.4", "advertised", NOW - 1))      # expired; jobicy.5 has no posting
     rows = table.query(KeyConditionExpression=Key("PK").eq(k.user_pk(ALICE)) & Key("SK").begins_with("MATCH#"),
                        FilterExpression=Attr("appliedAt").not_exists())["Items"]
     chosen = []
     for row in rows:
         posting = table.get_item(Key=k.posting(row["postingKey"])).get("Item")
-        if posting and posting["active"]:
+        if posting and _is_open(posting):
             chosen.append(row["postingKey"])
     assert chosen == ["jobicy.1"]
 
@@ -234,7 +314,6 @@ def test_ap13_matches_in_the_window_not_applied_and_posting_still_active(table):
 # --- DB-AP16 and criterion 2: the one scan, paginated, resumed from a saved position ----------------------
 
 def test_ap16_recovery_scan_is_paginated_and_resumes_from_a_saved_position(table):
-    from boto3.dynamodb.conditions import Attr
     due = {f"new:jobicy.{n}" for n in range(1, 6)}
     for work_id in due:
         put(table, {**k.work(ALICE, work_id), "itemType": "Work", "state": "pending"})
@@ -301,6 +380,9 @@ def test_ap17_a_cap_hit_on_any_counter_cancels_the_whole_transaction(table):
 
 # --- DB-AP21 and DB-AP22: regeneration (DB-I04 amendment A) -----------------------------------------------
 
+# _admit is a test-side copy of the admission transaction, to check the key layout and conditions only. The
+# production transaction is services/api/froop_api/regeneration.py; its own tests (services/api/tests/
+# test_regeneration.py) are the check of it (for example, it treats a match with no generation as generation 1).
 def _admit(table, sub, request_id, posting_key, per_match=True):
     work_id = k.match_regeneration_work_id(request_id, posting_key)
     match_cond = "attribute_exists(PK) AND attribute_not_exists(activeRegenerationRequestId)"

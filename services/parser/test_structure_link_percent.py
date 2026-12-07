@@ -165,7 +165,7 @@ def test_5_new_sample_has_a_raw_percent_link_in_a_resume_item():
 # parser produced it before this change: a sha256 of [[start, source], ...], first 16 hex digits.
 SPANS_BEFORE_EB_T10 = {
     "clean": "09a4d18e151aa688",
-    "eb023_rules": "75faed130a520853",
+    "eb023_rules": "4cb2843753863616",  # EB-T08: the sample gained a bullet for `\{`, `\}`, `\textbackslash`; the old bullets' spans are unchanged
     "jake_preamble": "54926112b3939116",
     "link_percent": "5378fd2b450ab60a",
     "long": "b6c44cd29c232815",

@@ -25,13 +25,13 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 
 | Stage | Done | In progress | Blocked |
 |---|---|---|---|
-| Account and manual steps | 10/12 | 1 | 0 |
+| Account and manual steps | 10/12 | 2 | 0 |
 | GitHub settings | 2/5 | 2 | 0 |
 | Code merged before first apply | 4/9 | 3 | 1 |
 | Terraform applies | 8/11 | 0 | 1 |
 | End-to-end smoke test | 1/7 | 1 | 0 |
 | Blockers and risks resolved | 3/7 | 0 | 1 |
-| **Total** | **28/51** | **7** | **3** |
+| **Total** | **28/51** | **8** | **3** |
 
 **Blocking the demo**
 

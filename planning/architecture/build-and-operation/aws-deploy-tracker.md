@@ -26,7 +26,7 @@
 | AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | Done | Key pair generated outside the repository 2026-12-06; public half on `main` (PR #77, `infra/envs/dev/signing_public_key.pem`); 2026-12-07: the key registered in CloudFront's key group matches it (read-only check) | OPS-014 |
 | AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Done | Private key stored in the secret on 2026-12-07 (checked against the committed public key, never printed); the local copy is deleted (Ryan, 2026-12-07) | OPS-014, OPS-I03 |
 | AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | Done | Three team addresses in `TF_VARS_JSON`, applied by the deploy on 2026-12-07; every recipient confirmed the SNS subscription (Ryan, 2026-12-07) | OPS-T08 |
-| AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | Not started | OPS-T10 is `Planned`; `infra/bootstrap/README.md` covers bootstrap only | OPS-T10 |
+| AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | In progress | Runbook is `infra/RUNBOOK.md`, in review in PR #81 (OPS-T10, step 12 deletion order being fixed); steps for AWS-09, AWS-10, AWS-29, AWS-31 and AWS-34 are marked already done on dev. Not yet followed from a fresh clone by a teammate (criterion 2) | OPS-T10 |
 
 ## 2. GitHub settings
 

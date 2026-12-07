@@ -84,6 +84,23 @@ def test_t10_1_runbook_lists_every_manual_step_in_order():
 def test_t10_3_runbook_says_how_to_delete_a_students_data():
     text = RUNBOOK.read_text(encoding="utf-8")
     assert "USER#<sub>" in text and "admin-delete-user" in text and "WEB-012" in text
+    assert "uploads/<sub>/" in text and "resume/<sub>/" in text and "list-object-versions" in text
+    step = text.split("## 12.", 1)[1].split("## 13.", 1)[0]
+    # The writer race: stop the writers, wait, verify, and only then delete the user.
+    order = ["admin-disable-user", "ApproximateNumberOfMessagesNotVisible", "delete-item", "delete-objects",
+             "--select COUNT", "admin-delete-user"]
+    positions = [step.index(word) for word in order]
+    assert positions == sorted(positions)
+    assert "does not delete" in step and "log_retention_days" in step
+    assert "NOT inside the clone" in step
+
+
+def test_t10_runbook_marks_what_is_already_done_on_dev_and_lists_the_table_name_variable():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    assert "Already done on dev" in text and "aws-deploy-tracker.md" in text
+    for row in ("AWS-09", "AWS-10", "AWS-29", "AWS-31", "AWS-34"):
+        assert row in text.split("Who does what:", 1)[0]
+    assert "FROOP_TABLE_NAME" in text
 
 
 def test_t10_runbook_holds_no_account_id_email_or_key():

@@ -6,6 +6,8 @@ update its rows (status, evidence, date) as you finish a step. Each step below n
 
 Rules for this file: placeholders are in `<angle brackets>`; never paste a real account ID, email address, ARN of a secret, key, or token into the repository, a PR, or a log. Everything runs in `us-east-1`: check `aws configure get region`, or pass `--region us-east-1` to every command. There is one environment, `dev` (OPS-013). Deploys go through CI only, except step 1 (OPS-T11 criterion 4).
 
+**Already done on dev (2026-12-07).** The tracker has these as Done: AWS-09 (public key committed, PR #77), AWS-10 (private key stored, local copy deleted), AWS-29 (`data` and `ops` applied), AWS-31 (`app` applied) and AWS-34 (catalog seeded). Steps 4, 8 and 9 and the `data`, `ops` and `app` stages of step 7 below are first-time steps for a **new account**: on dev, do not repeat them (repeating step 4 or 8 would replace the signing key). Check the tracker before repeating anything.
+
 Who does what: the **account holder** (Ryan Fusco) does steps 0 to 5 and 9 to 13. The **repository owner** (Luke Campbell) does step 6 (GitHub settings). Anyone can read the tracker.
 
 ## Order at a glance
@@ -16,12 +18,12 @@ Who does what: the **account holder** (Ryan Fusco) does steps 0 to 5 and 9 to 13
 | 1 | Bootstrap (state bucket, CI roles, ECR) | AWS-26 | once, before anything else |
 | 2 | Bedrock model access | AWS-05 to AWS-07 | before the first deploy |
 | 3 | SES sender and recipients | AWS-08 | before the first deploy |
-| 4 | CloudFront signing key: make it, commit the public half | AWS-09 | before the first deploy |
+| 4 | CloudFront signing key: make it, commit the public half | AWS-09 | new account only (done on dev) |
 | 5 | Credits and free-tier check | AWS-04 | once |
 | 6 | GitHub environment and variables | AWS-13 to AWS-15 | before the first deploy |
 | 7 | Deploy through CI | AWS-27 to AWS-35 | every push to `main` |
-| 8 | Store the private signing key, delete the local copy | AWS-10 | after the first deploy |
-| 9 | Seed the Jobicy catalog | AWS-34 | after the first deploy |
+| 8 | Store the private signing key, delete the local copy | AWS-10 | new account only (done on dev) |
+| 9 | Seed the Jobicy catalog | AWS-34 | new account only (done on dev) |
 | 10 | Turn on schedules | AWS-36 | after the smoke test |
 | 11 | Redrive a dead-letter queue | AWS-43 | when an alarm fires |
 | 12 | Delete a student's data by hand | | on request |
@@ -104,6 +106,8 @@ Set the sender in `TF_VARS_JSON` (step 6) as `ses_sender_address`. Add a demo re
 
 ## 4. CloudFront signing key, first half (OPS-014, AWS-09)
 
+**Done on dev** (AWS-09, 2026-12-06; the public half is on `main`). Read this step only for a new account. Do not regenerate the key on dev: it would invalidate the stored private half.
+
 Terraform never makes this key (its private half would land in state). Make it by hand, **outside the repository**, then commit only the public half.
 
 ```sh
@@ -136,6 +140,7 @@ Done by the repository owner, from the account holder's `terraform output` of st
 | `AWS_PLAN_ROLE_ARN` | `terraform output plan_role_arn` (until it is set, `ci.yml`'s plan job skips with a notice) |
 | `TF_STATE_BUCKET` | `terraform output state_bucket` |
 | `FROOP_PERMISSIONS_BOUNDARY_ARN` | `terraform output permissions_boundary_arn` |
+| `FROOP_TABLE_NAME` | `froop-dev` (read by `discovery.yml` as `TF_VAR_table_name`; `deploy.yml` doesn't need it) |
 | `SCRAPER_ECR_REPOSITORY_URL` | `terraform output -json ecr_repository_urls` and take `scraper` |
 | `TF_VARS_JSON` | one line of JSON, below |
 
@@ -160,11 +165,13 @@ Every push to `main` runs `.github/workflows/deploy.yml`. One deploy runs at a t
 | `terraform` | Writes `TF_VARS_JSON`, plans `infra/envs/dev` against the state bucket, runs `scripts/check_plan.py` (the apply stops if the plan deletes or replaces anything), then applies. Hands the outputs on. |
 | `dashboard` | Runs only when the static-site bucket and distribution exist. Builds `web/` with dev's API URL and Cognito settings, syncs it to the static-site bucket, and invalidates CloudFront. |
 
-The first deploys apply in stages as inputs appear: `data` and `ops` always; `app` once the API image and `signing_public_key.pem` exist; `ingestion` once the scraper image is set; `resumes` once its three images and `render_queue` are set. Read the plan in the job log before approving `terraform`. `discovery.yml`, if still present, is the interim Jobicy deploy and shares the same state and lock: use one path at a time (AWS-49). Nobody runs `terraform apply` for dev from a laptop.
+The first deploys apply in stages as inputs appear (on dev, `data`, `ops`, `app` and `ingestion` are already applied: AWS-29, AWS-31, AWS-32): `data` and `ops` always; `app` once the API image and `signing_public_key.pem` exist; `ingestion` once the scraper image is set; `resumes` once its three images and `render_queue` are set. Read the plan in the job log before approving `terraform`. `discovery.yml`, if still present, is the interim Jobicy deploy and shares the same state and lock: use one path at a time (AWS-49). Nobody runs `terraform apply` for dev from a laptop.
 
 If a deploy fails after the first approval, fix the cause and push again; applies and image tags are safe to repeat. If Terraform reports a held state lock, wait for the other run; only if no run is active, `terraform force-unlock` with the lock ID, as the account holder.
 
 ## 8. CloudFront signing key, second half (OPS-014, AWS-10)
+
+**Done on dev** (AWS-10, 2026-12-07: stored, checked against the public key, local copy deleted). Read this step only for a new account or a rotation.
 
 Only after the first deploy has created the empty secret `froop-dev-cloudfront-signing-key` (the `data` module). The API and the Notifier read it when signing a link, so until it is set, resume links fail visibly (an error on the dashboard, or `notifyStatus: failed` on a digest match).
 
@@ -181,6 +188,8 @@ rm -r "$HOME/froop-signing-key"
 Use the account holder's admin profile: the deploy and plan roles can't read or write the value, by design. The secret is readable only by the API and Notifier roles. No rotation in v1; to rotate, repeat steps 4 and 8 and replace the committed public key.
 
 ## 9. Seed the Jobicy catalog (AWS-34)
+
+**Done on dev** (AWS-34, 2026-12-07: one discovery pass seeded the catalog `META` item and checkpoint, 264 postings stored as the quiet baseline). Repeat only for a new account.
 
 There is no separate seed script for Jobicy. The scraper conditionally writes the `SOURCE#jobicy.engineering` / `META` item the first time it runs, without overwriting anything (JDM-T03), so seeding is the first discovery run. Keep `schedule_enabled` false for it. Account holder or a teammate with the developer role, after `ingestion` is deployed (queue `froop-dev-discovery`, console or CLI):
 
@@ -222,29 +231,63 @@ Handlers are idempotent (conditional writes), so a second delivery is safe. Don'
 
 There is no account deletion in the app. On request, the account holder deletes everything for one student, identified by their Cognito `sub`. Confirm the request comes from the student. Don't write the student's email or `sub` anywhere but your own terminal.
 
-1. **Find the `sub`:** Cognito, the user pool, Users, the user's `sub`. (CLI: `aws cognito-idp list-users --user-pool-id <pool ID> --filter 'email = "<address>"' --region us-east-1`.)
-2. **DynamoDB items.** Table `froop-dev`; the student's partition is `PK = USER#<sub>` (profile, settings, bank documents and items, subscriptions, matches). Query it, then delete each item by `PK` and `SK`:
+The order matters. A signed-in student, a token already issued, or work already in a queue can still write after you start, so a count taken early can be stale by the time the user is deleted. Stop the writers first, wait out the last one, verify, and only then delete the Cognito user.
+
+Set these once in your terminal (no file):
 
 ```sh
-aws dynamodb query --table-name froop-dev --region us-east-1 \
-  --key-condition-expression 'PK = :p' --expression-attribute-values '{":p":{"S":"USER#<sub>"}}' \
-  --projection-expression 'PK, SK' --output json > keys.json     # keep keys.json out of git
-aws dynamodb delete-item --table-name froop-dev --region us-east-1 \
-  --key '{"PK":{"S":"USER#<sub>"},"SK":{"S":"<SK from keys.json>"}}'
+POOL=<pool ID>; SUB=<sub>; ACCT=<account ID>
+UP="froop-dev-$ACCT-uploads"; RS="froop-dev-$ACCT-resumes"
 ```
 
-   Page through results if `LastEvaluatedKey` is returned, and query again until the count is zero. Private sources are removed for Jobicy (WEB-015), but check for any `SOURCE#` item the student created. Shared postings are not the student's and stay.
-3. **S3 objects.** Everything under the student's prefix in the uploads and resumes buckets:
+1. **Find the `sub`:** Cognito, the user pool, Users, the user's `sub`. (CLI: `aws cognito-idp list-users --user-pool-id "$POOL" --filter 'email = "<address>"' --region us-east-1`.)
+2. **Stop the student writing:** `aws cognito-idp admin-disable-user --user-pool-id "$POOL" --username "$SUB" --region us-east-1`, then `aws cognito-idp admin-user-global-sign-out --user-pool-id "$POOL" --username "$SUB" --region us-east-1`. This blocks new sign-ins and refresh tokens. It does **not** cancel an access token already issued: that token works until it expires (about an hour). Note the time; the last possible API write is one hour after it.
+3. **Wait out the last writers.** Wait until both are over, whichever is later:
+   - the access-token lifetime (about an hour after step 2);
+   - in-flight queue work for this student: parses on `froop-dev-parser` and renders on `froop-dev-render`. Check `aws sqs get-queue-attributes --queue-url <queue URL> --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region us-east-1` is 0 and 0 for each (a message not visible is being processed; the Renderer's timeout and the visibility timeout are the upper bound, `render_queue.visibility_timeout_seconds` in step 6). Also check the dead-letter queues are empty, or a redrive could write later.
+4. **DynamoDB items.** Table `froop-dev`; the student's partition is `PK = USER#<sub>` (profile, settings, bank documents and items, subscriptions, matches, work, regeneration requests, digest sends, cost reservations and counter). The index entries are attributes on those items, so deleting the items removes them. Keep the keys file **outside the clone**, and delete it at the end:
 
 ```sh
-aws s3 rm "s3://froop-dev-<account ID>-uploads/uploads/<sub>/" --recursive --region us-east-1
-aws s3 rm "s3://froop-dev-<account ID>-resumes/resume/<sub>/" --recursive --region us-east-1
-aws s3 ls "s3://froop-dev-<account ID>-uploads/uploads/<sub>/" --region us-east-1   # empty
+umask 077; K="$HOME/froop-delete-keys.json"          # NOT inside the clone
+aws dynamodb query --table-name froop-dev --region us-east-1 --consistent-read \
+  --key-condition-expression 'PK = :p' --expression-attribute-values "{\":p\":{\"S\":\"USER#$SUB\"}}" \
+  --projection-expression 'PK, SK' --output json > "$K"      # add --starting-token if the output has NextToken
+python - "$K" <<'EOF' | while read -r KEY; do aws dynamodb delete-item --table-name froop-dev --region us-east-1 --key "$KEY"; done
+import json, sys
+for i in json.load(open(sys.argv[1]))["Items"]:
+    print(json.dumps({"PK": i["PK"], "SK": i["SK"]}))
+EOF
 ```
 
-   Check the key layout with `aws s3 ls` first (the prefix is `uploads/` and `resume/` plus the `sub`, WEB-012). The buckets are versioned: also delete old versions and delete markers (`aws s3api list-object-versions --prefix <prefix>`, then `delete-objects`), or they remain.
-4. **Cognito user last:** `aws cognito-idp admin-delete-user --user-pool-id <pool ID> --username <sub> --region us-east-1`. Deleting the Cognito user alone doesn't delete the data.
-5. Delete `keys.json`. Record in the tracker only that a deletion was done and the date.
+   Page through results if `NextToken` is returned (the CLI pages by default, so the file normally holds everything). Private sources are removed for Jobicy (WEB-015), but check for any `SOURCE#` item the student created. Shared postings are not the student's and stay.
+5. **S3 objects and every version.** The buckets are versioned, so `rm` alone leaves old versions and delete markers behind. Check the layout first with `aws s3 ls`: the prefixes are `uploads/<sub>/` in the uploads bucket and `resume/<sub>/` in the resumes bucket (WEB-012).
+
+```sh
+aws s3 rm "s3://$UP/uploads/$SUB/" --recursive --region us-east-1
+aws s3 rm "s3://$RS/resume/$SUB/" --recursive --region us-east-1
+for B in "$UP:uploads/$SUB/" "$RS:resume/$SUB/"; do
+  aws s3api list-object-versions --bucket "${B%%:*}" --prefix "${B#*:}" --region us-east-1 \
+    --query '{Objects: [Versions[].{Key:Key,VersionId:VersionId}, DeleteMarkers[].{Key:Key,VersionId:VersionId}][]}' --output json > "$HOME/froop-delete-versions.json"
+  aws s3api delete-objects --bucket "${B%%:*}" --region us-east-1 --delete "file://$HOME/froop-delete-versions.json"   # skip if Objects is null/empty
+done
+```
+
+6. **Verify after the last possible writer** (the later of step 3's waits), never before:
+
+```sh
+aws dynamodb query --table-name froop-dev --region us-east-1 --consistent-read --select COUNT \
+  --key-condition-expression 'PK = :p' --expression-attribute-values "{\":p\":{\"S\":\"USER#$SUB\"}}"   # Count 0
+for B in "$UP:uploads/$SUB/" "$RS:resume/$SUB/"; do
+  aws s3api list-object-versions --bucket "${B%%:*}" --prefix "${B#*:}" --region us-east-1 \
+    --query '[length(Versions||`[]`), length(DeleteMarkers||`[]`)]'     # [0, 0]
+done
+```
+
+   If anything came back, repeat steps 4 and 5 and verify again, after confirming nothing can still write.
+7. **Cognito user last:** `aws cognito-idp admin-delete-user --user-pool-id "$POOL" --username "$SUB" --region us-east-1`. The pool signs in by email, so the stored username is the `sub`. Deleting the Cognito user alone doesn't delete the data.
+8. Delete the temporary files: `rm -f "$K" "$HOME/froop-delete-versions.json"`. Record in the tracker only that a deletion was done and the date.
+
+**What this does not delete.** CloudWatch Logs keep lines that carry the `sub` until `log_retention_days` passes. Emails already sent (digests) stay in the student's inbox. WEB-012 promises neither; tell the student if they ask. Shared job postings and catalog items are not the student's and stay.
 
 ## 13. Teardown (OPS-T12, AWS-50)
 

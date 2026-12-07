@@ -5,7 +5,10 @@ import time
 
 from botocore.exceptions import ClientError
 
-from froop_keys import match, work
+from froop_keys import match, user_pk, work
+
+_USER_PREFIX = user_pk("u")[:-1]
+_WORK_PREFIX = work("u", "w")["SK"][:-1]
 from jobicy_postings import _decode, _encode, _whole_int
 from match_creator import create_match
 
@@ -313,10 +316,15 @@ def _work_identity(row):
     pk = row.get("PK")
     sk = row.get("SK")
     work_id = row.get("workId")
-    if not isinstance(pk, str) or not pk.startswith("USER#") or not isinstance(sk, str) or not sk.startswith("WORK#"):
+    if (
+        not isinstance(pk, str)
+        or not pk.startswith(_USER_PREFIX)
+        or not isinstance(sk, str)
+        or not sk.startswith(_WORK_PREFIX)
+    ):
         raise ValueError("Invalid Work primary key")
-    sub = pk[len("USER#"):]
-    resolved_id = sk[len("WORK#"):]
+    sub = pk[len(_USER_PREFIX):]
+    resolved_id = sk[len(_WORK_PREFIX):]
     if work_id is not None and work_id != resolved_id:
         raise ValueError("Work workId mismatch")
     expected = work(sub, resolved_id)

@@ -527,8 +527,8 @@ Temporary OPS-I01 deployment exception for Jobicy (JDM-Q10): the interim discove
 
 
 ### OPS-I05 proposed amendment: Matcher recovery and first enrollment
-Status: Proposed for Ryan Fusco and Graham Cohick as operations co-owners. JDM-T10 owns implementation.
-Proposed JDM-T10 settings following Ryan's review:
+Status: Accepted (2026-12-06). Accepted by: Ryan Fusco (2026-12-06, operations co-owner), Graham Cohick (2026-12-06, see his review below). JDM-T10 owns implementation. Gate on JDM-T10: the DB-I04 recovery checkpoint item must be accepted and its DB-T02 key builder published before the worker is deployed (Ryan's condition 3).
+JDM-T10 settings following Ryan's review:
 
 - Run recovery hourly at minute 47, thirty minutes after discovery. Give Scheduler its own invoke role. Keep discovery's SQS target.
 - Evaluate at most 100 table items per Scan page. For a daily sweep, configure at least ceil(expected table items / 2400) pages per hourly run, with a minimum of one. Measure completed sweep time and adjust when table size or processing time increases.
@@ -539,7 +539,7 @@ JDM-T02 recovers new-match work: due budget waits, bank waits with a current doc
 
 JDM-T09 owns recovery and consumption of both regeneration command types. Proposed handoff for database and API owner review: extend DB-I04's matchQueueSentAt to regeneration work. After SQS accepts a reference, the API or recovery sender conditionally stamps the same still-pending command. A missing marker, including on older commands, makes it eligible for a later bounded scan. An uncertain send can replay the same deterministic work ID; the consumer claims it conditionally. Wire the API queue and enable the recovery sender alongside the JDM-T09 consumer. Until then, the command remains durable in DynamoDB.
 
-**Ryan Fusco's review (2026-12-06): accepts once these conditions are in the amendment.**
+**Ryan Fusco's review (2026-12-06): accepted as revised in PR #72.** Conditions 1, 2, 4 and 5 are met in the text above; condition 3 stays a gate on JDM-T10.
 1. Recovery latency: at one page of 100 evaluated items per hour, a full sweep takes table size / 100 hours. Size the page budget so a sweep finishes within about a day at the expected table size, or use a sparse index holding only recoverable work.
 2. Failure handling: the schedule invokes the Lambda directly. State its retry policy, a dead-letter queue for failed invocations and an alarm (OPS-I04, OPS-I05).
 3. Checkpoint item: the scan cursor needs a DB-I04 item type and a key builder (DB-T02) before deployment, not only a review.

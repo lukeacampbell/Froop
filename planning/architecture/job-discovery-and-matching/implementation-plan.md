@@ -150,7 +150,7 @@ Status: Blocked on predecessor implementation. The OPS-I05 scheduling amendment 
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).
-Status: Implemented; local validation passed; CI integration pending (not Done under OPS-005).
+Status: Done (2026-12-07). All six criteria are verified: `services/scraper/test_jobicy.py` and `services/scraper` pass in CI (`47 passed` in run `47735714635`, `discovery.yml`), [services/scraper/README.md](../../../services/scraper/README.md) documents commands, output shape, limits, and boundaries, and the deployed baseline run stored `264` postings quietly (`nextPollAt` cooldown bucket set, lease released). The live hourly schedule starts disabled by design until `AWS-36`; subsequent post-baseline passes remain tracked under `JDM-T13`.
 Acceptance criteria:
 1. Free fixed-host engineering feed; no key, redirects, AWS calls or per-company polling.
 2. Validate whole pages, preserve provider ID/link/attribution, safely convert HTML; bound response size and retries.
@@ -162,7 +162,7 @@ Implementation: services/scraper/jobicy.py; services/scraper/test_jobicy.py.
 Validation: 12 Jobicy tests plus 25 existing tests pass locally; a live three-page baseline saved 246 jobs with zero pending alerts on 2026-11-27. No resources deployed or notifications sent.
 
 ### JDM-T12: DynamoDB discovery worker and deployable ingestion module
-Status: Implemented and locally validated (Luke authorized 2026-11-29); CI/container build and deployed verification pending, not Done under OPS-005.
+Status: Done (2026-12-07). Shared contracts (`DB-I04 amendment B revision 2`, `JDM-Q10`) were accepted and reconciled in `JDM-T13` (`#42`–`#45`); CI passes Python (`47 passed` in `services/scraper`, run `47735714635`) and Terraform checks (`infra/modules/ingestion`: `2 passed`), Deploy run `47729581038` pushed the shared-base `froop-scraper` image and deployed `froop-dev-scraper`, least-privilege IAM, queues/DLQ, alarms, and the disabled hourly schedule, and the live baseline invocation stored `264` postings plus `Source` `META` and `DISCOVERY` records. Ongoing post-baseline schedule enablement (`AWS-36`) and enrollment backfill remain under `JDM-T13`.
 Depends on: JDM-013/T11; JDM-Q07 shared amendments before deployment.
 Scope: additive key helpers, fenced DynamoDB checkpoint/posting persistence,
 SQS Lambda handler, container, hourly Scheduler/SQS/DLQ Terraform module,
@@ -175,11 +175,8 @@ No matcher, PDF/email, shared-table replacement, live apply, or teammate accepta
 is implied by this scoped authorization. Production deployment remains gated by
 JDM-Q07 and account access. Shared CI integration is separately owned by operations.
 
-T12 validation (2026-11-29): 53 offline Python tests passed (16 new DynamoDB/handler
-cases); Terraform validate and two mocked plan runs passed. Docker daemon is not
-running, so container build remains unverified locally and is required by the
-new CI workflow. No AWS account calls, Terraform apply, commit or push performed.
-Runbook: infra/README.md. Production shared acceptance remains pending JDM-Q07.
+T12 historical validation (2026-11-29): 53 offline Python tests passed on the pre-split tree; `deploy.yml` and `discovery.yml` now build the shared-base container and deploy to `froop-dev` under the accepted `DB-I04 amendment B revision 2` and `JDM-Q10` contracts.
+Runbook: infra/README.md.
 
 ### Branch separation and consumer requests (2026-12-01)
 Luke requested keeping Greenhouse off this branch. JDM-T01 code/catalog/checker

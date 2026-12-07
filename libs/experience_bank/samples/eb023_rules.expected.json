@@ -27,7 +27,8 @@
             "Kept latency ~50 ms | uptime 99.9% · zero pages • on call",
             "Ran builds nightly",
             "Built tools in and Rust 2021",
-            "Grouped nested text with extra spaces"
+            "Grouped nested text with extra spaces",
+            "Escaped {braces} and a \\ in a path"
           ],
           "subEntries": []
         }
@@ -37,5 +38,5 @@
     }
   ],
   "leftovers": [],
-  "note": "One bullet per EB-023 rule, in order: comments; links; formatting; layout; escapes; punctuation; math symbols and |; other math commands; unknown macros (EB-022); leftover braces and whitespace. The header covers structure, \\\\, \\underline, \\Huge, and \\scshape."
+  "note": "One bullet per EB-023 rule, in order: comments; links; formatting; layout; escapes; punctuation; math symbols and |; other math commands; unknown macros (EB-022); leftover braces and whitespace (rule 9 keeps the braces that rule 5 made from \\{ and \\}, and \\textbackslash is a backslash). The header covers structure, \\\\, \\underline, \\Huge, and \\scshape."
 }

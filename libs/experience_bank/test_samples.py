@@ -148,7 +148,7 @@ def test_2_eb023_sample_covers_each_rule():
     text = body("eb023_rules")
     for case in ["% internal", "\\href{", "\\url{", "\\textbf{", "\\hspace{", "\\vspace{", "\\$", "\\&", "\\#", "\\_",
                  "~", "---", "--", "``", "''", "$|$", "$\\sim$", "$\\cdot$", "$\\bullet$", "$\\alpha$", "\\cpp{}",
-                 "\\lang{", "{nested}", "\\begin{center}", "\\\\", "\\underline{", "\\Huge", "\\scshape"]:
+                 "\\lang{", "{nested}", "\\{braces\\}", "\\textbackslash{}", "\\begin{center}", "\\\\", "\\underline{", "\\Huge", "\\scshape"]:
         assert case in text, case
 
 

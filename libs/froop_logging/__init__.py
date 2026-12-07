@@ -7,7 +7,7 @@ Logs::
     log = Logger("parser").for_request(context)   # service, environment, requestId
     log = log.bind(sub=owner, docId=doc_id)       # correlation keys travel with the logger
     log.info("bank_parsed", sections=4)
-    log.error("parse_failed", exc=err)            # error type and a scrubbed message, no traceback text
+    log.error("parse_failed", exc=err)            # error type and file:line only, never its message
 
 Every line is one JSON object on stdout, which Lambda sends to CloudWatch Logs. Fields that
 could hold a token, an email address, resume text, a job description, or a prompt are dropped
@@ -26,6 +26,7 @@ without dimensions too, so the dashboard and alarms (infra/modules/ops) can name
 """
 
 import json
+import math
 import os
 import re
 import sys
@@ -87,6 +88,8 @@ def scrub(value):
 
 
 def _clean(value, depth=0):
+    if isinstance(value, float) and not math.isfinite(value):
+        return f"[{value}]"  # NaN and infinity are not valid JSON
     if value is None or isinstance(value, (bool, int, float)):
         return value
     if isinstance(value, str):
@@ -164,15 +167,19 @@ class Logger:
             "message": scrub(str(message)),
         }
         extra = {**self._fields, **fields}
+        dropped = 0
         for name, value in extra.items():
             if name in _RESERVED and name != "requestId":
                 name = f"field_{name}"
             if _dropped(name):
+                dropped += 1
                 continue
             line[name] = _clean(value)
+        if dropped:
+            line["droppedFields"] = dropped  # a count only: the names could say too much
         if exc is not None:
+            # The type only. An exception's message can quote resume text, so it is never logged.
             line["errorType"] = type(exc).__name__
-            line["error"] = scrub(str(exc))
             # Where it failed, never the frames' text or locals.
             frames = traceback.extract_tb(exc.__traceback__)[-5:]
             line["errorAt"] = [f"{os.path.basename(f.filename)}:{f.lineno}:{f.name}" for f in frames]
@@ -203,7 +210,8 @@ def emf_line(name, value, *, namespace=None, unit=None, dimensions=None, timesta
 
     A standard metric takes its namespace and unit from METRICS. Any other metric needs both.
     The metric is published once without dimensions and, when dimensions are given, once more
-    with them. Dimension values are scrubbed like log fields and may not be dropped-field names.
+    with them. Dimension values are scrubbed like log fields and may not be dropped-field names or identity keys (sub, postingKey, docId, sourceId): a dimension
+    is a small fixed set such as Caller, because each distinct value is a billed metric.
     """
     if name in METRICS:
         std_namespace, std_unit = METRICS[name]
@@ -217,11 +225,13 @@ def emf_line(name, value, *, namespace=None, unit=None, dimensions=None, timesta
         raise ValueError(f"unknown unit {unit}")
     if isinstance(value, bool) or not isinstance(value, (int, float)):
         raise ValueError("a metric value is a number")
+    if isinstance(value, float) and not math.isfinite(value):
+        raise ValueError("a metric value must be finite")
     dimensions = dict(dimensions or {})
     if len(dimensions) > 9:
         raise ValueError("EMF allows nine dimensions")
     for key, dim_value in dimensions.items():
-        if not _DIMENSION_NAME.match(key) or _dropped(key) or key == name:
+        if not _DIMENSION_NAME.match(key) or _dropped(key) or key == name or key in CORRELATION_KEYS:
             raise ValueError(f"bad dimension name {key!r}")
         if not isinstance(dim_value, str) or not dim_value:
             raise ValueError(f"dimension {key} needs a non-empty string value")

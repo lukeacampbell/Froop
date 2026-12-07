@@ -93,6 +93,10 @@ def test_t10_3_runbook_says_how_to_delete_a_students_data():
     assert positions == sorted(positions)
     assert "does not delete" in step and "log_retention_days" in step
     assert "NOT inside the clone" in step
+    # More than 1,000 versions: paginate, delete in bounded batches, and fail on per-key errors.
+    assert "get_paginator(\"list_object_versions\")" in step and "len(batch) == 1000" in step
+    assert "1,000" in step and 'resp.get("Errors")' in step and "sys.exit" in step
+    assert step.index('resp.get("Errors")') < step.index("--select COUNT")
 
 
 def test_t10_runbook_marks_what_is_already_done_on_dev_and_lists_the_table_name_variable():

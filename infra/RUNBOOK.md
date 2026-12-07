@@ -265,12 +265,29 @@ EOF
 ```sh
 aws s3 rm "s3://$UP/uploads/$SUB/" --recursive --region us-east-1
 aws s3 rm "s3://$RS/resume/$SUB/" --recursive --region us-east-1
-for B in "$UP:uploads/$SUB/" "$RS:resume/$SUB/"; do
-  aws s3api list-object-versions --bucket "${B%%:*}" --prefix "${B#*:}" --region us-east-1 \
-    --query '{Objects: [Versions[].{Key:Key,VersionId:VersionId}, DeleteMarkers[].{Key:Key,VersionId:VersionId}][]}' --output json > "$HOME/froop-delete-versions.json"
-  aws s3api delete-objects --bucket "${B%%:*}" --region us-east-1 --delete "file://$HOME/froop-delete-versions.json"   # skip if Objects is null/empty
-done
+python - "$UP" "uploads/$SUB/" "$RS" "resume/$SUB/" <<'EOF'
+import boto3, sys
+s3 = boto3.client("s3", region_name="us-east-1")
+args = sys.argv[1:]
+for bucket, prefix in zip(args[::2], args[1::2]):
+    batch = []
+    def flush():
+        # DeleteObjects accepts at most 1,000 keys per request; stop on any per-key error.
+        if batch:
+            resp = s3.delete_objects(Bucket=bucket, Delete={"Objects": batch, "Quiet": True})
+            if resp.get("Errors"):
+                sys.exit(f"delete-objects errors in {bucket}: {resp['Errors']}")
+            batch.clear()
+    for page in s3.get_paginator("list_object_versions").paginate(Bucket=bucket, Prefix=prefix):
+        for v in page.get("Versions", []) + page.get("DeleteMarkers", []):
+            batch.append({"Key": v["Key"], "VersionId": v["VersionId"]})
+            if len(batch) == 1000:
+                flush()
+    flush()
+EOF
 ```
+
+   The script pages through `list-object-versions`, collects Versions plus DeleteMarkers, deletes them in batches of at most 1,000 (the `DeleteObjects` limit), and checks every `delete-objects` response for an `Errors` array, stopping on the first error. Fix the cause and rerun before moving on; step 6 then verifies the prefixes are empty.
 
 6. **Verify after the last possible writer** (the later of step 3's waits), never before:
 

@@ -338,9 +338,11 @@ Decision:
 - **Agents:**
   - Agents put code changes on a branch and open the PR as a draft.
   - Agents commit planning changes to `main` only when the person they work for asks.
-  - Agents never push code to `main`, approve, force-push a branch someone else uses, or deploy.
+  - Agents never push code to `main`, force-push a branch someone else uses, or deploy.
+  - Agents approve a PR only at a person's word: when the person they work for, who isn't the PR's author, tells them to approve that PR, never on their own. The approval is that person's own review, submitted from their account by the agent; the person gives the okay and doesn't have to click it. *(Changed 2026-12-07 by Ryan Fusco, from "agents never approve", to match how the team already works: agents have been acting on a person's okay.)*
+  - When the person tells an agent to approve a PR, the agent also squash-merges it in the same step if, after the approval, the PR meets every merge rule: not a draft, no conflict, required checks pass, the approvals it needs are in, no review requests changes, and the agent's review found no blocking problem. If it doesn't, the agent approves only and says what's missing. The person's "approve" is their okay to merge; they aren't asked twice. *(Changed 2026-12-07 by Ryan Fusco, so approving and merging don't need two separate instructions.)*
   - Agents merge only under a person's supervision: when the person they work for says to merge that PR, following `.claude/agents/templates/pr-review.md`, never on their own. *(Changed 2026-12-07 by Ryan Fusco, from "agents never merge", to match how the team already works: agents have been merging at a person's instruction.)*
-  - Agents never record another person's acceptance or approval (`planning/AGENTS.md`).
+  - Agents never record another person's acceptance or approval (`planning/AGENTS.md`). An approval given at the person's own word, as above, is that person's, not another's.
 - **Deploys** come only from `main`, through the CI workflows (OPS-005, OPS-T11 criterion 4). A workflow that deploys from any other branch isn't merged.
 
 Alternatives:
@@ -488,7 +490,7 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
   - *Ryan Fusco's proposed answer (2026-12-02): no. Pooling credits across accounts is more setup than it saves for this version. Bedrock runs in Ryan Fusco's account, inside the existing caps (OPS-002, OPS-010).* *Graham Cohick and Luke Campbell agree (2026-12-02).* Resolved: all three agree. OPS-T11 and the parser and Matcher IAM roles don't change.
   - Owner: group
   - Blocks: nothing yet; it may change OPS-T11 and the parser and Matcher IAM roles
-- **OPS-Q14: Where does the `resumes` module get the render queue?** (Proposed 2026-12-06, Ryan Fusco's agent, for Luke Campbell.) The Renderer (DEL-T07) consumes the render queue and its DLQ, and its event source mapping needs the queue's visibility timeout, but `infra/modules/ingestion/` (JDM-T10, Luke Campbell) doesn't output a render queue yet, so OPS-T03 can't wire `module.resumes` to it.
+- **OPS-Q14: Where does the `resumes` module get the render queue?** (Answered 2026-12-06 by Luke Campbell in the JDM architecture, OPS-Q14 decision.) The Renderer (DEL-T07) consumes the render queue and its DLQ, and its event source mapping needs the queue's visibility timeout, but `infra/modules/ingestion/` (JDM-T10, Luke Campbell) doesn't output a render queue yet, so OPS-T03 can't wire `module.resumes` to it.
   - Interim (in `infra/envs/dev`, OPS-T03): a `render_queue` variable (`arn`, `dead_letter_queue_name`, `visibility_timeout_seconds`), `null` by default. The `resumes` module is composed only when it's set, together with the parser, Renderer, and Notifier images, the SES sender, and the app module. Nothing guesses a queue.
   - Proposed answer: when JDM-T10 adds the render queue (JDM-I03's queue, at least 6 times the Renderer's timeout, which the `resumes` module's `renderer_timeout_seconds` output gives) to the ingestion module's outputs as `render_queue_arn`, `render_dead_letter_queue_name`, and `render_queue_visibility_timeout_seconds`, `envs/dev` passes them and deletes the `render_queue` variable. JDM-T10 has to take `renderer_timeout_seconds` as an input or document the 960 seconds it assumes.
   - Owner: Luke Campbell (the outputs), Ryan Fusco (the wiring)

@@ -160,7 +160,8 @@ Before you open a pull request, search for an open one for the same task (`gh pr
 - **Agents:**
   - Put code on a branch and open a draft PR.
   - Commit planning to `main` only when the person you work for asks.
-  - Never push code to `main`, merge, approve, force-push a shared branch, deploy, or record anyone's acceptance.
+  - Never push code to `main`, approve, force-push a shared branch, deploy, or record anyone's acceptance.
+  - Merge only under a person's supervision: never on your own, only when the person you work for says to merge that PR, and following `.claude/agents/templates/pr-review.md`. The PR's merge rules (approvals, checks) still apply unless that person explicitly overrides them after you warn them.
 
 ## Rules every component follows
 

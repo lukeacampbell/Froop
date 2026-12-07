@@ -15,15 +15,15 @@
 
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
-| AWS-01 | Account hygiene: root MFA, no root keys, billing alerts, Cost Explorer, S3 account-level Block Public Access | Ryan | none | In progress | Admin MFA and Block Public Access listed as "Next" in OPS-T11 (2026-12-03); not re-checked | OPS-T11 c1 |
+| AWS-01 | Account hygiene: root MFA, no root keys, billing alerts, Cost Explorer, S3 account-level Block Public Access | Ryan | none | In progress | Account-level S3 Block Public Access on (all four settings), verified with get-public-access-block 2026-12-06. Admin MFA still to do in the console | OPS-T11 c1 |
 | AWS-02 | Teammate IAM users and group `froop-developers` | Ryan | none | Done | Created 2026-12-02 (users, group, two policies, password policy) | OPS-T11 c3 |
 | AWS-03 | Lambda concurrency quota (at least 50) | Ryan | none | Done | Limit is 1,000, checked read-only 2026-12-03 | OPS-T11 c7 |
 | AWS-04 | Credits and free-tier check, written in the runbook | Ryan | none | Not started | Listed under "Still to do" in OPS-T11 | OPS-T11 c2 |
 | AWS-05 | Bedrock model access for the parser model (Amazon Nova Micro, `us.amazon.nova-micro-v1:0`) | Ryan | none | Done | AVAILABLE and AUTHORIZED, no form needed (checked 2026-12-03) | OPS-T11 c8, EB-024 |
 | AWS-06 | Decide and enable the Matcher model; record its price | Ryan, Luke | none | Not started | "A decision recorded for the Matcher's model" still to do in OPS-T11; `bedrock_model_matcher` defaults to null | OPS-T11 c8, JDM-T05 |
-| AWS-07 | `bedrock_pricing` value for the reservation package (version, per-token prices) | Luke, Ryan | AWS-05, AWS-06 | Not started (unverified) | Variable `bedrock_pricing` in `infra/envs/dev` defaults to empty | JDM-I04 |
+| AWS-07 | `bedrock_pricing` value for the reservation package (version, per-token prices) | Luke, Ryan | AWS-05, AWS-06 | In progress | Nova Micro on-demand price verified with the AWS Price List API 2026-12-06: 35 input / 140 output micro-USD per 1000 tokens (us-east-1). Waits on the Matcher model decision (AWS-06) and TF_VARS_JSON (AWS-15) | JDM-I04 |
 | AWS-08 | SES: verify the sender address (`ses_sender_address`) and the team and demo recipient addresses (sandbox) | Ryan | none | Not started (unverified) | Variable defaults to null; no evidence of verification | OPS-008, OPS-T10 |
-| AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | Not started (unverified) | `infra/envs/dev` composes `app` only once the public key exists | OPS-014 |
+| AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | In progress | Key pair generated outside the repository 2026-12-06; public half in PR #77 (`infra/envs/dev/signing_public_key.pem`) | OPS-014 |
 | AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Not started | Needs the secret from the data apply | OPS-014, OPS-I03 |
 | AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | Not started | Variable defaults to empty | OPS-T08 |
 | AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | Not started | OPS-T10 is `Planned`; `infra/bootstrap/README.md` covers bootstrap only | OPS-T10 |

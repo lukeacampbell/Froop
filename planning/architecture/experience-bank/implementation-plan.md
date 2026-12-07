@@ -166,7 +166,7 @@ Acceptance criteria:
 3. `_group_end` reports an unclosed group (for example `None`), and `comment_ranges` then resumes scanning right after the opening brace.
 4. The reader (`services/parser`) and the Renderer's sanitizer still agree with `strip_comments` on an unclosed address, because they all use `comment_ranges`. Tests cover the reader's `\begin{document}` check with that input.
 5. Every EB-T08 sample gives the same result as before.
-Status: Planned
+Status: In Progress (2026-12-07, branch EB-T12-unclosed-link-comments)
   - Owner: Ryan Fusco
   - Blocks: nothing
 

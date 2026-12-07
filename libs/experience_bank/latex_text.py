@@ -60,7 +60,12 @@ def comment_ranges(source):
         ch = source[i]
         if ch == "\\":
             link = _LINK.match(source, i)
-            i = _group_end(source, link.end() - 1) if link else i + 2
+            if not link:
+                i += 2
+                continue
+            # An unclosed address is ordinary text (EB-T12): scan on right after its `{`.
+            end = _group_end(source, link.end() - 1)
+            i = link.end() if end is None else end
         elif ch == "%":
             newline = source.find("\n", i)
             end = len(source) if newline < 0 else newline
@@ -75,7 +80,7 @@ _LINK = re.compile(r"\\(?:href|url)(?![A-Za-z])\s*\{")
 
 
 def _group_end(source, start):
-    """The index just after the `{...}` group that opens at `start` (the end if unclosed)."""
+    """The index just after the `{...}` group that opens at `start` or None if the group is never closed."""
     depth, i = 0, start
     while i < len(source):
         ch = source[i]
@@ -89,7 +94,7 @@ def _group_end(source, start):
             if depth == 0:
                 return i + 1
         i += 1
-    return len(source)
+    return None
 
 
 class _Renderer:

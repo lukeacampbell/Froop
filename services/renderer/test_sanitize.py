@@ -167,3 +167,10 @@ def test_sanitize_resume_touches_only_sources():
     clean = sanitize_resume(resume)
     assert clean["header"] == {"source": " {x} Alex", "text": "Alex"}
     assert clean["sections"]["experience"][0]["bullets"][0] == {"source": "a   {c} ", "itemId": "d.1"}
+
+
+def test_eb_t12_4_comment_after_an_unclosed_url_is_stripped_like_strip_comments():
+    from experience_bank import strip_comments
+    source = "Text \\url{https://example.com\n% hidden words"
+    assert "hidden" not in strip_comments(source)
+    assert "hidden" not in sanitize_source(source)

@@ -48,7 +48,7 @@
 | AWS-21 | `ci.yml` remainder (lint, Terraform checks, plan with the read-only role, image builds, TeX tests) and `deploy.yml` | Ryan | AWS-19 | Done | PR #61 merged 2026-12-07; fixes #78, #80, #89 (images built without provenance/SBOM for Lambda) | OPS-T06 |
 | AWS-22 | Parser Lambda wiring (EB-T07) | Ryan | none | In progress | PR #32 merged; `tests/parser.tftest.hcl` not run by CI until PR #61 | EB-T07 |
 | AWS-23 | Renderer, Notifier, digest schedules (DEL-T07) | Ryan | none | In progress | PR #40 merged, 7 mocked Terraform checks | DEL-T07 |
-| AWS-24 | App module: Cognito, API Gateway, API Lambda, CloudFront (WEB-T02 to T04) | Graham | none | In progress | PRs #9, #30, #31 merged; "nothing has been applied" | WEB-T02, T03, T04 |
+| AWS-24 | App module: Cognito, API Gateway, API Lambda, CloudFront (WEB-T02 to T04) | Graham | none | Done | PRs #9, #30, #31 merged; applied to dev by Deploy run 47729581038 (2026-12-07) | WEB-T02, T03, T04 |
 | AWS-25 | Ingestion module and the recovery worker (JDM-T10) with the OPS-I05 recovery amendment | Luke | OPS-I05 amendment accepted by Ryan and Graham, DB-I04 checkpoint item and key builder | Blocked | OPS-I05 amendment Accepted 2026-12-06 (Ryan, Graham; PR #72 merged). Still blocked on the DB-I04 checkpoint item and its DB-T02 key builder | OPS-I05, JDM-T10 |
 | AWS-25a | OPS-T08 (logging helper, dashboard, alarms) and OPS-T09 (budget alert) | Shared | none | Not started | Both `Planned` | OPS-T08, OPS-T09 |
 
@@ -59,15 +59,15 @@ Applies go through CI only, except bootstrap (OPS-T11 criterion 4). `discovery.y
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
 | AWS-26 | `infra/bootstrap`: state bucket, CI roles, boundary, 7 ECR repositories | Ryan | AWS-01 | Done | Applied 2026-12-03, state moved into the bucket, second plan shows no changes, lock check passed | OPS-T02 |
-| AWS-27 | Build and push images to ECR (api, scraper, parser, renderer, notifier) | CI | AWS-14, AWS-21 | Not started | No image pushed from CI yet; `deploy.yml` is in PR #61 | OPS-T05, OPS-T06 |
+| AWS-27 | Build and push images to ECR (api, scraper, parser, renderer, notifier) | CI | AWS-14, AWS-21 | Done | Deploy run 47729581038 (2026-12-07) pushed api, scraper, parser, renderer and notifier; matcher and dispatcher have no Dockerfile yet (JDM-T10) | OPS-T05, OPS-T06 |
 | AWS-28 | Plan `infra/envs/dev` with the read-only role and read the result | Ryan | AWS-14, AWS-21 | Done | The read-only plan for dev passed in PR #80's CI (2026-12-07) | OPS-T06 |
-| AWS-29 | Apply `data` (table, buckets, signing-key secret) and `ops` (topic, budget) | CI via `deploy.yml`, approved by the account owner | AWS-13, AWS-14, AWS-28 | In progress | First Deploy (run 47728120347) created the `froop-dev` table and the signing-key secret; the apply stopped on the Lambda image error fixed by #89; redeploy running | OPS-T04, OPS-T07 |
+| AWS-29 | Apply `data` (table, buckets, signing-key secret) and `ops` (topic, budget) | CI via `deploy.yml`, approved by the account owner | AWS-13, AWS-14, AWS-28 | Done | Deploy run 47729581038 (2026-12-07): table, uploads/resumes/static-site buckets, signing-key secret and the alarm topic exist | OPS-T04, OPS-T07 |
 | AWS-30 | Apply `ops` alarms and budget (needs `alarm_email_addresses`) | CI | AWS-29, OPS-T08, OPS-T09 | Not started | Tasks `Planned` | OPS-T08, OPS-T09 |
-| AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Not started | | WEB-T02 to T04 |
-| AWS-32 | Apply `ingestion` (needs the scraper image; `schedule_enabled` stays false until the smoke test) | CI or `discovery.yml` | AWS-27, AWS-29 | Not started | `discovery.yml` runs checks on branches; no deploy recorded | JDM-T10, JDM-Q10 |
+| AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Done | Deploy run 47729581038 (2026-12-07): user pool, API Lambda and CloudFront created; the dashboard URL returns 200 | WEB-T02 to T04 |
+| AWS-32 | Apply `ingestion` (needs the scraper image; `schedule_enabled` stays false until the smoke test) | CI or `discovery.yml` | AWS-27, AWS-29 | Done | Applied by Deploy run 47729581038 (2026-12-07): scraper Lambda, discovery queue and DLQ; the hourly schedule exists and is disabled | JDM-T10, JDM-Q10 |
 | AWS-33 | Apply `resumes` (parser, Renderer, Notifier; needs `render_queue`, `ses_sender_address`, images) | CI | AWS-20, AWS-27, AWS-31 | Blocked | Needs AWS-20 | EB-T07, DEL-T07 |
 | AWS-34 | Run the catalog seed script | Ryan | AWS-29 | Not started | | OPS-T10, JDM-T03 |
-| AWS-35 | Dashboard build with dev outputs, sync to the static-site bucket, CloudFront invalidation | CI via `deploy.yml` | AWS-31 | Not started | Part of `deploy.yml` in PR #61 | WEB-T16 |
+| AWS-35 | Dashboard build with dev outputs, sync to the static-site bucket, CloudFront invalidation | CI via `deploy.yml` | AWS-31 | Done | Deploy run 47729581038 (2026-12-07): dashboard built, synced and invalidated | WEB-T16 |
 | AWS-36 | Turn on schedules (`schedule_enabled`, `digest_schedules_enabled`) | Ryan | AWS-33, AWS-37 | Not started | Both default to false | OPS-T10 |
 
 ## 5. End-to-end smoke test

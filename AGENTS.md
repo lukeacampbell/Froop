@@ -106,6 +106,7 @@ Two role files in `.claude/agents/templates/` apply to every agent, whatever too
   - If they say yes, read that file and follow it for the rest of the session.
   - If they say no, carry on under this file alone.
   - Skip the question if you were started by another agent, or the person has already answered it in this session.
+  - If no person can answer (a CI job, a scheduled run, or a cloud agent nobody is watching), don't wait: carry on under this file alone.
 - **Whenever you review a pull request or are asked to merge one,** read and follow `.claude/agents/templates/pr-review.md`. You don't need to be asked to. Under it, an agent never merges on its own: it proposes the merge with its reasons, and merges only when the person says to.
 
 Claude Code also loads both files as agents (`orchestrator`, `pr-review`). Other tools read them as plain instructions; ignore the header block at the top of each file.

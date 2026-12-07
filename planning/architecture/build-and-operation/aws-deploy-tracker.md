@@ -24,8 +24,8 @@
 | AWS-07 | `bedrock_pricing` value for the reservation package (version, per-token prices) | Luke, Ryan | AWS-05, AWS-06 | Done | Price verified with the AWS Price List API 2026-12-06 (35 / 140 micro-USD per 1000 tokens); set in TF_VARS_JSON as version `aws-price-list-2026-12-06` | JDM-I04 |
 | AWS-08 | SES: verify the sender address (`ses_sender_address`) and the team and demo recipient addresses (sandbox) | Ryan | none | Done | 2026-12-07: sender and the three team recipient identities all SUCCESS (sesv2 list-email-identities). Account still in the sandbox: only these four can receive mail; free-mail sender, so check spam | OPS-008, OPS-T10 |
 | AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | In progress | Key pair generated outside the repository 2026-12-06; public half in PR #77 (`infra/envs/dev/signing_public_key.pem`) | OPS-014 |
-| AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Not started | Needs the secret from the data apply | OPS-014, OPS-I03 |
-| AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | Not started | Variable defaults to empty | OPS-T08 |
+| AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Done | Private key stored in the secret on 2026-12-07 (checked against the committed public key, never printed); Ryan deletes the local copy | OPS-014, OPS-I03 |
+| AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | In progress | Three team addresses added to `TF_VARS_JSON` on 2026-12-07; each recipient must click the SNS confirmation email after the next deploy | OPS-T08 |
 | AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | Not started | OPS-T10 is `Planned`; `infra/bootstrap/README.md` covers bootstrap only | OPS-T10 |
 
 ## 2. GitHub settings
@@ -66,7 +66,7 @@ Applies go through CI only, except bootstrap (OPS-T11 criterion 4). `discovery.y
 | AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Done | Deploy run 47729581038 (2026-12-07): user pool, API Lambda and CloudFront created; the dashboard URL returns 200 | WEB-T02 to T04 |
 | AWS-32 | Apply `ingestion` (needs the scraper image; `schedule_enabled` stays false until the smoke test) | CI or `discovery.yml` | AWS-27, AWS-29 | Done | Applied by Deploy run 47729581038 (2026-12-07): scraper Lambda, discovery queue and DLQ; the hourly schedule exists and is disabled | JDM-T10, JDM-Q10 |
 | AWS-33 | Apply `resumes` (parser, Renderer, Notifier; needs `render_queue`, `ses_sender_address`, images) | CI | AWS-20, AWS-27, AWS-31 | Blocked | Needs AWS-20 | EB-T07, DEL-T07 |
-| AWS-34 | Run the catalog seed script | Ryan | AWS-29 | Not started | | OPS-T10, JDM-T03 |
+| AWS-34 | Run the catalog seed script | Ryan | AWS-29 | Done | 2026-12-07: one discovery pass sent to the discovery queue; the catalog `META` item and the checkpoint exist, `lastSuccessAt` set, no error, 264 postings stored as the quiet baseline | OPS-T10, JDM-T03 |
 | AWS-35 | Dashboard build with dev outputs, sync to the static-site bucket, CloudFront invalidation | CI via `deploy.yml` | AWS-31 | Done | Deploy run 47729581038 (2026-12-07): dashboard built, synced and invalidated | WEB-T16 |
 | AWS-36 | Turn on schedules (`schedule_enabled`, `digest_schedules_enabled`) | Ryan | AWS-33, AWS-37 | Not started | Both default to false | OPS-T10 |
 
@@ -76,9 +76,9 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
-| AWS-37 | Sign in through Cognito hosted UI; `GET /me`-style call succeeds | Graham | AWS-31, AWS-35 | Not started | | WEB-I02 |
+| AWS-37 | Sign in through Cognito hosted UI; `GET /me`-style call succeeds | Graham | AWS-31, AWS-35 | Done | 2026-12-07: a temporary user signed in through the hosted UI code flow (PKCE); `GET /me` with the access token returned 200; the user and its items were deleted. ID tokens and SRP tokens get 403 by design (`openid` scope, WEB-002) | WEB-I02 |
 | AWS-38 | Upload a `.tex` resume; the parser marks it `parsed`; the bank shows in the dashboard | Ryan, Graham | AWS-33, AWS-37 | Not started | | EB-T07, WEB-T06 |
-| AWS-39 | Subscribe to the Jobicy feed; discovery runs once; postings appear | Luke | AWS-32, AWS-38 | Not started | | JDM-T10 |
+| AWS-39 | Subscribe to the Jobicy feed; discovery runs once; postings appear | Luke | AWS-32, AWS-38 | In progress | 2026-12-07: discovery ran once on dev and stored postings (see AWS-34); subscribing a student is still to do | JDM-T10 |
 | AWS-40 | Matcher creates a match and a render message; spend is reserved within caps | Luke | AWS-06, AWS-07, AWS-39 | Not started | | JDM-T05, JDM-T06 |
 | AWS-41 | Renderer produces a one-page PDF; the dashboard link opens it | Ryan | AWS-33, AWS-40 | Not started | | DEL-T04 |
 | AWS-42 | Email: instant mode sends one email; daily digest sends one with a signed link | Ryan | AWS-08, AWS-41 | Not started | | DEL-T05, DEL-T06 |

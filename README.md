@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-**Where we are:** Dev is deployed through `deploy.yml` (run 47729581038): sign-in, the API, the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper with its hourly schedule switched off. Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue (OPS-Q14), and the Matcher, which has no handler or image yet. The Matcher (JDM-T06 to T10) is the critical path to an end-to-end demo.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -17,22 +17,31 @@
 | Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
 | Build & operation (shared) | 0/13 | 12 | 0 | 1 |
-| **All areas** | **26/65** | **29** | **2** | **8** |
+| **Total** | **26/65** | **29** | **2** | **8** |
 
-Many "In progress" tasks have their code merged and wait only on the dev deploy to be marked Done.
+Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 
 **AWS deploy** (from the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md))
 
 | Stage | Done | In progress | Blocked |
 |---|---|---|---|
-| Account and manual steps | 6/12 | 2 | 0 |
+| Account and manual steps | 7/12 | 3 | 0 |
 | GitHub settings | 3/5 | 1 | 0 |
 | Code merged before first apply | 4/9 | 2 | 2 |
-| Terraform applies | 7/11 | 0 | 1 |
-| End-to-end smoke test | 0/7 | 0 | 0 |
+| Terraform applies | 8/11 | 0 | 1 |
+| End-to-end smoke test | 1/7 | 1 | 0 |
 | Blockers and risks resolved | 1/7 | 0 | 2 |
+| **Total** | **24/51** | **7** | **5** |
 
-**Blocking the demo:** Matcher handler, image and infra (JDM-T07, T08, T10); DB-I04 amendment D (Luke) for the recovery checkpoint (#82); the render queue (OPS-Q14), without which the parser, Renderer and Notifier aren't deployed.
+**Blocking the demo**
+
+| Blocker | Owner | Unblocks |
+|---|---|---|
+| Accept DB-I04 amendment D (recovery checkpoint) | Luke | Key builder PR #82, then JDM-T10 |
+| Matcher ranking, matches, render payloads (JDM-T06 to T08) | Luke | Matches and resumes in the demo |
+| Matcher infrastructure and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying the parser, Renderer and Notifier (AWS-33) |
+| Accept DEL-028 (backfill delivery) | Luke | Backfill (JDM-T13) |
+| Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 
 Froop finds internship postings from the Jobicy feed and builds a tailored one-page LaTeX resume for each match, using only the student's own words. The design lives in [planning/](planning/); the AWS rollout is tracked in the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md). For the local Jobicy collector, see [services/scraper/README.md](services/scraper/README.md); for the infrastructure, see [infra/README.md](infra/README.md).

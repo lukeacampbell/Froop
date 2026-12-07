@@ -82,6 +82,28 @@ def test_1_handler_reports_bad_records_so_they_reach_the_dlq(env, monkeypatch):
     assert result == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
 
 
+def test_7_exception_text_with_resume_words_never_reaches_the_log(env, monkeypatch, capsys):
+    import handler
+    bullet = "Led a team of 5 engineers at Acme Corp building the payments platform"
+
+    def boom(*args, **kwargs):
+        raise ValueError(f"Bullet 3: {bullet}")
+
+    monkeypatch.setattr(handler, "_from_env", lambda: {})
+    monkeypatch.setattr(handler, "process_message", boom)
+    result = lambda_handler({"Records": [{"messageId": "m1", "body": "{}"}]}, None)
+    out = capsys.readouterr().out
+    assert result == {"batchItemFailures": [{"itemIdentifier": "m1"}]}
+    assert "ValueError" in out and bullet not in out and "Acme" not in out
+    # the helper itself also refuses the message when a caller passes exc=
+    log = Logger("renderer", out=env["logs"].append)
+    try:
+        boom()
+    except ValueError as err:
+        log.error("failed", exc=err)
+    assert bullet not in " ".join(env["logs"])
+
+
 # Criterion 2: repeats and stale generations are dropped ---------------------------------------------------
 
 def test_2_a_repeated_request_is_dropped(env):

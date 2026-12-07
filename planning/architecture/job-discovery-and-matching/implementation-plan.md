@@ -200,3 +200,7 @@ Acceptance criteria:
 3. Consolidate dev state with the platform owner, remove reserved concurrency, preserve event-source limits, and require account-owner deployment approval.
 4. Exercise index queries, transactional rollback, retries, expiry and source health in the existing test suite; document migration of revision 1 data before deployment.
 5. Track subscription/backfill consumer work with Graham and Ryan; do not mark the email/PDF product complete when discovery alone passes.
+
+**Matcher enrollment backfill (in review).** Call `backfill_subscription(client, table, sub, created_at)` with the stored subscription creation timestamp. It returns up to 25 posting keys in publication order. A retry returns the committed selection even after a lost response or a change in the feed. Unsubscribing and subscribing again requires the new timestamp.
+
+DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discoveryOrigin`. DEL-028 routes backfilled matches to the dashboard and next digest. JDM-T10 schedules the worker alongside recovery.

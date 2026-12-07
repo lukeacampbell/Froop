@@ -38,7 +38,7 @@ Acceptance criteria:
    - one long enough that it can't fit one page without pruning (DEL-T03)
    - one with every case in the EB-023 rules (links, escapes, `$|$`, comments, an unknown macro)
 3. Each file has a matching expected-output file listing the items, their categories, and their `text`, so the parser's tests compare against it.
-Status: In Progress (2026-12-05). Merged to `main` in PR #17, and `ci.yml` runs `libs/experience_bank/test_samples.py` on `main` (it passed at commit 490f9eb). The last gap in criterion 2, `\{`, `\}`, and `\textbackslash` (they waited on EB-Q15, resolved 2026-12-02), is closed on branch `EB-T08-eb023-rules-sample`: the `eb023_rules` sample has a tenth bullet for them, with its expected output, bank fixture, and README updated. It's Done once that PR merges and CI passes on `main`. The file over 1 MB is generated at test time, because OPS-016 keeps files over 1 MB out of git.
+Status: Done (2026-12-07). Merged to `main` in PR #17, and `ci.yml` runs `libs/experience_bank/test_samples.py` on `main` (it passed at commit 490f9eb). The last gap in criterion 2, `\{`, `\}`, and `\textbackslash` (they waited on EB-Q15, resolved 2026-12-02), is closed by PR #86 (merged 2026-12-07): the `eb023_rules` sample has a tenth bullet for them, with its expected output, bank fixture, and README updated. CI passed on `main` at commit 7d0997d. The file over 1 MB is generated at test time, because OPS-016 keeps files over 1 MB out of git.
 
 ### EB-T03: Read the upload safely
 Depends on: EB-001, EB-009, EB-026

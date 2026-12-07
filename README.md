@@ -26,18 +26,18 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Stage | Done | In progress | Blocked |
 |---|---|---|---|
 | Account and manual steps | 10/12 | 1 | 0 |
-| GitHub settings | 3/5 | 1 | 0 |
-| Code merged before first apply | 4/9 | 2 | 2 |
+| GitHub settings | 2/5 | 2 | 0 |
+| Code merged before first apply | 4/9 | 3 | 1 |
 | Terraform applies | 8/11 | 0 | 1 |
 | End-to-end smoke test | 1/7 | 1 | 0 |
-| Blockers and risks resolved | 1/7 | 0 | 2 |
-| **Total** | **27/51** | **5** | **5** |
+| Blockers and risks resolved | 3/7 | 0 | 1 |
+| **Total** | **28/51** | **7** | **3** |
 
 **Blocking the demo**
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
-| Merge the recovery checkpoint builder (DB-I04 amendment D accepted) | Database owners | JDM-T10 |
+| Wire fenced recovery into the scheduled worker (#82 builder merged) | Luke | JDM-T10 |
 | Matcher ranking, matches, render payloads (JDM-T06 to T08) | Luke | Matches and resumes in the demo |
 | Matcher infrastructure and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying the parser, Renderer and Notifier (AWS-33) |
 | Review enrollment backfill with accepted DEL-028 routing (#51) | Matcher and delivery reviewers | JDM-T13 |

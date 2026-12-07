@@ -146,7 +146,7 @@ Acceptance criteria:
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
-Status: Blocked on predecessor implementation and the recovery checkpoint builder (#82). The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted.
+Status: Blocked on predecessor implementation. The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted, and #82 supplies the checkpoint builder.
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).

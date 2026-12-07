@@ -252,6 +252,13 @@ class ExperienceBank:
         pointer = self.table.get_item(Key=store.current_key(sub), ConsistentRead=True).get("Item")
         return pointer["docId"] if pointer else None
 
+    def current_document_condition(self, sub, doc_id):
+        """EB-I03: assert the bank is still current in a low-level DynamoDB transaction."""
+        return {"TableName": self.table.name,
+                "Key": {k: {"S": v} for k, v in store.current_key(sub).items()},
+                "ConditionExpression": "docId = :doc",
+                "ExpressionAttributeValues": {":doc": {"S": doc_id}}}
+
     def get_bank(self, sub):
         """The current bank: header, sections grouped by category, and unclassified sections (EB-I03).
 

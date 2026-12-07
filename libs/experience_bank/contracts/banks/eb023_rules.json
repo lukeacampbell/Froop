@@ -145,6 +145,16 @@
         "position": 9,
         "source": "Grouped {nested} text    with   extra spaces",
         "text": "Grouped nested text with extra spaces"
+       },
+       {
+        "docId": "sample-eb023-rules",
+        "itemType": "Bullet",
+        "itemId": "sample-eb023-rules.0014",
+        "sectionId": "sample-eb023-rules.0002",
+        "entryId": "sample-eb023-rules.0003",
+        "position": 10,
+        "source": "Escaped \\{braces\\} and a \\textbackslash{} in a path",
+        "text": "Escaped {braces} and a \\ in a path"
        }
       ],
       "subEntries": []

@@ -283,6 +283,8 @@ export interface components {
         PostingOut: {
             /** Applyurl */
             applyUrl: string;
+            /** Attribution */
+            attribution: string;
             /** Company */
             company: string;
             /** Description */

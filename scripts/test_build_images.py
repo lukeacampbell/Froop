@@ -136,3 +136,10 @@ def test_1_a_workflow_that_builds_a_function_image_by_hand_builds_the_base_first
             if "docker build" in line and "-f services/" in line:
                 earlier = "\n".join(lines[:number])
                 assert "-f libs/froop_runtime/Dockerfile" in earlier, f"{path.name}:{number + 1}"
+
+
+def test_4_images_are_single_manifest_for_lambda():
+    """Lambda rejects image indexes, so every build turns off provenance and SBOM attestations."""
+    for command in build_images.build_plan("a" * 40, ["api", "scraper"], registry="r.example", push=True):
+        if command[:2] == ["docker", "build"]:
+            assert "--provenance=false" in command and "--sbom=false" in command

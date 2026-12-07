@@ -18,6 +18,8 @@ from froop_keys import (
     check_item,
     recovery_checkpoint,
     subscribers_gsi1pk,
+    subscription,
+    user_pk,
     work,
 )
 from jobicy_postings import _decode, _encode, list_pending_discoveries
@@ -36,6 +38,7 @@ DEFAULT_RECOVERY_PAGE_SIZE = 100
 DEFAULT_RECOVERY_MAX_PAGES = 10
 DEFAULT_RECOVERY_RESERVE_MS = 15_000
 BACKFILL_WORK_ID = f"backfill:{JOBICY_SOURCE_ID}"
+_USER_PREFIX = user_pk("u")[:-1]
 
 
 @dataclass(frozen=True)
@@ -271,9 +274,9 @@ def _run_enrollment_backfill(
             if remaining_ms() <= reserve_ms:
                 return processed
             sub_pk = raw.get("GSI1SK", {}).get("S") or raw.get("PK", {}).get("S", "")
-            if not sub_pk.startswith("USER#"):
+            if not sub_pk.startswith(_USER_PREFIX):
                 continue
-            sub = sub_pk[len("USER#"):]
+            sub = sub_pk[len(_USER_PREFIX):]
             if not sub:
                 continue
             receipt = db.get_item(
@@ -281,9 +284,10 @@ def _run_enrollment_backfill(
                 Key=_encode(work(sub, BACKFILL_WORK_ID)),
                 ConsistentRead=True,
             ).get("Item")
+            sub_key = subscription(sub, JOBICY_SOURCE_ID)
             member = db.get_item(
                 TableName=table,
-                Key=_encode({"PK": sub_pk, "SK": f"SUB#{JOBICY_SOURCE_ID}"}),
+                Key=_encode({"PK": sub_key["PK"], "SK": sub_key["SK"]}),
                 ConsistentRead=True,
             ).get("Item")
             if member is None:

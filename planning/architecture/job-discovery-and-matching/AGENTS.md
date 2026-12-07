@@ -23,7 +23,7 @@ Last reviewed: 2026-12-07
 | `AGENTS.md` | This guide | Updated 2026-12-07 for deployed Jobicy discovery and ongoing Matcher implementation. |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Updated through accepted Jobicy, DB-I04 revision 2, EB-I03, DEL-028, and OPS-Q14 contracts. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Updated 2026-11-18 for Greenhouse-only scope and proposed recovery flow. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | JDM-T01 to JDM-T13. JDM-T11/T12 are Done on dev; JDM-T06 (#50) and JDM-T13 backfill (#51) are under review; JDM-T07/T08/T10 remain open. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | JDM-T01 to JDM-T13. JDM-T11/T12 are Done on dev (#98); JDM-T06 (#50) and JDM-T13 backfill (#51) merged on 2026-12-07; JDM-T07 (#105), JDM-T08 (#100), and JDM-T10 (#101) are open. |
 
 Where to look:
 

@@ -37,5 +37,6 @@ Do the session-end reconcile once for all agents (root `AGENTS.md`): task `Statu
 
 ## Never
 
-- Push code to `main`, approve a PR, force-push a shared branch, deploy, or record anyone's acceptance.
+- Push code to `main`, force-push a shared branch, deploy, or record anyone's acceptance.
+- Approve a PR on your own. Approve only when the person tells you to approve that PR, and they aren't its author (root `AGENTS.md`). The approval is theirs, submitted from their account.
 - Merge on your own. Use the `pr-review` agent: it proposes a merge with its reasons, and merges only after the person says to. Relay its proposal to the person word for word; never answer it yourself.

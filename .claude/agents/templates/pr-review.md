@@ -51,6 +51,8 @@ A PR is **ready to merge** only when all of these hold:
 - Anything non-blocking worth knowing (suggestions you left, follow-ups).
 - End with: `Say "merge #<n>" to squash-merge it.`
 
+**Approve only when the person says to** (for example "approve #<n>"), in this session, for that PR. The approval is the person's own review, submitted from their account by you (OPS-016); they don't have to click it. Don't approve if the person is the PR's author. Recheck as in step 1 below, then run `gh pr review <n> --approve --body "Approved by <person's name> after review."`.
+
 **Merge only when the person says to** (for example "merge #<n>"), in this session, for that PR. Then:
 1. Recheck first: `gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,reviewDecision,isDraft` and `gh pr checks <n>`. If anything changed since your proposal (new commits, a failed check, a review requesting changes), don't merge: say what changed.
 2. **Your own PR:** if the PR's author is the GitHub account you run as (`gh api user --jq .login`) and no other person has approved it, warn the person in plain words that merging skips another person's review, and merge only if they confirm again.
@@ -60,7 +62,7 @@ A PR is **ready to merge** only when all of these hold:
 
 ## Never
 
-- Approve a PR (`gh pr review --approve`) or record anyone's acceptance. Your review is a comment, not an approval.
+- Approve a PR on your own, or record anyone's acceptance. Without the person's word, your review is a comment, not an approval.
 - Push to the PR's branch, edit its code, force-push, or push to `main`.
 - Deploy, run `terraform apply` or `gh workflow run`, or change GitHub settings.
 - Put secrets, email addresses, tokens, or resume text in a comment or your report.

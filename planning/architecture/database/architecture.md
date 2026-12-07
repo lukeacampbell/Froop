@@ -363,8 +363,8 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   - Implementation: DB-T01 projects the fields, JDM-T07 writes the immutable values, and WEB-T08 uses projected values when present and reads the snapshot for older matches.
 
 ### DB-I04 amendment B: Jobicy discovery (JDM-Q07 / JDM-T12)
-Status: Proposed for shared adoption. Luke authorized implementation on 2026-11-29;
-Ryan/Graham acceptance is not implied. Existing contracts are not renamed/removed.
+Status: Superseded by revision 2 below, which is in force. (Historical revision 1 context;
+Luke authorized initial implementation on 2026-11-29 before shared revision 2 was agreed.)
 - Access patterns: claim/resume one feed, idempotently persist provider IDs, query
   pending discoveries for later per-user fan-out. Existing PK/SK/GSI1 conventions
   are reused; no new table/index is required.
@@ -397,10 +397,8 @@ Luke response (2026-12-02): the proposed revision below addresses these gaps; fi
 Revision 1 above is historical implementation context; the proposed revision below supersedes its pending-index layout only after shared acceptance.
 
 ### DB-I04 amendment B: Jobicy discovery, revision 2 (2026-12-02)
-Status: Accepted by Luke Campbell, Ryan Fusco (with the implementation conditions below), and Graham Cohick (2026-12-02, PR #6). Revision 1 is preserved above.
-Implementation warning: the merged worker still uses revision 1 pending-index
-markers and has no posting TTL/Source seed; this contract must be agreed before
-its corrective code PR.
+Status: Accepted by Luke Campbell, Ryan Fusco (with the implementation conditions below), and Graham Cohick (2026-12-02, PR #6). Revision 1 above is superseded.
+Implementation note: PRs `#43` and `#44` implemented revision 2 cleanly (`PendingDiscovery`, Source `META` seeding/health, `publishedAt` GSI1 indexing, and 30-day rolling TTL) and deployed it to `froop-dev`.
 
 - **Access patterns:** list the fixed catalog source; read its health; query all
   recent source postings; query/acknowledge pending discoveries; claim/resume the

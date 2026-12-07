@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r /tmp/requirements.txt --target "${LAMBDA_TASK_
 COPY libs/froop_runtime/__init__.py libs/froop_runtime/__main__.py ${LAMBDA_TASK_ROOT}/froop_runtime/
 COPY libs/froop_keys ${LAMBDA_TASK_ROOT}/froop_keys
 COPY libs/froop_budget ${LAMBDA_TASK_ROOT}/froop_budget
+COPY libs/froop_logging ${LAMBDA_TASK_ROOT}/froop_logging
 COPY libs/experience_bank ${LAMBDA_TASK_ROOT}/experience_bank
 # Tests, fixtures, and docs stay out of every image (the Lambda image has no `find`, so a script does it).
 COPY libs/froop_runtime/prune.py /tmp/prune.py

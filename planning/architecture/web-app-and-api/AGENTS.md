@@ -13,7 +13,7 @@ Web App and API is how a student gets into Froop and uses it: signing in, upload
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
+Area state: In Implementation (15 of 17 tasks Done; WEB-T04 waits on the signed-URL PDF check, AWS-41; WEB-T16 on the required check, AWS-16)
 Last reviewed: 2026-12-07
 
 ## Files

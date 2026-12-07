@@ -13,8 +13,8 @@ The experience bank holds everything a student has done, in the student's own wo
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
-Last reviewed: 2026-11-24
+Area state: In Implementation (EB-T01 to EB-T06 and EB-T08 to EB-T12 Done; EB-T07 waits on its deployed check, AWS-38)
+Last reviewed: 2026-12-07
 
 ## Files
 

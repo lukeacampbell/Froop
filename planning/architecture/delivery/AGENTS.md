@@ -13,8 +13,8 @@ Delivery gives a student a finished one-page resume for every job match, and tel
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
-Last reviewed: 2026-11-24
+Area state: In Implementation (DEL-T01 to DEL-T06 Done; DEL-T07 waits on the render queue and its first deploy)
+Last reviewed: 2026-12-07
 
 ## Files
 

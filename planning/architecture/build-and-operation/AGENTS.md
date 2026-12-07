@@ -13,8 +13,8 @@ Build and Operation makes sure every part of Froop can be built, deployed, watch
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
-Last reviewed: 2026-11-30
+Area state: In Implementation (6 of 13 tasks Done; OPS-T04, T05, T06, T08, T10 and T13 In Progress; OPS-T12 waits until after the course)
+Last reviewed: 2026-12-07
 
 ## Files
 

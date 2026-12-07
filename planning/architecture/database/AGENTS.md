@@ -15,8 +15,8 @@ Every area depends on this design, so it's coordinated in one place rather than 
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
-Last reviewed: 2026-11-23
+Area state: In Implementation (DB-T01 to DB-T03 Done; DB-I01 to DB-I05 Accepted by all three owners)
+Last reviewed: 2026-12-07
 
 ## Files
 

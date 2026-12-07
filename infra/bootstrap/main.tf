@@ -15,6 +15,9 @@ locals {
   oidc_url     = "token.actions.githubusercontent.com"
   provider_arn = var.create_github_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
   repo         = var.github_repository
+  # Both subject forms: by name, and the immutable owner@id/repo@id form GitHub sends when the
+  # repository has immutable subject claims turned on.
+  repos = compact([var.github_repository, var.github_repository_immutable])
 }
 
 # --- Terraform state (OPS-001) ---------------------------------------------------------------
@@ -107,7 +110,7 @@ resource "aws_iam_role" "deploy" {
       StringEquals = {
         "${local.oidc_url}:aud" = "sts.amazonaws.com"
         # Only the environment's subject: GitHub limits froop-dev to main, so a job outside it can't deploy.
-        "${local.oidc_url}:sub" = "repo:${local.repo}:environment:${var.deploy_environment}"
+        "${local.oidc_url}:sub" = [for r in local.repos : "repo:${r}:environment:${var.deploy_environment}"]
       }
     }
   }] })
@@ -133,7 +136,7 @@ resource "aws_iam_role" "plan" {
     Condition = {
       StringEquals = {
         "${local.oidc_url}:aud" = "sts.amazonaws.com"
-        "${local.oidc_url}:sub" = "repo:${local.repo}:pull_request"
+        "${local.oidc_url}:sub" = [for r in local.repos : "repo:${r}:pull_request"]
       }
     }
   }] })

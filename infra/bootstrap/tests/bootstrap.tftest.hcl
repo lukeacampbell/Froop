@@ -71,7 +71,7 @@ run "criterion_3_only_us_east_1" {
 run "trust_is_limited_to_this_repository" {
   command = apply
   assert {
-    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == "repo:lukeacampbell/Froop:environment:froop-dev"
+    condition     = jsondecode(aws_iam_role.deploy.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:lukeacampbell/Froop:environment:froop-dev", "repo:lukeacampbell@174220044/Froop@1445053829:environment:froop-dev"]
     error_message = "OPS-T11 criterion 5: only the froop-dev environment (limited to main) can deploy; no branch or pull request subject."
   }
   assert {

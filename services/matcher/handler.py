@@ -281,8 +281,6 @@ def _run_enrollment_backfill(
                 Key=_encode(work(sub, BACKFILL_WORK_ID)),
                 ConsistentRead=True,
             ).get("Item")
-            if receipt is not None:
-                continue
             member = db.get_item(
                 TableName=table,
                 Key=_encode({"PK": sub_pk, "SK": f"SUB#{JOBICY_SOURCE_ID}"}),
@@ -292,6 +290,8 @@ def _run_enrollment_backfill(
                 continue
             created_at = _decode(member).get("createdAt")
             if not isinstance(created_at, str) or not created_at:
+                continue
+            if receipt and _decode(receipt).get("subscriptionCreatedAt") == created_at:
                 continue
             backfill_fn(db, table, sub, created_at, clock=clock)
             processed += 1

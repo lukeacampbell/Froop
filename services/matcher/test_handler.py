@@ -290,7 +290,13 @@ def test_recovery_sweep_skips_when_lease_held_and_clears_malformed_cursor(db, qu
     assert all("corrupted" not in line for line in logs)
 
 
-def test_recovery_sweep_stops_before_checkpoint_reserve_and_runs_optional_backfill(db, queue, render_queue):
+@pytest.mark.parametrize("receipt_at,expected_calls", [
+    (None, 1),
+    ("2025-12-02T00:00:00Z", 1),
+    ("2025-12-03T00:00:00Z", 0),
+])
+def test_recovery_sweep_stops_before_checkpoint_reserve_and_runs_optional_backfill(
+        db, queue, render_queue, receipt_at, expected_calls):
     subscribe(db, "alice", deliveryMode="daily")
     from froop_keys import subscription as sub_key_fn
 
@@ -301,6 +307,11 @@ def test_recovery_sweep_stops_before_checkpoint_reserve_and_runs_optional_backfi
         "createdAt": "2025-12-03T00:00:00Z",
     }
     db[0].put_item(TableName=db[1], Item=_encode(sub_item))
+    if receipt_at is not None:
+        receipt = {**work("alice", "backfill:" + JOBICY_SOURCE_ID), "itemType": "Work",
+                   "workType": "subscription_backfill", "state": "complete",
+                   "subscriptionCreatedAt": receipt_at}
+        db[0].put_item(TableName=db[1], Item=_encode(receipt))
     ranker, bank = _ranker(db)
     cfg = _config(db[1], queue[1], render_queue[1], recovery_reserve_ms=15_000, recovery_max_pages=20)
     backfill_calls = []
@@ -320,7 +331,7 @@ def test_recovery_sweep_stops_before_checkpoint_reserve_and_runs_optional_backfi
         backfill_fn=fake_backfill,
     )
     assert partial["status"] == "complete"
-    assert backfill_calls == [("alice", "2025-12-03T00:00:00Z")]
+    assert backfill_calls == [("alice", "2025-12-03T00:00:00Z")] * expected_calls
 
     # Explicit remaining_ms <= reserve_ms stops before scanning any pages and releases lease.
     low_ctx = _Context(remaining_ms=14_999)

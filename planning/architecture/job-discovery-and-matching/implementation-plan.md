@@ -131,7 +131,7 @@ Acceptance criteria:
 2. Per-match regeneration authorizes ownership and uses retained posting details even when the original posting is gone.
 3. Command retries with the same request ID do not create a second operation; new requests receive monotonically increasing generations.
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
-JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. Coordinate the proposed shared send marker with DB-I04 and WEB-T10 owners before deployment (OPS-I05 recovery amendment). Test both an API send failure and a lost acknowledgement against the same command identity.
+JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. The DB-I04 shared send-marker extension is accepted and the API writer merged in #76. The JDM-T09 consumer clears the marker under the lease on redispatch. Test both an API send failure and a lost acknowledgement against the same command identity.
 Status: Blocked on predecessor tasks. DB-I04 regeneration amendment A is accepted and WEB-T10 is merged.
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
@@ -146,7 +146,7 @@ Acceptance criteria:
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
-Status: Blocked on predecessor implementation and the recovery checkpoint builder (#82). The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted.
+Status: Blocked on predecessor implementation. The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted, and #82 supplies the checkpoint builder.
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).
@@ -200,3 +200,7 @@ Acceptance criteria:
 3. Consolidate dev state with the platform owner, remove reserved concurrency, preserve event-source limits, and require account-owner deployment approval.
 4. Exercise index queries, transactional rollback, retries, expiry and source health in the existing test suite; document migration of revision 1 data before deployment.
 5. Track subscription/backfill consumer work with Graham and Ryan; do not mark the email/PDF product complete when discovery alone passes.
+
+**Matcher enrollment backfill (in review).** Call `backfill_subscription(client, table, sub, created_at)` with the stored subscription creation timestamp. It returns up to 25 posting keys in publication order. A retry returns the committed selection even after a lost response or a change in the feed. Unsubscribing and subscribing again requires the new timestamp.
+
+DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discoveryOrigin`. DEL-028 routes backfilled matches to the dashboard and next digest. JDM-T10 schedules the worker alongside recovery.

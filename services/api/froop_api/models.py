@@ -72,6 +72,8 @@ class PostingOut(BaseModel):
     location: str
     applyUrl: str
     description: str
+    # WEB-T17 (WEB-Q10): where the listing came from, such as "Jobicy"; empty when the copy has none.
+    attribution: str
 
 
 class ResumeLink(BaseModel):

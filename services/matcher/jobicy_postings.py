@@ -115,6 +115,7 @@ def query_recent_eligible_postings(
     *,
     source_id=JOBICY_SOURCE_ID,
     now=None,
+    window_end=None,
     window_days=RECENT_WINDOW_DAYS,
     limit=MAX_ENROLLMENT_MATCHES,
     page_size=50,
@@ -125,16 +126,19 @@ def query_recent_eligible_postings(
     if user_settings is None:
         return []
     now_epoch = int(time.time()) if now is None else int(now)
-    window_start_iso = _utc_iso(now_epoch - window_days * 86400)
+    end_epoch = now_epoch if window_end is None else int(window_end)
+    window_start_iso = _utc_iso(end_epoch - window_days * 86400)
+    end_exclusive = _utc_iso(end_epoch + 1)
     matches = []
     seen_pks = set()
     query = {
         "TableName": table,
         "IndexName": "GSI1",
-        "KeyConditionExpression": "GSI1PK = :pk AND GSI1SK >= :cutoff",
+        "KeyConditionExpression": "GSI1PK = :pk AND GSI1SK BETWEEN :cutoff AND :end",
         "ExpressionAttributeValues": _encode({
             ":pk": recent_postings_gsi1pk(source_id),
             ":cutoff": window_start_iso,
+            ":end": end_exclusive,  # actual index keys append #postingKey, excluding this next second
         }),
         "ScanIndexForward": False,
         "Limit": page_size,
@@ -162,7 +166,7 @@ def query_recent_eligible_postings(
                 base = base_by_pk.get(candidate["PK"])
                 if not is_jobicy_posting_eligible(base, now=now_epoch, window_start_iso=window_start_iso):
                     continue
-                if not matches_user_filters(base, user_settings):
+                if base["publishedAt"] != candidate["GSI1SK"].split("#", 1)[0] or not matches_user_filters(base, user_settings):
                     continue
                 matches.append(base)
                 if len(matches) >= limit:

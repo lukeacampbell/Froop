@@ -179,7 +179,7 @@ Writes are conditional updates, so a duplicate SQS message changes nothing.
 Accepted by: Graham Cohick (2026-11-18), Ryan Fusco (2026-11-19, writer of the delivery fields). Luke Campbell (2026-11-21).
 
 #### DB-I04: Greenhouse discovery, durable work and budget records
-**Luke's acceptance scope (2026-11-21):** Accept the base contract: durable work, paginated recovery, immutable snapshots and transactional cost reservations give retries a recoverable result. The pending regeneration amendment still requires separate shared approval after WEB-Q08. DB-I01/I03 are now Accepted; DB-I02 remains Proposed.
+**Luke's acceptance scope (2026-11-21):** Accept the base contract: durable work, paginated recovery, immutable snapshots and transactional cost reservations give retries a recoverable result. The pending regeneration amendment still requires separate shared approval after WEB-Q08. DB-I01/I03 are now Accepted; DB-I02 remains Proposed. *(Later: DB-I02 was Accepted by all three once DB-Q10 was agreed; see DB-I02.)*
 Status: Accepted (2026-11-21; regeneration amendment excluded)
 Consumers: job-discovery-and-matching, web-app-and-api, delivery, experience-bank, build-and-operation
 Contract:
@@ -194,7 +194,7 @@ Contract:
 - **Reservation:** `PK=USER#{sub}, SK=COSTRES#{attemptId}`; `itemType=CostReservation`, upper bound, caller, model/pricing version, window IDs, createdAt, expiry. A single transaction conditionally creates it and increments all three counters within caps. Separate invocations require separate attempt IDs. Unknown outcome consumes reservation conservatively.
 - **Matches newest first (DB-Q02):** propose a GSI3 instead of LSI1: `GSI3PK=USER#{sub}#MATCHES`, `GSI3SK={createdAt}#{postingKey}`. Keep the stable match primary key for deduplication. Projection contains keys/basic feed fields; details come from base reads. Feed is eventually consistent; return newly created match directly where immediate visibility is required.
 - **Digest index:** preserve DB-I03 ownership, but GSI2 keys and timing are defined by DB-I03/DEL-020 and agreed by Luke under JDM-007; overall shared schema approval remains pending (DB-Q09). *Ryan Fusco's answer (2026-11-18): buckets by send window, with hourly sends at the top of each UTC hour and daily sends at 13:00 UTC (DEL-020, DB-I01, DB-I03).*
-Accepted by: Ryan Fusco (2026-11-19; the complexity risk in JDM-Q04 still stands), Graham Cohick (2026-11-19; the pending regeneration amendment below comes back to him separately). Luke Campbell (2026-11-21). DB-I01/I03 are Accepted; DB-I02 remains Proposed pending DB-Q10.
+Accepted by: Ryan Fusco (2026-11-19; the complexity risk in JDM-Q04 still stands), Graham Cohick (2026-11-19; the pending regeneration amendment below comes back to him separately). Luke Campbell (2026-11-21). DB-I01/I03 are Accepted; DB-I02 remains Proposed pending DB-Q10. *(Later: DB-I02 was Accepted by all three once DB-Q10 was agreed; see DB-I02.)*
 
 #### DB-I04 amendment A: Regeneration commands
 Status: Accepted (2026-12-06). Drafted by Ryan Fusco (2026-11-23), from JDM-I05, JDM-011, and WEB-013.

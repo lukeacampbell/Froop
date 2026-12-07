@@ -308,6 +308,13 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 - Unchanged: contract changes are agreed and accepted in planning before the code that depends on them merges; acceptance is recorded as written below; and the 48-hour rule still never applies to shared folders.
 - Now that it's accepted, the review bullets in this decision's Decision list and the root `AGENTS.md` Git workflow section say the same. The comment at the top of `.github/CODEOWNERS` is a code change, so it's updated in a PR.
 
+**Amendment C (2026-12-07, Ryan Fusco): agreement in any form; the review cycle.** GitHub doesn't let an author approve their own PR, and reviewers often agree in a comment ("my blocker is resolved") without switching their review to Approve. Treating only a GitHub approval as agreement left PRs blocked after their reviewers had agreed. The change:
+- The cycle: the author opens the PR. Another owner reviews it, and agrees or leaves comments or requested changes. The author fixes them and asks for a re-review, and the cycle repeats.
+- Agreement counts in any form: a GitHub approval, or a review or comment in which that owner says they agree, that their points are resolved, or that nothing blocks. A later resolving comment replaces that owner's earlier "changes requested" review.
+- The author may merge their own PR once the reviewer has agreed, no other owner has an objection still open, and checks pass.
+- Forced merge: if the person tells an agent to merge without that agreement, the agent warns them that it skips another owner's agreement, then merges.
+- *(Changed 2026-12-07 by Ryan Fusco, in the same way as the Agents bullets below, to unblock PRs whose reviewers had agreed in comments.)*
+
 Decision:
 - **Start from the latest, every time.** Before starting any work, including each new agent session, fetch and compare with `origin/main`. Bring in new commits before writing anything, and reread any that touch the task, interface, or files you're about to change. This rule exists because the JDM-T12 branch was built on a stale `main` (see Context). `.githooks/check-latest.sh` automates it: Claude Code runs it at session start and on prompts, other agents run it first, and the git hooks (`git config core.hooksPath .githooks`, once per clone) block a commit on a stale `main`.
 - **What counts as code:** anything under `services/`, `libs/`, `web/`, `infra/`, `.github/`, `.githooks/`, or `.claude/`, and any test, Dockerfile, or dependency file wherever it is. Everything else is planning and docs: `planning/`, the root `AGENTS.md` and `CLAUDE.md`, and the root `README.md`.
@@ -331,7 +338,7 @@ Decision:
 - **Phase changes need everyone.** Moving the project to a new phase, or starting one task's implementation early while the project is still in an earlier phase, is an edit to the phase table in `planning/AGENTS.md`. It's made only after all three owners have recorded their agreement next to the table. Early starts are listed in that one table, not in each area's files.
 - **Merging:**
   - Squash-merge, with the PR title as the commit message, so `main` gets one commit per task.
-  - The author merges once the approvals are in and the required checks (OPS-005's `ci.yml`, once it exists) pass.
+  - The author merges once the approvals are in and the required checks (OPS-005's `ci.yml`, once it exists) pass. Under amendment C, a reviewer's agreement in a comment counts as their approval.
   - The branch is deleted after merging.
 - **Waiting on review:** if a code PR touches only the author's own area and gets no review within 48 hours, the author may merge it once checks pass, and says so in the PR. This never applies to shared folders.
 - **Files that don't belong in git:** generated data, catalogs, and any file over 1 MB stay out of the repository. Add them to `.gitignore`, or keep them in S3 or a release asset, with the README saying how to rebuild or fetch them. Secrets are covered by OPS-005 and OPS-T07.

@@ -584,9 +584,11 @@ Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Ryan Fusco (
 - **DEL-Q17: How are bullets with no role or project ranked?** JDM-I03 ranks bullets only inside `rankedExperiences` and `rankedProjects`. A resume from another template can put bullets straight under a section, with no role heading (EB-T08 `other_template`). The Matcher has nowhere to rank them, so DEL-T03 never puts them on the page. Found while building DEL-T03 (2026-12-02).
   - *Proposed answer (Ryan Fusco, 2026-12-02): add an optional `rankedSectionBullets: [{bulletId, score}]` to JDM-I03. Delivery treats them as candidates with no entry heading. Until it's agreed, such resumes render their header, Education, and Skills only.*
   - Luke Campbell accepts Ryan Fusco's proposed shape as JDM-I03 provider (2026-12-06). Existing payloads omit the field. Matcher and delivery implementations must cover the other_template fixture before this is considered shipped.
+  - *Resolved (2026-12-07): Luke Campbell accepted `rankedSectionBullets` on 2026-12-06 (above), and the Matcher implements it in `services/matcher/bank_ranking.py`.*
+  - *Follow-up: the Renderer doesn't read `rankedSectionBullets` yet, so section-only bullets never reach the page. That work is DEL-T08 (Planned 2026-12-07), which renders the `other_template` fixture.*
   - Owner: Luke Campbell (JDM-I03 provider), Ryan Fusco (delivery)
   - Blocks: nothing in DEL-T03; it limits resumes from templates other than Jake's
-Answered: DEL-Q01 (DEL-004), DEL-Q02 (DEL-005), DEL-Q03 (DEL-006), DEL-Q04 (DEL-010), DEL-Q05 (DEL-007), DEL-Q06 (DEL-011), DEL-Q07 (EB-015), DEL-Q08 (DEL-008), DEL-Q09 (DEL-015, which supersedes DEL-012), DEL-Q10 and DEL-Q11 (DEL-014), DEL-Q14 (DEL-016).
+Answered: DEL-Q01 (DEL-004), DEL-Q02 (DEL-005), DEL-Q03 (DEL-006), DEL-Q04 (DEL-010), DEL-Q05 (DEL-007), DEL-Q06 (DEL-011), DEL-Q07 (EB-015), DEL-Q08 (DEL-008), DEL-Q09 (DEL-015, which supersedes DEL-012), DEL-Q10 and DEL-Q11 (DEL-014), DEL-Q14 (DEL-016), DEL-Q12 (WEB-001, WEB-013), DEL-Q13 (JDM-007, JDM-I03, JDM-008), DEL-Q15 (JDM-008).
 
 Review of Luke Campbell's contribution (2026-11-18): C1 → DEL-017, C2 and Q1 → DEL-009 revised, C4 → DEL-019, Q3 → DEL-018, C3 → DEL-Q15, Q2 and DEL-Q16 → DEL-020.
 
@@ -596,6 +598,7 @@ Review of Luke Campbell's contribution (2026-11-18): C1 → DEL-017, C2 and Q1 �
   - A per-match "regenerate" action, for example `POST /matches/{postingKey}/regenerate`.
   - *Graham Cohick's answer (2026-11-18): WEB-001 (Accepted) provides all three: a `regenerate` choice on `POST /uploads` (default: no), `PUT` and `DELETE /matches/{postingKey}/applied`, and `POST /matches/{postingKey}/regenerate`. Still open: how the choice and the request reach the Matcher, and that regeneration waits for a successful parse (WEB-Q03, for Luke Campbell and Ryan Fusco).*
   - *Graham Cohick's final answer (2026-11-19): the mechanics are settled. Luke Campbell's JDM-I05 carries both requests to the Matcher, and the API's side is WEB-013 (Accepted). Nothing in DEL-Q12 still waits on him.*
+  - *Resolved (2026-12-07): answered by WEB-001 (Accepted) and WEB-013 (Accepted), per Graham Cohick's answers above.*
   - Owner: Graham Cohick
   - Blocks: DEL-008, DEL-014
 - **DEL-Q13: Luke Campbell needs to accept the Matcher's side of three decisions.**
@@ -607,10 +610,12 @@ Review of Luke Campbell's contribution (2026-11-18): C1 → DEL-017, C2 and Q1 �
 
   Ryan Fusco can propose these in `job-discovery-and-matching` as a contributor.
   - **Status (2026-11-18):** Luke Campbell's proposed answers are JDM-007 and JDM-I03. Ryan Fusco accepted JDM-I03 as the consumer, including the generation extension (DEL-017). **Answered by Luke Campbell (2026-11-18):** accepts JDM-007/I03, DEL-010/011/014/017 and the DEL-020 digest windows; rationale in JDM-008. No remaining Luke-side blocker.
+  - *Resolved (2026-12-07): answered by Luke Campbell on 2026-11-18 (JDM-007, JDM-I03, JDM-008), per the line above.*
   - Owner: Luke Campbell
   - Blocks: DEL-010, DEL-011, DEL-014
 - **DEL-Q15: Use a URL-safe separator in `postingKey`.** JDM-002 proposes `gh:{boardToken}:{jobPostId}`. The key appears in S3 keys (DEL-009), CloudFront signed URLs, and `/matches/{postingKey}`. Colons get percent-encoded inconsistently, which breaks signed-URL checks. Board tokens are limited to `[A-Za-z0-9_-]` (JDM-I01), so `.` can't appear in a token. **Ryan Fusco's recommendation (2026-11-18):** `gh.{boardToken}.{jobPostId}`.
   - **Answered by Luke Campbell (2026-11-18):** use `gh.{boardToken}.{jobPostId}` per Accepted JDM-008. Dot-separated provider IDs are unambiguous under the board-token grammar and avoid extra separator encoding. Colons are not inherently forbidden; use consistent URL construction/signing regardless. DEL-Q15 is resolved.
+  - *Resolved (2026-11-18): answered by JDM-008 (Accepted), per Luke Campbell's answer above.*
   - Owner: Luke Campbell (JDM-008)
   - Blocks: DEL-009 keys, DEL-I01
 ## Requests From Other Areas

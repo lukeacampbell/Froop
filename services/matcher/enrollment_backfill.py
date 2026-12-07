@@ -38,7 +38,7 @@ def _posting_condition(table, row, now):
 def backfill_subscription(client, table, sub, created_at, *, clock=time.time, page_size=50):
     """Return the selected posting keys. Pass the original Subscription.createdAt on retries.
 
-    No current enrollment/settings returns []. DynamoDB contention or a stale candidate
+    No current enrollment/settings returns [] without a receipt; a later sweep can retry once settings exist. DynamoDB contention or a stale candidate
     fails the attempt without partial work; callers may replay the same enrollment.
     """
     member = subscription(sub, JOBICY_SOURCE_ID)

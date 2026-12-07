@@ -153,6 +153,13 @@ Before you open a pull request, search for an open one for the same task (`gh pr
   - one approval from someone other than the author (OPS-016 amendment B, accepted by all three owners 2026-12-03)
   - more only when the PR description names reviewers it needs, its task or decision says which owners must review its code, or the owner of a folder it touches asks on that PR to review it
   - `CODEOWNERS` still requests reviews automatically, including all three owners on shared folders, but their approval isn't required by default
+- **The review cycle** (OPS-016 amendment C):
+  1. The author opens the PR.
+  2. Another owner reviews it, and either agrees or leaves comments or requested changes.
+  3. If there are comments or requested changes, the author fixes them and asks for a re-review. The cycle repeats.
+  4. **Agreement counts in any form:** a GitHub approval, or a review or comment in which that owner says they agree, that their points are resolved, or that nothing blocks. A later comment that resolves their points replaces their earlier "changes requested" review. GitHub doesn't let an author approve their own PR, so a reviewer's comment is often the only agreement there is.
+  5. **The author may merge their own PR** once the reviewer has agreed, no other owner has an objection still open, and checks pass.
+  6. **Forced merge:** if the person tells an agent to merge without that agreement, the agent first warns them in plain words that it skips another owner's agreement, then merges.
 - **Acceptance** is written on the item as `Accepted by: <name> (<date>)`, by that owner or at their instruction. Add `PR #<n>` when the acceptance is a PR approval. Never record anyone else's acceptance.
 - **Contract changes are agreed first,** in planning, before the code that depends on them merges.
 - **Phase changes and early starts** are an edit to the phase table in `planning/AGENTS.md`, made only after all three owners record their agreement there.

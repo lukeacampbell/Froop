@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -13,11 +13,11 @@
 |---|---|---|---|---|
 | Experience bank (Ryan) | 9/12 | 2 | 1 | 0 |
 | Delivery (Ryan) | 3/7 | 4 | 0 | 0 |
-| Web app & API (Graham) | 11/17 | 5 | 1 | 0 |
+| Web app & API (Graham) | 13/17 | 3 | 1 | 0 |
 | Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
 | Build & operation (shared) | 0/13 | 10 | 2 | 1 |
-| **Total** | **26/65** | **27** | **4** | **8** |
+| **Total** | **28/65** | **25** | **4** | **8** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 
@@ -25,13 +25,13 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 
 | Stage | Done | In progress | Blocked |
 |---|---|---|---|
-| Account and manual steps | 8/12 | 2 | 0 |
+| Account and manual steps | 9/12 | 1 | 0 |
 | GitHub settings | 3/5 | 1 | 0 |
 | Code merged before first apply | 4/9 | 2 | 2 |
 | Terraform applies | 8/11 | 0 | 1 |
 | End-to-end smoke test | 1/7 | 1 | 0 |
 | Blockers and risks resolved | 1/7 | 0 | 2 |
-| **Total** | **25/51** | **6** | **5** |
+| **Total** | **26/51** | **5** | **5** |
 
 **Blocking the demo**
 

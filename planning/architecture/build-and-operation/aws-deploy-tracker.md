@@ -1,7 +1,7 @@
 # Froop AWS deploy tracker
 
 **Purpose.** The single living checklist of everything needed to get Froop working on AWS dev (`us-east-1`, one environment, OPS-013) by the project deadline, **2026-12-09**. It is the status companion to the OPS-T10 manual-steps runbook: the runbook says *how*, this file says *where we are*.
-**Last updated:** 2026-12-06 (Luke Campbell verified AWS-14 and updated AWS-44 and AWS-50; other rows retain evidence from `main` at commit fd9e2e7, PRs and workflow runs via `gh`, and the task statuses in the area plans). Nothing here was re-checked against AWS itself unless a row says so.
+**Last updated:** 2026-12-07 (Ryan Fusco, for Graham Cohick, re-checked AWS-09 and AWS-31 against AWS read-only); 2026-12-06 (Luke Campbell verified AWS-14 and updated AWS-44 and AWS-50; other rows retain evidence from `main` at commit fd9e2e7, PRs and workflow runs via `gh`, and the task statuses in the area plans). Nothing here was re-checked against AWS itself unless a row says so.
 
 ## How to update (rules)
 
@@ -23,7 +23,7 @@
 | AWS-06 | Decide and enable the Matcher model; record its price | Ryan, Luke | none | Done | Ryan Fusco chose Amazon Nova Micro (`us.amazon.nova-micro-v1:0`) for the Matcher, same as the parser (2026-12-06); Luke to confirm for ranking quality | OPS-T11 c8, JDM-T05 |
 | AWS-07 | `bedrock_pricing` value for the reservation package (version, per-token prices) | Luke, Ryan | AWS-05, AWS-06 | Done | Price verified with the AWS Price List API 2026-12-06 (35 / 140 micro-USD per 1000 tokens); set in TF_VARS_JSON as version `aws-price-list-2026-12-06` | JDM-I04 |
 | AWS-08 | SES: verify the sender address (`ses_sender_address`) and the team and demo recipient addresses (sandbox) | Ryan | none | Done | 2026-12-07: sender and the three team recipient identities all SUCCESS (sesv2 list-email-identities). Account still in the sandbox: only these four can receive mail; free-mail sender, so check spam | OPS-008, OPS-T10 |
-| AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | In progress | Key pair generated outside the repository 2026-12-06; public half in PR #77 (`infra/envs/dev/signing_public_key.pem`) | OPS-014 |
+| AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | Done | Key pair generated outside the repository 2026-12-06; public half on `main` (PR #77, `infra/envs/dev/signing_public_key.pem`); 2026-12-07: the key registered in CloudFront's key group matches it (read-only check) | OPS-014 |
 | AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Done | Private key stored in the secret on 2026-12-07 (checked against the committed public key, never printed); the local copy is deleted (Ryan, 2026-12-07) | OPS-014, OPS-I03 |
 | AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | Done | Three team addresses in `TF_VARS_JSON`, applied by the deploy on 2026-12-07; every recipient confirmed the SNS subscription (Ryan, 2026-12-07) | OPS-T08 |
 | AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | Not started | OPS-T10 is `Planned`; `infra/bootstrap/README.md` covers bootstrap only | OPS-T10 |
@@ -63,7 +63,7 @@ Applies go through CI only, except bootstrap (OPS-T11 criterion 4). `discovery.y
 | AWS-28 | Plan `infra/envs/dev` with the read-only role and read the result | Ryan | AWS-14, AWS-21 | Done | The read-only plan for dev passed in PR #80's CI (2026-12-07) | OPS-T06 |
 | AWS-29 | Apply `data` (table, buckets, signing-key secret) and `ops` (topic, budget) | CI via `deploy.yml`, approved by the account owner | AWS-13, AWS-14, AWS-28 | Done | Deploy run 47729581038 (2026-12-07): table, uploads/resumes/static-site buckets, signing-key secret and the alarm topic exist | OPS-T04, OPS-T07 |
 | AWS-30 | Apply `ops` alarms and budget (needs `alarm_email_addresses`) | CI | AWS-29, OPS-T08, OPS-T09 | Not started | Tasks `Planned` | OPS-T08, OPS-T09 |
-| AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Done | Deploy run 47729581038 (2026-12-07): user pool, API Lambda and CloudFront created; the dashboard URL returns 200 | WEB-T02 to T04 |
+| AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Done | Deploy run 47729581038 (2026-12-07): user pool, API Lambda and CloudFront created; the dashboard URL returns 200. 2026-12-07 read-only checks against WEB-T02 to T04's criteria: WEB-T02 and WEB-T03 Done; WEB-T04 waits only on a signed URL returning a PDF (AWS-41), since unsigned and wrongly signed `resume/*` requests already get 403 | WEB-T02 to T04 |
 | AWS-32 | Apply `ingestion` (needs the scraper image; `schedule_enabled` stays false until the smoke test) | CI or `discovery.yml` | AWS-27, AWS-29 | Done | Applied by Deploy run 47729581038 (2026-12-07): scraper Lambda, discovery queue and DLQ; the hourly schedule exists and is disabled | JDM-T10, JDM-Q10 |
 | AWS-33 | Apply `resumes` (parser, Renderer, Notifier; needs `render_queue`, `ses_sender_address`, images) | CI | AWS-20, AWS-27, AWS-31 | Blocked | Needs AWS-20 | EB-T07, DEL-T07 |
 | AWS-34 | Run the catalog seed script | Ryan | AWS-29 | Done | 2026-12-07: one discovery pass sent to the discovery queue; the catalog `META` item and the checkpoint exist, `lastSuccessAt` set, no error, 264 postings stored as the quiet baseline | OPS-T10, JDM-T03 |
@@ -80,7 +80,7 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 | AWS-38 | Upload a `.tex` resume; the parser marks it `parsed`; the bank shows in the dashboard | Ryan, Graham | AWS-33, AWS-37 | Not started | | EB-T07, WEB-T06 |
 | AWS-39 | Subscribe to the Jobicy feed; discovery runs once; postings appear | Luke | AWS-32, AWS-38 | In progress | 2026-12-07: discovery ran once on dev and stored postings (see AWS-34); subscribing a student is still to do | JDM-T10 |
 | AWS-40 | Matcher creates a match and a render message; spend is reserved within caps | Luke | AWS-06, AWS-07, AWS-39 | Not started | | JDM-T05, JDM-T06 |
-| AWS-41 | Renderer produces a one-page PDF; the dashboard link opens it | Ryan | AWS-33, AWS-40 | Not started | | DEL-T04 |
+| AWS-41 | Renderer produces a one-page PDF; the dashboard link opens it | Ryan | AWS-33, AWS-40 | Not started | | DEL-T04, WEB-T04 c2 |
 | AWS-42 | Email: instant mode sends one email; daily digest sends one with a signed link | Ryan | AWS-08, AWS-41 | Not started | | DEL-T05, DEL-T06 |
 | AWS-43 | Delete the bank; confirm data is gone; redrive a DLQ once | Ryan | AWS-38 | Not started | | WEB-012, OPS-T10 |
 

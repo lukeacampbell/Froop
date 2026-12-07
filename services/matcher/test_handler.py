@@ -20,6 +20,7 @@ from jobicy_postings import _encode
 from rank_work import Limits, MatcherRanker
 from test_bank_ranking import BANK, reply
 from test_discovery_fanout import JOB, MARK, db, read, run, subscribe
+from test_enrollment_backfill import enroll
 from test_jobicy_postings import NOW, _put_posting
 from test_match_dispatch import drain, parked, queue
 from test_render_handoff import _raw_bodies, render_queue
@@ -295,7 +296,7 @@ def test_recovery_sweep_skips_when_lease_held_and_clears_malformed_cursor(db, qu
     ("2025-12-02T00:00:00Z", 1),
     ("2025-12-03T00:00:00Z", 0),
 ])
-def test_recovery_sweep_stops_before_checkpoint_reserve_and_runs_optional_backfill(
+def test_recovery_sweep_stops_before_checkpoint_reserve_and_checks_enrollment_receipt(
         db, queue, render_queue, receipt_at, expected_calls):
     subscribe(db, "alice", deliveryMode="daily")
     from froop_keys import subscription as sub_key_fn
@@ -348,6 +349,38 @@ def test_recovery_sweep_stops_before_checkpoint_reserve_and_runs_optional_backfi
         )
     assert stopped == {"status": "partial", "pages": 0}
     assert read(db, recovery_checkpoint())["leaseUntil"] == 200
+
+
+def test_scheduled_enrollment_sends_committed_work_once(db, queue, render_queue):
+    # An established baseline posting has no pending-discovery event.
+    db[0].delete_item(TableName=db[1], Key=_encode(MARK))
+    enroll(db, deliveryMode="instant")
+    ranker, bank = _ranker(db)
+    config = _config(db[1], queue[1], render_queue[1])
+
+    def invoke(event):
+        return process_event(event, _Context(), config=config, dynamo=db[0], sqs=queue[0],
+                             bank=bank, ranker=ranker, clock=lambda: NOW)
+
+    sweep = {"schemaVersion": 1, "task": "matcher_recovery"}
+    invoke(sweep)
+    receipt = read(db, work("alice", "backfill:" + JOBICY_SOURCE_ID))
+    assert receipt["postingKeys"] == [JOB]
+    assert read(db, work("alice", "new:" + JOB))["discoveryOrigin"] == "subscription_backfill"
+
+    # The next sweep sees the committed Work and dispatches its reference.
+    invoke(sweep)
+    refs = drain(queue)
+    assert refs == [{"schemaVersion": 1, "sub": "alice", "workId": "new:" + JOB}]
+    delivery = {"Records": [{"messageId": "m1", "body": json.dumps(refs[0])}]}
+    assert invoke(delivery) == {"batchItemFailures": []}
+    saved = read(db, match("alice", JOB))
+    assert saved["deliveryMode"] == "daily"
+    assert invoke(delivery) == {"batchItemFailures": []}
+    invoke(sweep)
+    assert read(db, match("alice", JOB)) == saved
+    assert not drain(queue)
+    assert len(_raw_bodies(render_queue)) == 1
 
 
 def test_recovery_sweep_stops_when_fence_is_lost(db, queue, render_queue):

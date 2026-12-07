@@ -1,10 +1,6 @@
-# Deploying the Jobicy discovery slice (JDM-T12)
+# Operating Jobicy discovery and the Matcher in dev
 
-This implements hourly Jobicy discovery, not resume matching or email delivery.
-No AWS resources have been deployed. The schedule defaults to disabled.
-The module consumes the team's existing DynamoDB table; it does not create a
-second application database. Shared adoption of the Jobicy fields is tracked in
-JDM-Q07 / DB-I04 amendment B, and has not been accepted on behalf of teammates.
+The scraper seeds the shared DynamoDB table from the Jobicy engineering feed. The [AWS deploy tracker](../planning/architecture/build-and-operation/aws-deploy-tracker.md) records the completed dev baseline (AWS-34), schedule rollout (AWS-36), and remaining live discovery and match checks (AWS-39 and AWS-40).
 
 ```mermaid
 flowchart LR
@@ -18,104 +14,20 @@ flowchart LR
   DLQ --> A[Alarm to existing SNS topic]
 ```
 
-## What the account owner supplies
+## Seed or refresh the Jobicy feed
 
-Root credentials are not needed. An administrator must bootstrap or approve:
+Dev deploys through [Deploy](../.github/workflows/deploy.yml) using the protected `froop-dev` environment. The [bootstrap instructions](bootstrap/README.md) cover account setup, GitHub variables, IAM roles and shared state.
 
-1. Your individual SSO access, account ID and region. Run `aws configure sso
-   --profile froop-dev`, `aws sso login --profile froop-dev`, and
-   `aws sts get-caller-identity --profile froop-dev` to verify your identity.
-2. The shared DynamoDB table with string `PK`/`SK` and GSI1 string
-   `GSI1PK`/`GSI1SK` (the complete table follows DB-I01, including GSI2/GSI3).
-   Keep its deletion protection and normal team backup policy. Do not import or
-   recreate the table from this module.
-3. The existing scraper ECR repository, SNS alarm topic with confirmed recipients,
-   and versioned/encrypted Terraform state bucket. These belong to OPS bootstrap.
-   Configure the repository to retain the last 10 scraper images per OPS-004.
-   Allow the Lambda service to pull this repository's images, or grant the
-   deploy role the repository-policy permissions needed to configure that access.
-4. A GitHub OIDC deployment role and the approved `froop-boundary` IAM policy.
-   The role needs ECR image publishing; state-bucket access including its `.tflock`;
-   table description; and management of this module's `froop-dev-*` Lambda, SQS,
-   Scheduler, log groups, alarms and IAM roles/policies. `iam:PassRole` must be
-   limited to the worker and Scheduler roles. Runtime permissions are defined
-   narrowly in the module; deployment permissions are separate bootstrap work.
-5. Enough regional Lambda concurrency for a reservation of 2. If the account's
-   quota prevents this, the administrator must resolve it before applying.
-6. The team's account-level budget alerts. Concurrency bounds execution, but is
-   not a hard dollar cap. No VPC/NAT gateway, Bedrock, SES or secret is required
-   for this discovery slice.
-
-The workflow uses GitHub environment `froop-dev`. Its OIDC trust must use:
-
-```json
-{
-  "StringEquals": {
-    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-    "token.actions.githubusercontent.com:sub": "repo:lukeacampbell/Froop:environment:froop-dev"
-  }
-}
-```
-
-This is the Condition section of the administrator's trust policy, not an entire
-policy. The environment subject replaces a branch subject: configure the GitHub
-environment's deployment branch rule to allow **main only**, with an account-owner
-reviewer. The workflow itself also refuses deployment from other branches. No
-long-lived AWS keys belong in GitHub. The trust setup is documented by the
-[official credentials action](https://github.com/aws-actions/configure-aws-credentials).
-
-## GitHub environment configuration
-
-Set these **variables** on `froop-dev`; these identifiers are not credentials:
-
-| Variable | Value from the account owner |
-|---|---|
-| `AWS_ACCOUNT_ID` | Expected 12-digit development account ID |
-| `AWS_REGION` | For example `us-east-1` |
-| `AWS_DEPLOY_ROLE_ARN` | OIDC deployment role ARN |
-| `SCRAPER_ECR_REPOSITORY_URL` | Full repository URL, without tag or digest |
-| `FROOP_TABLE_NAME` | Existing shared table name |
-| `FROOP_ALARM_TOPIC_ARN` | Existing SNS alarm topic ARN |
-| `FROOP_PERMISSIONS_BOUNDARY_ARN` | Approved boundary policy ARN |
-| `TF_STATE_BUCKET` | Existing Terraform backend bucket |
-
-`infra/envs/dev` now composes the whole environment (OPS-T03): the data and ops
-modules always, and ingestion once `scraper_image_uri` is set. Its one state key is
-`froop/dev/terraform.tfstate`, and it creates the shared table and the alarm topic
-itself, so `FROOP_TABLE_NAME` is optional and `FROOP_ALARM_TOPIC_ARN` is no longer
-used. Nothing had been deployed under the old `froop/dev/discovery.tfstate` key.
-
-## Review, deploy, and enable
-
-1. Reconcile the local branch with origin/main and have teammates review JDM-Q07
-   and the additive schema before merging. This implementation does not claim
-   other owners accepted those changes. Existing local changes were preserved.
-2. Merge the discovery code/configuration after checks pass. PR checks run the
-   Python tests, mocked Terraform plans, and container build without AWS access.
-3. In Actions, run **Discovery checks and manual dev deployment** on `main` with
-   `deploy=true` and `enable_schedule=false`. This is a real deployment and costs
-   accrue for created resources/use. The protected environment gate runs before
-   credentials are acquired. The job builds/pushes the container, resolves its
-   immutable ECR digest, plans, then applies the discovery resources.
-4. Use the AWS console to send this one message to the output discovery queue
-   (or ask the account owner if your developer role cannot send messages):
+1. In the dev account and region, open the SQS queue `froop-dev-discovery`. Check the source's `DISCOVERY` row for an active lease, baseline status and polling cooldown. An existing deployment keeps its checkpoint across refreshes.
+2. When a pass is due, send one message to that queue.
 
    ```json
-   {"schemaVersion": 1, "sourceId": "jobicy.engineering"}
+   {"schemaVersion":1,"sourceId":"jobicy.engineering"}
    ```
 
-5. Inspect `/aws/lambda/froop-dev-scraper` logs and the checkpoint described below.
-   First traversal should finish with `baselineComplete=true` and all initial
-   postings saved without pending work. Continuations are automatic if a run hits its
-   page/time limit. Sending the message again within the same UTC hour should
-   return `busy_or_cooldown` without another feed traversal.
-6. Run the workflow again with `deploy=true`, `enable_schedule=true`. The hourly
-   schedule now sends a discovery message at minute 17 UTC. After genuinely new
-   jobs arrive, inspect their pending work rows under the source partition.
-
-This manually triggered deployment is a scoped rollout of JDM-T12, not a silent
-replacement for the team's future automatic main-branch deployment (OPS-005).
-The pipeline has been written, but has not been pushed or executed in GitHub.
+3. Follow `/aws/lambda/froop-dev-scraper` and the checkpoint until the traversal completes. On a fresh table the worker seeds source metadata and saves the initial postings quietly. A bounded invocation may enqueue a continuation. Verify `baselineComplete` and the source's `lastSuccessAt` before treating the seed as complete.
+4. For a refresh, use the same queue and message after the next eligible poll time. Verify that `lastSuccessAt` advances. A newly discovered posting gets a pending row for Matcher fanout. Seeing existing postings again, or a pass with no new jobs, can legitimately produce zero pending rows. Preserve the checkpoint and pending rows on retries.
+5. For student verification, use a subscribed student with saved settings and a parsed bank. Check the match for the posting and its render request. AWS-39 and AWS-40 track these live checks. Schedule activation is a separate AWS-36 rollout step.
 
 ## Data and recovery behavior
 
@@ -173,11 +85,10 @@ failure, the checkpoint remains retryable. Scheduler delivery failures also land
 in this DLQ; inspect their message attributes to identify the source. Resuming
 the schedule or sending the standard message can recover a saved checkpoint.
 
-To stop future ticks, deploy with `enable_schedule=false`. This does not cancel
+To stop future ticks, set `schedule_enabled = false` in the dev Terraform configuration and deploy through the shared workflow. This does not cancel
 queued work/continuations: disable the Lambda event-source mapping too if an
 immediate pause is necessary, and reconcile any console change in Terraform.
-Destroy only this discovery state when authorized; it does not delete the shared
-table, ECR repository, SNS topic or Terraform bucket. Account cleanup is separate.
+Discovery shares `froop/dev/terraform.tfstate` with the rest of dev. Pausing discovery uses the schedule and event-source controls above.
 
 ### Reconcile legacy Jobicy pending work
 
@@ -211,6 +122,12 @@ the final pass reports zero legacy markers, use the revision 2 writer and consum
 - Recovery checkpoint (`PK=SYSTEM#JDM`, `SK=RECOVERY#matcher`): claims an exclusive fenced lease (`MATCHER_RECOVERY_LEASE_SECONDS >= 180`), scans at most `MATCHER_RECOVERY_PAGE_SIZE <= 100` items per page up to `MATCHER_RECOVERY_MAX_PAGES` stopping before the final `MATCHER_RECOVERY_RESERVE_MS >= 15000` checkpoint reserve, drains pending Jobicy discoveries, and clears `lastEvaluatedKey` when a full sweep finishes.
 - DLQ redrive: inspect safe error logs/metrics in `/aws/lambda/froop-dev-matcher` (`Froop/Matcher`), fix the underlying configuration (e.g. `BEDROCK_PRICING`, `BEDROCK_MODEL_MATCHER`) or transient outage, then redrive `froop-dev-match-dlq` to `froop-dev-match` (or `froop-dev-render-dlq` to `froop-dev-render`) via the SQS console. For recovery DLQ messages, verify the checkpoint item is healthy and let the next minute-47 tick or a manual `{"schemaVersion":1,"task":"matcher_recovery"}` invoke resume cleanly.
 
+### Recovery limits
+
+- The recovery cursor bounds work per invocation, but a complete scan still reads across the table. Check checkpoint progress and DLQ depth before increasing the page budget. Enrollment starts from the first subscriber each sweep, so on a busy source later subscribers can wait across multiple ticks.
+- Bedrock caps use a reservation based on the request's upper-bound estimate. A reservation can exceed the actual billed amount or survive a failed call. Reusing an attempt ID does not authorize a second invocation. Use billing data for actual charges.
+- After an uncertain email send, inspect the delivery state and the dashboard. The Notifier claims the send before calling SES and suppresses another attempt even if the acknowledgement was lost. Preserve the original work, request and generation on redrive. A ready PDF remains accessible from the dashboard independently of the email outcome.
+
 ## Local validation
 
 ```powershell
@@ -232,8 +149,7 @@ All Python tests run against Moto or fakes; Terraform tests use a mocked provide
 No credentials are required for these checks. Terraform init downloads providers.
 After branch separation (2026-12-01): 32 Jobicy-branch Python tests pass, Terraform validate passes, and both mocked
 plan runs pass. Docker build is not locally verified because the daemon is not
-running; the workflow enforces it before deployment. No real AWS plan/apply or
-deployed integration test has run.
+running; the workflow enforces it before deployment. See the deploy tracker for live verification.
 
 References: [DynamoDB transaction limits](https://docs.aws.amazon.com/amazondynamodb/latest/developerguide/transaction-apis.html),
 [SQS/Lambda retry configuration](https://docs.aws.amazon.com/lambda/latest/dg/services-sqs-configure.html).

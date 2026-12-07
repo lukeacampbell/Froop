@@ -10,6 +10,7 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from discovery_fanout import fanout_pending_page
+from enrollment_backfill import backfill_subscription
 from experience_bank import ExperienceBank
 from froop_budget import budget_from_env
 from froop_keys import (
@@ -240,14 +241,6 @@ def _release_recovery_checkpoint(db, table, *, sweep, owner, lease_generation, n
             raise
 
 
-def _load_optional_enrollment_backfill():
-    try:
-        from enrollment_backfill import backfill_subscription
-        return backfill_subscription
-    except ImportError:
-        return None
-
-
 def _run_enrollment_backfill(
     db,
     table,
@@ -258,8 +251,6 @@ def _run_enrollment_backfill(
     clock,
     log,
 ):
-    if backfill_fn is None:
-        return 0
     processed = 0
     query = {
         "TableName": table,
@@ -361,7 +352,7 @@ def run_recovery_sweep(
     log=print,
     emit=print,
     function_name="matcher",
-    backfill_fn=None,
+    backfill_fn=backfill_subscription,
 ):
     """Run one fenced RecoveryCheckpoint pass plus pending Jobicy fanout and backfill."""
     now_epoch = int(clock())
@@ -476,7 +467,7 @@ def run_recovery_sweep(
             _run_enrollment_backfill(
                 db,
                 table,
-                backfill_fn=_load_optional_enrollment_backfill() if backfill_fn is None else backfill_fn,
+                backfill_fn=backfill_fn,
                 remaining_ms=remaining_ms,
                 reserve_ms=reserve_ms,
                 clock=clock,
@@ -546,7 +537,7 @@ def process_event(
     clock=time.time,
     log=print,
     emit=print,
-    backfill_fn=None,
+    backfill_fn=backfill_subscription,
 ):
     """Handle either an SQS Match queue batch or a scheduled Matcher recovery event."""
     if not isinstance(event, dict):

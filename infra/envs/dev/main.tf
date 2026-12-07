@@ -46,7 +46,7 @@ locals {
     var.renderer_image_uri != null,
     var.notifier_image_uri != null,
     var.ses_sender_address != null,
-    var.render_queue != null,
+    var.scraper_image_uri != null,
     local.app_enabled,
   ])
 }
@@ -113,6 +113,22 @@ module "ingestion" {
   discovery_interval_seconds = var.discovery_interval_seconds
   log_retention_days         = var.log_retention_days
   schedule_enabled           = var.schedule_enabled
+
+  renderer_timeout_seconds        = var.fit.max_attempts * var.render_compile_timeout_seconds + 60
+  matcher_image_uri               = var.matcher_image_uri
+  bedrock_model_matcher           = var.bedrock_model_matcher
+  bedrock_pricing_version         = var.bedrock_pricing_version
+  bedrock_pricing                 = var.bedrock_pricing
+  bedrock_caps_usd                = local.bedrock_caps_usd
+  matcher_lease_seconds           = var.matcher_lease_seconds
+  matcher_max_attempts            = var.matcher_max_attempts
+  matcher_max_input_tokens        = var.matcher_max_input_tokens
+  matcher_max_output_tokens       = var.matcher_max_output_tokens
+  matcher_bedrock_timeout_seconds = var.matcher_bedrock_timeout_seconds
+  matcher_recovery_lease_seconds  = var.matcher_recovery_lease_seconds
+  matcher_recovery_page_size      = var.matcher_recovery_page_size
+  matcher_recovery_max_pages      = var.matcher_recovery_max_pages
+  matcher_recovery_reserve_ms     = var.matcher_recovery_reserve_ms
 }
 
 module "resumes" {
@@ -141,9 +157,9 @@ module "resumes" {
   # The render queue is JDM-T10's (infra/modules/ingestion, Luke Campbell), which doesn't output it
   # yet. Until it does, var.render_queue carries it; then replace this block's values with the
   # ingestion module's outputs and delete the variable (OPS-Q14).
-  render_queue_arn                        = try(var.render_queue.arn, null)
-  render_dead_letter_queue_name           = try(var.render_queue.dead_letter_queue_name, null)
-  render_queue_visibility_timeout_seconds = try(var.render_queue.visibility_timeout_seconds, null)
+  render_queue_arn                        = try(module.ingestion[0].render_queue_arn, null)
+  render_dead_letter_queue_name           = try(module.ingestion[0].render_dead_letter_queue_name, null)
+  render_queue_visibility_timeout_seconds = try(module.ingestion[0].render_queue_visibility_timeout_seconds, null)
 
   ses_sender_address             = var.ses_sender_address
   bedrock_model_parser_leftovers = var.bedrock_model_parser_leftovers

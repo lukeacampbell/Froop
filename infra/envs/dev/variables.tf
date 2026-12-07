@@ -119,8 +119,9 @@ variable "bedrock_model_parser_leftovers" {
   default     = "us.amazon.nova-micro-v1:0"
 }
 variable "bedrock_model_matcher" {
-  type    = string
-  default = null
+  description = "Amazon Nova Micro (OPS-T11), overrideable when changing Matcher models."
+  type        = string
+  default     = "us.amazon.nova-micro-v1:0"
 }
 
 # --- Sign-in, the API, and CloudFront (web-app-and-api: WEB-004, WEB-010, OPS-015, OPS-014) ---
@@ -233,14 +234,55 @@ variable "render_max_concurrency" {
   type    = number
   default = 2
 }
-variable "render_queue" {
-  description = "INTERIM (OPS-Q14): the render queue, until JDM-T10's ingestion module outputs it. The resumes module is composed only when this is set. Delete this variable when the ingestion module provides the queue."
-  type = object({
-    arn                        = string
-    dead_letter_queue_name     = string
-    visibility_timeout_seconds = number
-  })
-  default = null
+variable "matcher_image_uri" {
+  description = "Immutable ECR image digest for the Matcher Lambda (JDM-T10)."
+  type        = string
+  default     = null
+}
+
+variable "matcher_lease_seconds" {
+  type    = number
+  default = 180
+}
+
+variable "matcher_max_attempts" {
+  type    = number
+  default = 2
+}
+
+variable "matcher_max_input_tokens" {
+  type    = number
+  default = 8000
+}
+
+variable "matcher_max_output_tokens" {
+  type    = number
+  default = 1500
+}
+
+variable "matcher_bedrock_timeout_seconds" {
+  type    = number
+  default = 30
+}
+
+variable "matcher_recovery_lease_seconds" {
+  type    = number
+  default = 180
+}
+
+variable "matcher_recovery_page_size" {
+  type    = number
+  default = 100
+}
+
+variable "matcher_recovery_max_pages" {
+  type    = number
+  default = 10
+}
+
+variable "matcher_recovery_reserve_ms" {
+  type    = number
+  default = 15000
 }
 
 variable "discovery_lease_seconds" {

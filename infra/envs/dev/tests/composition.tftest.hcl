@@ -138,8 +138,8 @@ run "a_negative_cap_is_rejected" {
   expect_failures = [var.cost_cap_user_per_hour]
 }
 
-# OPS-T03 criterion 1 (resumes): composed once everything it needs exists. The render queue is
-# JDM-T10's and is interim input until the ingestion module outputs it (OPS-Q14).
+# OPS-T03 criterion 1 (resumes): composed once everything it needs exists. The render queue comes
+# from the ingestion module (OPS-Q14, JDM-T10).
 run "resumes_wait_without_images" {
   command = plan
   variables {
@@ -173,25 +173,25 @@ run "resumes_on" {
   variables {
     api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     signing_public_key_path = "tests/fixtures/test_public_key.pem"
+    scraper_image_uri       = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-scraper@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    matcher_image_uri       = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-matcher@sha256:eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
     parser_image_uri        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     renderer_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     notifier_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
     ses_sender_address      = "froop@example.com"
     log_retention_days      = 30
-    render_queue = {
-      arn                        = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
-      dead_letter_queue_name     = "froop-dev-render-dlq"
-      visibility_timeout_seconds = 960
-    }
   }
   assert {
     condition = (
       length(module.resumes) == 1 &&
       output.parser_function_name == "froop-dev-parser" &&
       output.renderer_function_name == "froop-dev-renderer" &&
-      output.notifier_function_name == "froop-dev-notifier"
+      output.notifier_function_name == "froop-dev-notifier" &&
+      output.matcher_function_name == "froop-dev-matcher" &&
+      output.render_dead_letter_queue_name == "froop-dev-render-dlq" &&
+      output.render_queue_visibility_timeout_seconds == 960
     )
-    error_message = "All three images, the app module, the sender, and the render queue turn the resumes module on, wired to the data, ops, and app modules."
+    error_message = "All images, the app module, the sender, and the ingestion render queue turn resumes and Matcher on cleanly."
   }
 }
 
@@ -201,15 +201,11 @@ run "an_older_complete_parser_override_still_plans" {
   variables {
     api_image_uri           = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
     signing_public_key_path = "tests/fixtures/test_public_key.pem"
+    scraper_image_uri       = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-scraper@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     parser_image_uri        = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
     renderer_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
     notifier_image_uri      = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
     ses_sender_address      = "froop@example.com"
-    render_queue = {
-      arn                        = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render"
-      dead_letter_queue_name     = "froop-dev-render-dlq"
-      visibility_timeout_seconds = 960
-    }
     parser = {
       timeout_seconds         = 90, memory_mb = 1024, max_retry_attempts = 1, time_limit_seconds = 10,
       pending_timeout_seconds = 600, max_leftover_sections = 3, max_section_chars = 6000,

@@ -201,6 +201,16 @@ retains the matching pending row. A conflicting row causes the transaction to fa
 After interruption, rerun apply. Previously committed conversions are skipped. Once
 the final pass reports zero legacy markers, use the revision 2 writer and consumer.
 
+## Matcher, recovery sweep, and render queue (JDM-T10)
+
+`infra/modules/ingestion/` also provisions:
+
+- `froop-dev-match` / `froop-dev-match-dlq` (JDM-I02): 720s visibility (`6 x 120s` Lambda timeout), maxReceiveCount 5, alarm to SNS topic. Consumed by the Matcher Lambda (`froop-dev-matcher`) with `batch_size = 1`, `ReportBatchItemFailures`, and `maximum_concurrency = 2`.
+- `froop-dev-render` / `froop-dev-render-dlq` (JDM-I03 / OPS-Q14): `visibility_timeout_seconds >= 6 * var.renderer_timeout_seconds` (960s default), maxReceiveCount 5, exported as `render_queue_arn`, `render_dead_letter_queue_name`, and `render_queue_visibility_timeout_seconds` into `module.resumes`.
+- Hourly Matcher recovery (`cron(47 * * * ? *)`, UTC, disabled by default until `schedule_enabled = true`): Scheduler triggers `froop-dev-matcher` directly with `{"schemaVersion":1,"task":"matcher_recovery"}`, retrying twice within 3600s onto `froop-dev-matcher-recovery-schedule-dlq`. Lambda async retries twice with on-failure destination `froop-dev-matcher-recovery-async-dlq`.
+- Recovery checkpoint (`PK=SYSTEM#JDM`, `SK=RECOVERY#matcher`): claims an exclusive fenced lease (`MATCHER_RECOVERY_LEASE_SECONDS >= 180`), scans at most `MATCHER_RECOVERY_PAGE_SIZE <= 100` items per page up to `MATCHER_RECOVERY_MAX_PAGES` stopping before the final `MATCHER_RECOVERY_RESERVE_MS >= 15000` checkpoint reserve, drains pending Jobicy discoveries, and clears `lastEvaluatedKey` when a full sweep finishes.
+- DLQ redrive: inspect safe error logs/metrics in `/aws/lambda/froop-dev-matcher` (`Froop/Matcher`), fix the underlying configuration (e.g. `BEDROCK_PRICING`, `BEDROCK_MODEL_MATCHER`) or transient outage, then redrive `froop-dev-match-dlq` to `froop-dev-match` (or `froop-dev-render-dlq` to `froop-dev-render`) via the SQS console. For recovery DLQ messages, verify the checkpoint item is healthy and let the next minute-47 tick or a manual `{"schemaVersion":1,"task":"matcher_recovery"}` invoke resume cleanly.
+
 ## Local validation
 
 ```powershell

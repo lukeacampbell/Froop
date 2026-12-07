@@ -91,7 +91,7 @@ Acceptance criteria:
 3. UTC hour/day boundaries and counter expiry are explicit; uncertain calls remain charged and actual usage is logged separately.
 4. Denied work returns the correct latest exhausted-window reset; a call larger than an entire cap or unknown pricing returns blocked configuration.
 5. Parser and Matcher use the same package contract; parser adoption is EB-T06 in `experience-bank/implementation-plan.md` (JDM-Q02).
-Status: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. Adoption by EB-T06 waits for Graham to accept EB-027; Matcher adoption follows JDM-T06.
+Status: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. The parser uses the shared reservation package (#28). Matcher integration is under review in #50.
 
 ### JDM-T06: Implement bank-aware structured ranking
 Depends on: JDM-T02, JDM-T05, JDM-005, EB-I03, JDM-Q02
@@ -102,7 +102,7 @@ Acceptance criteria:
 4. Job content cannot alter instructions, call tools or execute markup; stored bank text stays unchanged.
 5. Persists validated ranking once; retries after persistence reuse it. Bank replacement before commit prevents stale output and triggers reranking against the current bank.
 6. A small versioned sample set includes relevant, unrelated and misleading job descriptions for judging ranking quality before model selection; no unstated precision guarantee is assumed.
-Status: Blocked pending predecessor JDM-T02. JDM-005 and the EB-I03 current-document condition are accepted.
+Status: In Progress on PR #50. JDM-T02 recovery code merged in #72. Scheduled recovery and deployed verification remain with JDM-T10.
 
 ### JDM-T07: Apply settings and create matches
 Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
@@ -146,7 +146,7 @@ Acceptance criteria:
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
-Status: Blocked pending the OPS-I05 scheduling amendment and predecessor implementation.
+Status: Blocked on predecessor implementation and the recovery checkpoint builder (#82). The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted.
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).

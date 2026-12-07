@@ -1,7 +1,7 @@
 """DB-T02: every DynamoDB key and index key in the Froop table.
 
-Formats come from DB-I01 to DB-I05, DB-I04 amendment A (regeneration), and DB-I04
-amendment B revision 2 (Jobicy). Every builder validates its inputs, so a bad value
+Formats come from DB-I01 to DB-I05, DB-I04 amendment A (regeneration), DB-I04
+amendment B revision 2 (Jobicy), and DB-I04 amendment D (the recovery checkpoint, Proposed). Every builder validates its inputs, so a bad value
 fails here instead of writing a key nobody can query.
 """
 import re
@@ -21,6 +21,7 @@ _HOUR = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 _PUBLISHED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z")
 _UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")  # a request ID, lower case
+_SWEEP = re.compile(r"[a-z0-9_-]{1,64}")  # a recovery sweep name (amendment D)
 _CREATED = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z")
 
 
@@ -198,6 +199,18 @@ def _parent_request_id(request_id):
 def regeneration_request(sub, request_id):
     """The request-key item (`RegenerationRequest`): it tells a replayed Idempotency-Key from a reused one."""
     return {"PK": user_pk(sub), "SK": f"REGENREQ#{_check(request_id, _UUID, 'request ID')}"}
+
+
+# --- Recovery checkpoint (DB-I04 amendment D, Proposed) ------------------------------
+
+SYSTEM_JDM = "SYSTEM#JDM"
+MATCHER_RECOVERY_SWEEP = "matcher"  # the JDM-T10 recovery worker (OPS-I05)
+
+
+def recovery_checkpoint(sweep=MATCHER_RECOVERY_SWEEP):
+    """`SYSTEM#JDM` / `RECOVERY#{sweep}` (`RecoveryCheckpoint`): one paginated recovery scan's
+    saved `lastEvaluatedKey`, fenced by `leaseOwner` and `leaseGeneration` (DB-AP26). No index keys."""
+    return {"PK": SYSTEM_JDM, "SK": f"RECOVERY#{_check(sweep, _SWEEP, 'recovery sweep')}"}
 
 
 def cost_reservation(sub, attempt_id):

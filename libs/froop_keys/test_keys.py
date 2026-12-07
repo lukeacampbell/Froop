@@ -144,6 +144,23 @@ def test_1_regeneration_work_ids_reject_unsafe_parts():
         k.upload_regeneration_work_id("doc 7")
 
 
+def test_1_recovery_checkpoint_follows_db_i04_amendment_d():
+    assert k.recovery_checkpoint() == {"PK": "SYSTEM#JDM", "SK": "RECOVERY#matcher"}
+    assert k.recovery_checkpoint("regen_v1")["SK"] == "RECOVERY#regen_v1"
+    assert k.MATCHER_RECOVERY_SWEEP == "matcher"
+
+
+def test_1_recovery_checkpoint_has_only_get_and_delete_keys():
+    # No index keys: the checkpoint never shows up in a GSI1 to GSI3 query.
+    assert set(k.recovery_checkpoint()) == {"PK", "SK"}
+
+
+@pytest.mark.parametrize("bad", ["", "Matcher", "a#b", "a b", "x" * 65, None, 7])
+def test_1_recovery_sweep_names_are_safe(bad):
+    with pytest.raises(ValueError):
+        k.recovery_checkpoint(bad)
+
+
 def test_1_time_helpers_need_aware_datetimes():
     assert k.utc_hour(datetime(2026, 12, 2, 15, 30, tzinfo=UTC)) == "2026-12-02T15"
     with pytest.raises(ValueError):
@@ -195,6 +212,7 @@ def test_3_registry_covers_every_contract_item_type():
                 "PendingDiscovery", "Work", "CostCounter", "CostReservation"}
     assert expected <= k.ITEM_TYPES
     assert "RegenerationRequest" in k.ITEM_TYPES  # DB-I04 amendment A
+    assert "RecoveryCheckpoint" in k.ITEM_TYPES  # DB-I04 amendment D, Proposed
 
 
 # Criterion 4: the 300 KiB ceiling -------------------------------------------------------

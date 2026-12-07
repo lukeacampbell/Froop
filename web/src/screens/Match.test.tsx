@@ -18,6 +18,7 @@ function match(extra: Record<string, unknown> = {}) {
       location: "Remote",
       applyUrl: "https://jobicy.com/jobs/1",
       description: "Build things.\nWith people.",
+      attribution: "Jobicy",
     },
     createdAt: "2026-12-05T10:00:00.000Z",
     appliedAt: null,
@@ -58,6 +59,19 @@ describe("criterion 2: posting details, a link to apply, the delivery state", ()
     expect(screen.getByText(/Build things\./)).toBeTruthy();
     expect(screen.getByRole("link", { name: "Apply for this job" }).getAttribute("href")).toBe("https://jobicy.com/jobs/1");
     expect(screen.getByText("Email sent")).toBeTruthy();
+  });
+
+  it("says where the listing came from when the posting has an attribution (WEB-T17)", async () => {
+    view(async () => match());
+    await screen.findByRole("heading", { name: "Backend Engineer" });
+    expect(screen.getByText(/Listing via Jobicy/)).toBeTruthy();
+  });
+
+  it("says nothing about the listing's source when attribution is empty (WEB-T17)", async () => {
+    view(async () => match({ posting: { ...match().posting, attribution: "" } }));
+    await screen.findByRole("heading", { name: "Backend Engineer" });
+    expect(screen.queryByText(/Listing via/)).toBeNull();
+    expect(screen.queryByText(/Jobicy/)).toBeNull();
   });
 
   it("asks for the match by its key", async () => {

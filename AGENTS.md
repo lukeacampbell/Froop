@@ -90,6 +90,14 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - It never contains secrets, secret ARNs, email addresses, or tokens.
 - Planning-only edits to it may go straight to `main`. The `aws-deploy-tracker` subagent (`.claude/agents/`) can reconcile it on request.
 
+## Project status view
+
+`README.md` opens with a **Project status** section (between `<!-- project-status:start -->` and `<!-- project-status:end -->`): the phase, the deadline, task counts per area, deploy-tracker counts per stage, and what blocks the demo.
+
+- **Keep it current.** Any change that moves a task's `Status:` line, changes the phase, or changes an AWS deploy tracker row updates the counts, the "Where we are" line and the date in the same commit.
+- **Count from the source:** the `Status:` lines in each area's `implementation-plan.md` (Done / In Progress / Planned / Blocked) and the Status column of `aws-deploy-tracker.md`. Don't estimate.
+- It is planning, so it may go straight to `main`. Never put secrets, emails or account IDs in it.
+
 ## Git workflow
 
 *Accepted in OPS-016 (`planning/architecture/build-and-operation/architecture.md`, all three owners, 2026-12-02) and in force. The "Start from the latest" rule is a later addition confirmed by Luke Campbell (2026-12-04) and Graham Cohick (2026-12-06). The full rules and their reasons are in OPS-016.*

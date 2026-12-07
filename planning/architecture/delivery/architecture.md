@@ -545,6 +545,7 @@ Decision:
 - No render payload or Notifier interface changes. Only the mode the Matcher records for backfilled matches differs.
 Consequences:
 - Matcher tests (JDM-T10) cover an instant-mode student's backfill. Delivery needs no code change if the Matcher marks them with the daily bucket.
+- *Graham Cohick (2026-12-07), for the dashboard: accepted. The API's matches feed (WEB-T08) lists every match the student has as soon as it exists, whatever its delivery mode, so backfilled matches appear with no dashboard change. Still waiting for Luke Campbell, for the Matcher.* Accepted by: Graham Cohick (2026-12-07, dashboard).
 
 ### DEL-T01 measurements: TeX inside the Lambda container (2026-12-02)
 Measured by Ryan Fusco's agent with `services/renderer/Dockerfile` and `services/renderer/measure.py`, on Docker Desktop (x86_64). The container ran as Lambda does: a read-only filesystem with only `/tmp` writable, invoked through the Lambda Runtime Interface Emulator that ships in the AWS base image.

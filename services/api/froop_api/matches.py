@@ -185,7 +185,7 @@ class MatchStore:
         earlier = [self._link(sub, folder, pdf) for pdf in self._pdfs(folder) if pdf != current_key]
         return {
             "postingKey": posting_key,
-            "posting": {f: snapshot.get(f) or "" for f in ("title", "company", "location", "applyUrl", "description")},
+            "posting": {f: snapshot.get(f) or "" for f in ("title", "company", "location", "applyUrl", "description", "attribution")},
             "createdAt": item.get("createdAt"),
             "appliedAt": item.get("appliedAt"),
             "renderStatus": item.get("renderStatus"),

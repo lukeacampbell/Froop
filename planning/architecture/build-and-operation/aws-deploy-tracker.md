@@ -32,10 +32,10 @@
 
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
-| AWS-13 | Environment `froop-dev`: deployment branches `main` only, account-owner reviewer | Luke (repo owner) | AWS-26 | Done | Environment `froop-dev` exists with a main-only branch policy; no required reviewer (verified 2026-12-07) | OPS-T11 c5, bootstrap README |
+| AWS-13 | Restrict froop-dev to main and require account-owner review | Luke | AWS-26 | In progress | The 2026-12-07 GitHub check found the main-only policy active and no required reviewer. The bootstrap runbook calls for both. | OPS-T11 c5, bootstrap README |
 | AWS-14 | Repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION` (`us-east-1`), `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `FROOP_PERMISSIONS_BOUNDARY_ARN`, `FROOP_TABLE_NAME`, `SCRAPER_ECR_REPOSITORY_URL` (they must be repository variables, not environment-only, because the plan job runs in no environment) | Luke, from Ryan's `terraform output` | AWS-26 | Done | All repository variables set, including `AWS_PLAN_ROLE_ARN` (2026-12-07) | OPS-T11 c5, OPS-T06 |
 | AWS-15 | Optional repository variable `TF_VARS_JSON` (one JSON line: `render_queue`, `ses_sender_address`, `bedrock_pricing`, parser settings) | Ryan | AWS-06 to AWS-08, AWS-20 | In progress | TF_VARS_JSON set 2026-12-06 with `bedrock_model_matcher`, `bedrock_pricing`, `bedrock_pricing_version`, `ses_sender_address`. Still to add: `render_queue` (AWS-20) | OPS-T06 |
-| AWS-16 | Make `ci.yml` a required check on `main`; branch protection (no force push or deletion); squash-only merges | Luke | PR #61 merged | Not started (unverified) | OPS-T06 criterion 4 and OPS-T13 criteria 3 and 5 are repository settings | OPS-T06 c4, OPS-T13 |
+| AWS-16 | Required CI checks, main protection and squash-only merges | Luke | PR #61 merged | Not started | Verified 2026-12-07: main is unprotected, no rulesets, and GitHub allows merge commits and rebases. Configure enforcement while preserving the agreed planning workflow. | OPS-T06 c4, OPS-T13 |
 | AWS-17 | OIDC roles `froop-github-deploy` (main, `froop-dev`) and `froop-github-plan` (PRs) trust `lukeacampbell/Froop` | Ryan | none | Done | Both roles also trust the immutable subject `lukeacampbell@174220044/Froop@1445053829` (PR #78, bootstrap applied 2026-12-07) | OPS-T02, OPS-T11 c5 |
 
 ## 3. Code that must merge before the first apply
@@ -49,7 +49,7 @@
 | AWS-22 | Parser Lambda wiring (EB-T07) | Ryan | none | In progress | PR #32 merged; `tests/parser.tftest.hcl` not run by CI until PR #61 | EB-T07 |
 | AWS-23 | Renderer, Notifier, digest schedules (DEL-T07) | Ryan | none | In progress | PR #40 merged, 7 mocked Terraform checks | DEL-T07 |
 | AWS-24 | App module: Cognito, API Gateway, API Lambda, CloudFront (WEB-T02 to T04) | Graham | none | Done | PRs #9, #30, #31 merged; applied to dev by Deploy run 47729581038 (2026-12-07) | WEB-T02, T03, T04 |
-| AWS-25 | Ingestion module and the recovery worker (JDM-T10) with the OPS-I05 recovery amendment | Luke | OPS-I05 amendment accepted by Ryan and Graham, DB-I04 checkpoint item and key builder | Blocked | OPS-I05 amendment Accepted 2026-12-06 (Ryan, Graham; PR #72 merged). Still blocked on the DB-I04 checkpoint item and its DB-T02 key builder | OPS-I05, JDM-T10 |
+| AWS-25 | Ingestion module and scheduled Matcher recovery worker (JDM-T10) | Luke | Matcher prerequisites | In progress | The recovery page (#72) and checkpoint builder (#82) are merged. The scheduled handler, cursor persistence and deployed verification remain. | OPS-I05, JDM-T10 |
 | AWS-25a | OPS-T08 (logging helper, dashboard, alarms) and OPS-T09 (budget alert) | Shared | none | Not started | Both `Planned` | OPS-T08, OPS-T09 |
 
 ## 4. Terraform applies, in order
@@ -89,17 +89,17 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 | ID | Risk | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
 | AWS-44 | All three owners accept the account setup and teardown plans | Ryan, Graham, Luke | none | Done | All three acceptances recorded in the implementation plan, 2026-12-06 | OPS-T11, OPS-T12 |
-| AWS-45 | The DB-I04 recovery checkpoint item and its DB-T02 key builder must exist before JDM-T10 deploys the worker (OPS-I05 condition 3) | Luke, Graham, Ryan | none | Blocked | OPS-I05 amendment Accepted 2026-12-06 after PR #72; only the checkpoint gate remains | OPS-I05 |
-| AWS-46 | No workflow has run `deploy.yml` on GitHub; Docker and TeX-install steps are untested on a real runner; the TeX install once hung on a CTAN mirror | Ryan | AWS-21 | Not started | PR #61 body | OPS-T06 |
+| AWS-45 | Accept the fenced recovery checkpoint and publish its key builder | Luke, Graham, Ryan | none | Done | DB-I04 amendment D accepted on 2026-12-07; key builder and DB-AP26 tests merged in #82. | OPS-I05 |
+| AWS-46 | Verify the deploy workflow, Docker image build and Renderer TeX on a GitHub runner | Ryan | AWS-21 | Done | First dev deployment recorded in bbf63e0. Renderer TeX passed on main in run 47725821453 (cfb2946). | OPS-T06 |
 | AWS-47 | Bedrock cost: caps are `cost_cap_*` variables; budget alert not built (OPS-T09) | Ryan | AWS-25a | Not started | | OPS-002, OPS-T09 |
 | AWS-48 | SES sandbox: only verified recipients can receive mail; production access is a separate request | Ryan | AWS-08 | Not started | | OPS-008 |
 | AWS-49 | Two deploy paths (`discovery.yml` and `deploy.yml`) share one state and lock; use one at a time | Luke, Ryan | AWS-21 | Not started | JDM-Q10 temporary exception | OPS-I01 |
 | AWS-50 | Teardown after the course (OPS-T12) awaits account setup and the teardown date | Ryan | AWS-44 | Blocked | OPS-T11 criterion 2 done 2026-12-07; waits on the end of the course and the teardown date (OPS-T12 criterion 1). Ordered checklist prepared in OPS-T12 | OPS-T12 |
 
-## Critical path (2026-12-06)
+## Critical path (2026-12-07)
 
-1. Merge PR #61 (OPS-T06), then set the GitHub repository variables and the `froop-dev` environment (AWS-13, AWS-14).
-2. Ryan finishes the manual prerequisites: SES sender, CloudFront key pair, Matcher model and pricing (AWS-06 to AWS-09).
-3. Plan, then apply `data` and `ops` through CI (AWS-27 to AWS-29), then store the signing key (AWS-10).
-4. Unblock the render queue and the Matcher worker (AWS-20, AWS-25) by agreeing the OPS-I05 amendment.
-5. Apply `app`, `ingestion`, `resumes`, then run the smoke test (AWS-31 to AWS-43).
+1. Finish the Matcher ranking and enrollment work (#50 and #51), then create matches and render requests (JDM-T07/T08).
+2. Wire the recovery checkpoint, worker, schedules and render queue outputs in JDM-T10.
+3. Apply the ingestion and resumes changes through CI, then verify the parser, Renderer and Notifier on dev.
+4. Run an end-to-end match, tailored PDF and notification smoke test.
+5. Verify CI merge enforcement and update AWS-16.

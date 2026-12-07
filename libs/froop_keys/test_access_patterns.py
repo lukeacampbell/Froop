@@ -3,6 +3,7 @@
 Started 2026-12-02. Not yet covered here: DB-AP02/AP03 (tested through
 libs/experience_bank, EB-T01), DB-AP13, DB-AP16 (criterion 2, paginated scan),
 DB-AP17 (the budget transaction), and DB-AP21/AP22 (wait on DB-I04 amendment A).
+DB-AP26 (the recovery checkpoint) follows DB-I04 amendment D, which is Proposed.
 """
 from datetime import datetime, timezone
 
@@ -160,6 +161,65 @@ def test_ap25_checkpoint_claim_is_fenced(table):
         table.update_item(**claim, ExpressionAttributeValues={":o": "w2", ":u": 300, ":t": "DiscoveryCheckpoint", ":now": 150})
     table.update_item(**claim, ExpressionAttributeValues={":o": "w2", ":u": 400, ":t": "DiscoveryCheckpoint", ":now": 250})
     assert table.get_item(Key=k.discovery_checkpoint())["Item"]["leaseOwner"] == "w2"
+
+
+# DB-AP26 (DB-I04 amendment D, Proposed): the Matcher recovery sweep's fenced checkpoint.
+
+CLAIM = ("SET leaseOwner = :me, leaseUntil = :until, itemType = :t, updatedAt = :now, "
+         "leaseGeneration = if_not_exists(leaseGeneration, :zero) + :one, "
+         "sweepStartedAt = if_not_exists(sweepStartedAt, :now)")
+FENCE = "leaseOwner = :me AND leaseGeneration = :gen"
+
+
+def claim_recovery(table, me, now, lease=150):
+    item = table.update_item(
+        Key=k.recovery_checkpoint(), UpdateExpression=CLAIM, ReturnValues="ALL_NEW",
+        ConditionExpression="attribute_not_exists(PK) OR leaseUntil <= :now",
+        ExpressionAttributeValues={":me": me, ":until": now + lease, ":t": "RecoveryCheckpoint", ":now": now,
+                                   ":zero": 0, ":one": 1})["Attributes"]
+    k.check_item(item)
+    return item
+
+
+def save_page(table, me, gen, now, last_evaluated_key):
+    if last_evaluated_key is None:  # a full sweep: clear the cursor
+        update, values = ("REMOVE lastEvaluatedKey, sweepStartedAt SET lastSweepCompletedAt = :now, updatedAt = :now",
+                          {":now": now})
+    else:
+        update, values = "SET lastEvaluatedKey = :lek, updatedAt = :now", {":lek": last_evaluated_key, ":now": now}
+    table.update_item(Key=k.recovery_checkpoint(), UpdateExpression=update, ConditionExpression=FENCE,
+                      ExpressionAttributeValues={**values, ":me": me, ":gen": gen})
+
+
+def test_ap26_recovery_sweep_resumes_from_its_checkpoint_and_clears_after_a_full_sweep(table):
+    for i in range(5):
+        put(table, {**k.work(ALICE, f"new:jobicy.{i}"), "itemType": "Work", "state": "pending"})
+    seen = []
+    for run, now in enumerate((1000, 4600, 8200, 11800)):  # one page of two items per hourly run
+        cp = claim_recovery(table, f"run{run}", now)
+        start = {"ExclusiveStartKey": cp["lastEvaluatedKey"]} if "lastEvaluatedKey" in cp else {}
+        page = table.scan(Limit=2, **start)
+        seen += [i["SK"] for i in page["Items"] if i["itemType"] == "Work"]  # the sweep skips its checkpoint
+        save_page(table, f"run{run}", cp["leaseGeneration"], now, page.get("LastEvaluatedKey"))
+        if "LastEvaluatedKey" not in page:
+            break
+    assert sorted(seen) == sorted(f"WORK#new:jobicy.{i}" for i in range(5))  # no page skipped or repeated
+    done = table.get_item(Key=k.recovery_checkpoint())["Item"]
+    assert "lastEvaluatedKey" not in done and done["lastSweepCompletedAt"] == now
+    nxt = claim_recovery(table, "next", 20000)
+    assert "lastEvaluatedKey" not in nxt and nxt["sweepStartedAt"] == 20000  # a new sweep starts from the top
+
+
+def test_ap26_a_concurrent_run_cannot_claim_and_a_stale_run_cannot_move_the_cursor(table):
+    first = claim_recovery(table, "first", 1000)
+    with pytest.raises(ClientError, match="ConditionalCheckFailed"):
+        claim_recovery(table, "second", 1100)  # lease still held: exit without scanning
+    taken = claim_recovery(table, "third", 1150)  # lease expired: taken over
+    assert taken["leaseGeneration"] == first["leaseGeneration"] + 1
+    with pytest.raises(ClientError, match="ConditionalCheckFailed"):
+        save_page(table, "first", first["leaseGeneration"], 1160, {"PK": "USER#x", "SK": "WORK#y"})
+    save_page(table, "third", taken["leaseGeneration"], 1170, {"PK": "USER#a", "SK": "WORK#b"})
+    assert table.get_item(Key=k.recovery_checkpoint())["Item"]["lastEvaluatedKey"] == {"PK": "USER#a", "SK": "WORK#b"}
 
 
 def test_criterion_4_one_students_query_never_returns_anothers_items(table):

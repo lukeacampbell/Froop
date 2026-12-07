@@ -98,6 +98,19 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Count from the source:** the `Status:` lines in each area's `implementation-plan.md` (Done / In Progress / Planned / Blocked) and the Status column of `aws-deploy-tracker.md`. Don't estimate.
 - It is planning, so it may go straight to `main`. Never put secrets, emails or account IDs in it.
 
+## Agent roles
+
+Two role files in `.claude/agents/templates/` apply to every agent, whatever tool it runs in (Claude Code, Codex, Antigravity, or another). Each one adds to this file and never overrides it.
+
+- **At the start of every new session,** before any other work, ask the person: "Should I follow the orchestrator rules (`.claude/agents/templates/orchestrator.md`) for this session?"
+  - If they say yes, read that file and follow it for the rest of the session.
+  - If they say no, carry on under this file alone.
+  - Skip the question if you were started by another agent, or the person has already answered it in this session.
+  - If no person can answer (a CI job, a scheduled run, or a cloud agent nobody is watching), don't wait: carry on under this file alone.
+- **Whenever you review a pull request or are asked to merge one,** read and follow `.claude/agents/templates/pr-review.md`. You don't need to be asked to. Under it, an agent never merges on its own: it proposes the merge with its reasons, and merges only when the person says to.
+
+Claude Code also loads both files as agents (`orchestrator`, `pr-review`). Other tools read them as plain instructions; ignore the header block at the top of each file.
+
 ## Reconcile at session start and end
 
 Planning, code, PRs and ideas drift apart. Check that they agree at the start and end of each working session, not on every push (too costly).
@@ -148,7 +161,8 @@ Before you open a pull request, search for an open one for the same task (`gh pr
 - **Agents:**
   - Put code on a branch and open a draft PR.
   - Commit planning to `main` only when the person you work for asks.
-  - Never push code to `main`, merge, approve, force-push a shared branch, deploy, or record anyone's acceptance.
+  - Never push code to `main`, approve, force-push a shared branch, deploy, or record anyone's acceptance.
+  - Merge only under a person's supervision: never on your own, only when the person you work for says to merge that PR, and following `.claude/agents/templates/pr-review.md`. The PR's merge rules (approvals, checks) still apply unless that person explicitly overrides them after you warn them.
 
 ## Rules every component follows
 

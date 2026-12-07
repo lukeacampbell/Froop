@@ -44,7 +44,7 @@
 |---|---|---|---|---|---|---|
 | AWS-18 | Data, ops skeleton, app, ingestion, resumes modules composed in `infra/envs/dev` | Ryan | none | Done | PR #59 (resumes) and earlier OPS-T03/T04 PRs merged on `main`; Terraform tests run with mocked providers only | OPS-T03, OPS-T04 |
 | AWS-19 | Shared base image and SHA-tagged image builds | Ryan | none | Done | PR #57 merged | OPS-T05 |
-| AWS-20 | Render queue wiring (`render_queue` variable, interim) until the ingestion module outputs it | Luke (JDM-T10), Ryan | OPS-Q14 | Blocked | JDM-T10 is `Blocked` on the OPS-I05 scheduling amendment; the `resumes` module isn't planned without it | OPS-Q14, JDM-T10 |
+| AWS-20 | Render queue wiring (`render_queue` variable, interim) until the ingestion module outputs it | Luke (JDM-T10), Ryan | OPS-Q14 | Blocked | OPS-I05 is accepted. The queue handoff was agreed in OPS-Q14; the renderer queue and ingestion outputs still need implementation before composing `resumes` | OPS-Q14, JDM-T10 |
 | AWS-21 | `ci.yml` remainder (lint, Terraform checks, plan with the read-only role, image builds, TeX tests) and `deploy.yml` | Ryan | AWS-19 | Done | PR #61 merged 2026-12-07; fixes #78, #80, #89 (images built without provenance/SBOM for Lambda) | OPS-T06 |
 | AWS-22 | Parser Lambda wiring (EB-T07) | Ryan | none | In progress | PR #32 merged; `tests/parser.tftest.hcl` not run by CI until PR #61 | EB-T07 |
 | AWS-23 | Renderer, Notifier, digest schedules (DEL-T07) | Ryan | none | In progress | PR #40 merged, 7 mocked Terraform checks | DEL-T07 |

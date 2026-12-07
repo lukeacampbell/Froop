@@ -36,7 +36,7 @@ def test_every_function_that_has_an_image_is_known():
 def test_1_the_base_image_is_python_plus_libs_and_is_built_first():
     base = instructions((ROOT / build_images.BASE_DOCKERFILE).read_text())
     assert base[0].startswith("FROM public.ecr.aws/lambda/python:3.12")
-    for lib in ("froop_keys", "froop_budget", "experience_bank", "froop_runtime"):
+    for lib in ("froop_keys", "froop_budget", "froop_logging", "experience_bank", "froop_runtime"):
         assert any(f"{lib}" in line and line.startswith("COPY") for line in base), lib
     plan = build_images.build_plan(SHA, NAMES)
     assert plan[0][plan[0].index("-f") + 1] == build_images.BASE_DOCKERFILE

@@ -14,6 +14,7 @@
 /CLAUDE.md                                  @rfusco @GMCohick424 @lukeacampbell
 /.github/                                   @rfusco @GMCohick424 @lukeacampbell
 /libs/froop_keys/                           @rfusco @GMCohick424 @lukeacampbell
+/libs/froop_logging/                        @rfusco @GMCohick424 @lukeacampbell
 /infra/bootstrap/                           @rfusco @GMCohick424 @lukeacampbell
 /infra/modules/data/                        @rfusco @GMCohick424 @lukeacampbell
 /infra/modules/ops/                         @rfusco @GMCohick424 @lukeacampbell

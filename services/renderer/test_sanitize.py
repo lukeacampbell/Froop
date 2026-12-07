@@ -167,3 +167,8 @@ def test_sanitize_resume_touches_only_sources():
     clean = sanitize_resume(resume)
     assert clean["header"] == {"source": " {x} Alex", "text": "Alex"}
     assert clean["sections"]["experience"][0]["bullets"][0] == {"source": "a   {c} ", "itemId": "d.1"}
+
+
+def test_eb_t12_4_sanitizer_drops_a_comment_after_an_unclosed_link_address():
+    out = sanitize_source(r"see \url{https://example.com" + "\n" + r"% \begin{document}" + "\nmore")
+    assert "begin{document}" not in out

@@ -142,3 +142,13 @@ def test_4_eb_t03_comment_cases_give_the_same_result(data):
     text = data.decode("utf-8")
     assert reader._document_start(text) == _before_eb_t11(text)
 
+
+
+# EB-T12 criterion 4: an unclosed link address is ordinary text for the reader too ------------------
+
+def test_eb_t12_4_reader_ignores_begin_document_in_a_comment_after_an_unclosed_address():
+    text = rb"\url{https://example.com" + b"\n" + rb"% \begin{document}" + b"\nHi\n"
+    assert not read_upload(text).has_document_environment
+    assert reader._document_start(text.decode("utf-8")) is None
+    real = text + rb"\begin{document}" + b"\nHi\n" + rb"\end{document}"
+    assert read_upload(real).body.startswith(r"\begin{document}" + "\nHi")

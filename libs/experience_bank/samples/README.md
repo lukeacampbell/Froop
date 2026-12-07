@@ -34,8 +34,7 @@ Files are stored byte for byte (`.gitattributes`: `-text`), because the parser's
 | `other_template` | only `\section*` and itemize |
 | `subsubheading` | `\resumeSubSubheading` and `\resumeSubItem` |
 | `long` | 48 bullets, too long for one page (DEL-T03) |
-| `eb023_rules` | one bullet per EB-023 rule, in order |
+| `eb023_rules` | one bullet per EB-023 rule, in order, then one for `\{`, `\}` and `\textbackslash` (EB-Q15: rule 9 keeps the braces rule 5 made) |
 | `link_percent` | a raw `%` in `\href` and `\url` addresses isn't a comment, while a `%` after a link, before one, or in an `\href` label still is (EB-023 amendment A, EB-T09). Only in the header |
 | `link_percent_items` | a raw `%` in a link address inside a `\resumeItem`, a `\resumeSubheading` argument, and a skills line doesn't cut the argument short, while a `%` after a link, in an `\href` label, before a link, or in a skills line still starts a comment (EB-T10) |
 
-`\{`, `\}`, and `\textbackslash` aren't in any sample yet: EB-023 rules 5 and 9 disagree about them (EB-Q15).

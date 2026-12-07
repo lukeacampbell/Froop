@@ -227,8 +227,9 @@ export function Match({ api, postingKey, open, now = Date.now, pollMs = 10_000 }
         <p>
           <a href={posting.applyUrl} target="_blank" rel="noreferrer">
             Apply for this job
-          </a>{" "}
-          (listing from Jobicy)
+          </a>
+          {/* WEB-T17: the listing's source, worded as delivery's emails word it (DEL-025). */}
+          {posting.attribution && ` · Listing via ${posting.attribution}`}
         </p>
       )}
 

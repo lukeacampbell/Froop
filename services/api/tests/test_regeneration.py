@@ -342,6 +342,96 @@ class Criterion7SendingIsBestEffort(RegenTestCase):
         self.assertEqual(len(self.work_items()), 1)
 
 
+class SentMarker(RegenTestCase):
+    """DB-I04 `matchQueueSentAt` on regeneration work: set once SQS accepts the reference."""
+
+    SENT_AT = int(datetime(2026, 12, 6, 12, 0, tzinfo=timezone.utc).timestamp())
+
+    def per_match_command(self):
+        return self.get(work(SUB, match_regeneration_work_id(KEY, POSTING)))
+
+    def test_a_sent_per_match_command_is_stamped_with_the_time(self):
+        self.seed_match()
+        self.regenerate()
+        self.assertEqual(self.per_match_command()["matchQueueSentAt"], self.SENT_AT)
+        self.assertEqual(self.per_match_command()["state"], "pending")
+
+    def test_a_sent_upload_command_is_stamped(self):
+        _, payload = invoke("POST", "/uploads", sub=SUB, body={"regenerate": True})
+        command = self.get(work(SUB, upload_regeneration_work_id(payload["docId"])))
+        self.assertEqual(command["matchQueueSentAt"], self.SENT_AT)
+
+    def test_a_failed_send_leaves_no_stamp_so_recovery_sends_it(self):
+        self.seed_match()
+        self.queue.fail = True
+        with self.assertLogs("froop_api.regeneration", level="WARNING"):
+            self.regenerate()
+        self.assertNotIn("matchQueueSentAt", self.per_match_command())
+
+    def test_without_a_queue_there_is_no_stamp(self):
+        self.store.sqs = self.store.queue_url = None
+        self.seed_match()
+        self.regenerate()
+        self.assertNotIn("matchQueueSentAt", self.per_match_command())
+
+    def test_a_command_the_matcher_already_claimed_is_not_stamped(self):
+        # The consumer can take the lease between the send and the stamp. The marker is then its own.
+        self.seed_match()
+        key = work(SUB, match_regeneration_work_id(KEY, POSTING))
+        table = boto3.resource("dynamodb").Table(self.table_name)
+
+        def claim(QueueUrl, MessageBody):
+            table.update_item(Key=key, UpdateExpression="SET #s = :ranking",
+                              ExpressionAttributeNames={"#s": "state"}, ExpressionAttributeValues={":ranking": "ranking"})
+
+        with patch.object(self.queue, "send_message", side_effect=claim):
+            self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        command = self.per_match_command()
+        self.assertEqual(command["state"], "ranking")
+        self.assertNotIn("matchQueueSentAt", command)
+
+    def test_late_ack_does_not_stamp_a_requeued_command(self):
+        self.seed_match()
+        key = work(SUB, match_regeneration_work_id(KEY, POSTING))
+        table = boto3.resource("dynamodb").Table(self.table_name)
+
+        def claim_and_requeue(**kwargs):
+            # Persist the state left by a claim followed by a return to pending.
+            table.update_item(Key=key, UpdateExpression="ADD leaseGeneration :one",
+                              ExpressionAttributeValues={":one": 1})
+
+        with patch.object(self.queue, "send_message", side_effect=claim_and_requeue):
+            self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        self.assertNotIn("matchQueueSentAt", self.per_match_command())
+
+    def test_a_replay_sends_and_stamps_nothing_more(self):
+        self.seed_match()
+        self.regenerate()
+        table = boto3.resource("dynamodb").Table(self.table_name)
+        table.update_item(Key=work(SUB, match_regeneration_work_id(KEY, POSTING)),
+                          UpdateExpression="SET matchQueueSentAt = :earlier", ExpressionAttributeValues={":earlier": 1})
+        self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        self.assertEqual(self.per_match_command()["matchQueueSentAt"], 1)
+        self.assertEqual(len(self.queue.sent), 1)
+
+    def test_a_failed_stamp_still_returns_202_and_logs_without_the_sub(self):
+        self.seed_match()
+        real = self.store.client.update_item
+
+        def fail_stamp(**kwargs):
+            if "matchQueueSentAt" in kwargs.get("UpdateExpression", ""):
+                raise ClientError({"Error": {"Code": "ProvisionedThroughputExceededException", "Message": "busy"}}, "UpdateItem")
+            return real(**kwargs)
+
+        with patch.object(self.store.client, "update_item", side_effect=fail_stamp), \
+                self.assertLogs("froop_api.regeneration", level="WARNING") as logs:
+            self.assertEqual(self.regenerate(), (202, {"requestId": KEY}))
+        self.assertIn("match_queue_stamp_failed", logs.output[0])
+        self.assertNotIn(SUB, logs.output[0])
+        self.assertEqual(len(self.queue.sent), 1)
+        self.assertNotIn("matchQueueSentAt", self.per_match_command())
+
+
 class Criterion8NotWhileRendering(RegenTestCase):
     def test_a_pending_render_is_409_and_writes_nothing(self):
         self.seed_match(renderStatus="pending")

@@ -1,29 +1,38 @@
-"""WEB-T01: the FastAPI app, its error handling, and its request log."""
-import json
+"""WEB-T01: the FastAPI app, its error handling, and its request log.
+
+OPS-T08 (OPS-Q15): each line is written by the shared helper, libs/froop_logging, and carried
+by the standard `logging` loggers below, which print the line alone on stdout.
+"""
 import logging
 import sys
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse, Response
+from froop_logging import Logger
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from .errors import ApiError, error_body
 from .routes import router
 
+SERVICE = "api"
 logger = logging.getLogger("froop.api")
-if not logger.handlers:
-    _handler = logging.StreamHandler(sys.stdout)
-    _handler.setFormatter(logging.Formatter("%(message)s"))
-    logger.addHandler(_handler)
-    logger.setLevel(logging.INFO)
-    logger.propagate = False
+# "froop_api" carries the modules' own lines (for example froop_api.regeneration): as plain
+# JSON on stdout, not behind the Lambda runtime's root-logger prefix.
+for _logger in (logger, logging.getLogger("froop_api")):
+    if not _logger.handlers:
+        _handler = logging.StreamHandler(sys.stdout)
+        _handler.setFormatter(logging.Formatter("%(message)s"))
+        _logger.addHandler(_handler)
+        _logger.setLevel(logging.INFO)
+        _logger.propagate = False
 
 
-def _log(**fields):
+def _log(request: Request, message, **fields):
     """One JSON line. Only the fields named here are ever logged (WEB-005, OPS-I04):
-    never headers, query strings, bodies, or exception text."""
-    logger.info(json.dumps({"component": "api", **fields}))
+    never headers, query strings, bodies, or exception text. The helper also drops
+    token, address, and text fields by name, and scrubs every string."""
+    Logger(SERVICE, out=logger.info).for_request(request.scope.get("aws.context")).info(message, **fields)
 
 
 PREFLIGHT_PATH = "/{path:path}"
@@ -82,9 +91,11 @@ def create_app() -> FastAPI:
         try:
             response = await call_next(request)
         except Exception as exc:  # noqa: BLE001 - the last line of defense
-            _log(event="unhandled_exception", errorType=type(exc).__name__)
+            _log(request, "unhandled_exception", errorType=type(exc).__name__)
             response = JSONResponse(error_body("internal_error", "Something went wrong."), status_code=500)
         _log(
+            request,
+            "request",
             method=request.method,
             route=_route_label(request),
             status=response.status_code,

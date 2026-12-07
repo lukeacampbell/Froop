@@ -326,6 +326,8 @@ class Criterion7SendingIsBestEffort(RegenTestCase):
         self.assertEqual(command["state"], "pending")
         self.assertIn("match_queue_send_failed", logs.output[0])
         self.assertNotIn(SUB, logs.output[0])
+        line = json.loads(logs.records[0].getMessage())  # OPS-T08: written by libs/froop_logging
+        self.assertEqual((line["service"], line["level"], line["message"]), ("api", "WARNING", "match_queue_send_failed"))
 
     def test_a_failed_send_after_an_upload_still_returns_the_link(self):
         self.queue.fail = True

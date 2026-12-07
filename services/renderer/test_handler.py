@@ -3,6 +3,7 @@ import json
 
 import boto3
 import pytest
+from froop_logging import Logger
 from moto import mock_aws
 
 import froop_keys
@@ -42,7 +43,7 @@ def env():
                 message, bank=ExperienceBank(table, None, None), table=table, s3=s3, resumes_bucket=BUCKET,
                 notifier=notifier or Notifier(), notifier_function="froop-dev-notifier",
                 render_fn=render_fn or (lambda bank, msg: rendered.append(bank["docId"]) or b"%PDF fake"),
-                log=logs.append)
+                log=Logger("renderer", out=logs.append))
         yield {"table": table, "s3": s3, "run": run, "logs": logs, "rendered": rendered}
 
 
@@ -166,7 +167,7 @@ def test_4_two_deliveries_racing_never_overwrite_the_pdf(env):
     from handler import process_message as run_with
     outcome = run_with(message(), bank=ExperienceBank(env["table"], None, None), table=env["table"], s3=racing,
                        resumes_bucket=BUCKET, notifier=Notifier(), notifier_function="f",
-                       render_fn=lambda bank, msg: b"%PDF this delivery", log=env["logs"].append)
+                       render_fn=lambda bank, msg: b"%PDF this delivery", log=Logger("renderer", out=env["logs"].append))
     assert outcome == "rendered"  # a duplicate delivery still finishes the delivery state
     body = env["s3"].get_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1))["Body"].read()
     assert body == b"%PDF other delivery"
@@ -180,7 +181,7 @@ def test_4_a_write_still_in_progress_elsewhere_is_retried(env):
     with pytest.raises(Exception):
         run_with(message(), bank=ExperienceBank(env["table"], None, None), table=env["table"], s3=racing,
                  resumes_bucket=BUCKET, notifier=Notifier(), notifier_function="f",
-                 render_fn=lambda bank, msg: b"%PDF this delivery", log=env["logs"].append)
+                 render_fn=lambda bank, msg: b"%PDF this delivery", log=Logger("renderer", out=env["logs"].append))
     assert match_of(env)["renderStatus"] == "pending"  # nothing marked rendered; SQS retries
 
 
@@ -259,7 +260,7 @@ def test_5_a_delayed_skip_never_replaces_rendered(env):
 
     outcome = process_message(message(), bank=ReplacedBank(env["table"], None, None), table=env["table"], s3=env["s3"],
                               resumes_bucket=BUCKET, notifier=Notifier(), notifier_function="f",
-                              render_fn=lambda b, m: b"%PDF", log=env["logs"].append)
+                              render_fn=lambda b, m: b"%PDF", log=Logger("renderer", out=env["logs"].append))
     assert outcome == "dropped_repeat" and match_of(env)["renderStatus"] == "rendered"
 
 
@@ -329,3 +330,54 @@ def test_end_to_end_renders_a_real_one_page_pdf(env):
     outcome = env["run"](message(), render_fn=lambda bank, msg: fit_resume(bank, msg, emit_metric=lambda n: None).pdf)
     body = env["s3"].get_object(Bucket=BUCKET, Key=pdf_key(ALEX, KEY, 1))["Body"].read()
     assert outcome == "rendered" and body.startswith(b"%PDF")
+
+
+# OPS-T08 (OPS-Q15): logs and the PdfsRendered metric go through libs/froop_logging ---------------------------
+
+def _stdout_lines(capsys):
+    return [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
+
+
+def test_logs_go_through_the_shared_helper(env):
+    add_match(env["table"])
+    env["run"](message())
+    entry = json.loads(env["logs"][-1])
+    assert (entry["service"], entry["level"], entry["message"], entry["outcome"]) == ("renderer", "INFO", "rendered",
+                                                                                      "rendered")
+    assert "component" not in entry and "environment" in entry
+
+
+def test_a_winning_render_emits_pdfs_rendered_once(env, capsys):
+    add_match(env["table"])
+    capsys.readouterr()
+    env["run"](message())
+    env["run"](message())  # the repeat is dropped and counts nothing
+    metrics = [line for line in _stdout_lines(capsys) if "_aws" in line]
+    assert [m.get("PdfsRendered") for m in metrics] == [1]
+    assert metrics[0]["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Delivery"
+
+
+def test_skipped_and_failed_renders_emit_no_pdf_metric(env, capsys):
+    add_match(env["table"])
+
+    def broken(bank, msg):
+        raise RuntimeError("cannot fit")
+    capsys.readouterr()
+    assert env["run"](message(), render_fn=broken) == "failed"
+    assert not any("PdfsRendered" in line for line in _stdout_lines(capsys))
+
+
+def test_handler_errors_are_logged_with_the_request_id(env, monkeypatch, capsys):
+    import types
+
+    import handler
+    monkeypatch.setattr(handler, "_from_env", lambda: {
+        "bank": ExperienceBank(env["table"], None, None), "table": env["table"], "s3": env["s3"],
+        "resumes_bucket": BUCKET, "notifier": Notifier(), "notifier_function": "froop-dev-notifier",
+        "render_fn": lambda bank, msg: b"%PDF fake"})
+    capsys.readouterr()
+    lambda_handler({"Records": [{"messageId": "m1", "body": json.dumps({"schemaVersion": 99})}]},
+                   types.SimpleNamespace(aws_request_id="lambda-req-7"))
+    [entry] = _stdout_lines(capsys)
+    assert (entry["service"], entry["level"], entry["requestId"], entry["errorType"], entry["messageId"]) == (
+        "renderer", "ERROR", "lambda-req-7", "UnsupportedMessage", "m1")

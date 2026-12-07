@@ -27,6 +27,14 @@ variables {
   image_uri       = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-scraper@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
   alarm_topic_arn = "arn:aws:sns:us-east-1:123456789012:froop-alerts"
 }
+run "reject_lease_equal_to_visibility" {
+  command = plan
+  variables {
+    matcher_lease_seconds = 720
+  }
+  expect_failures = [aws_sqs_queue.match]
+}
+
 run "safe_defaults" {
   command = plan
   assert {

@@ -49,7 +49,7 @@ Then:
 | `AWS_REGION` | `us-east-1` |
 | `AWS_DEPLOY_ROLE_ARN` | `deploy_role_arn` |
 | `AWS_PLAN_ROLE_ARN` | `plan_role_arn` (`ci.yml`'s read-only plan on pull requests; the plan is skipped, with a notice, until this and the variables above are set) |
-| `TF_VARS_JSON` | optional: dev's other settings as one line of JSON, written to `infra/envs/dev/ci.auto.tfvars.json` (the sender address, alarm emails, callback URLs, `render_queue`, and so on; see `terraform.tfvars.example`) |
+| `TF_VARS_JSON` | optional: dev's other settings as one line of JSON, written to `infra/envs/dev/ci.auto.tfvars.json` (the sender address, alarm emails, callback URLs, and so on; see `terraform.tfvars.example`) |
 | `TF_STATE_BUCKET` | `state_bucket` |
 | `FROOP_PERMISSIONS_BOUNDARY_ARN` | `permissions_boundary_arn` |
 | `SCRAPER_ECR_REPOSITORY_URL` | `ecr_repository_urls["scraper"]` (likewise for the other images, OPS-T05) |

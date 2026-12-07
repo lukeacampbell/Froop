@@ -4,7 +4,7 @@
 #   app              once the API image and the signing key's public half exist
 #   ingestion        once the scraper image exists (JDM-T12)
 #   resumes          once the parser, Renderer, and Notifier images, the SES sender, the app module,
-#                    and the render queue exist (the queue is JDM-T10's: see var.render_queue)
+#                    and the render queue exist (the ingestion module supplies the queue under OPS-Q14)
 # Deploys go through CI only (OPS-T11 criterion 4); see infra/bootstrap/README.md.
 terraform {
   required_version = ">= 1.10, < 2.0"
@@ -158,9 +158,7 @@ module "resumes" {
   cloudfront_key_pair_id = one(module.app[*].cloudfront_key_pair_id)
   resume_link_domain     = one(module.app[*].distribution_domain_name)
 
-  # The render queue is JDM-T10's (infra/modules/ingestion, Luke Campbell), which doesn't output it
-  # yet. Until it does, var.render_queue carries it; then replace this block's values with the
-  # ingestion module's outputs and delete the variable (OPS-Q14).
+  # OPS-Q14: the ingestion module owns the render queue and exports its delivery settings.
   render_queue_arn                        = try(module.ingestion[0].render_queue_arn, null)
   render_dead_letter_queue_name           = try(module.ingestion[0].render_dead_letter_queue_name, null)
   render_queue_visibility_timeout_seconds = try(module.ingestion[0].render_queue_visibility_timeout_seconds, null)

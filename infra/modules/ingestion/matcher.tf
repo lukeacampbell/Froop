@@ -56,9 +56,20 @@ resource "aws_sqs_queue" "match_dlq" {
   sqs_managed_sse_enabled   = true
 }
 
+locals {
+  match_visibility_seconds = 720
+}
+
 resource "aws_sqs_queue" "match" {
+  lifecycle {
+    precondition {
+      condition     = var.matcher_lease_seconds < local.match_visibility_seconds
+      error_message = "The Matcher ranking lease must expire before match queue visibility ends."
+    }
+  }
+
   name                       = "${var.name_prefix}-match"
-  visibility_timeout_seconds = 720
+  visibility_timeout_seconds = local.match_visibility_seconds
   message_retention_seconds  = 345600
   sqs_managed_sse_enabled    = true
   redrive_policy             = jsonencode({ deadLetterTargetArn = aws_sqs_queue.match_dlq.arn, maxReceiveCount = 5 })

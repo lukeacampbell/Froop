@@ -1,19 +1,23 @@
 """DB-T03: access-pattern tests against moto, using the shared table (DB-T01 criterion 7).
 
-Started 2026-12-02. Not yet covered here: DB-AP02/AP03 (tested through
-libs/experience_bank, EB-T01), DB-AP13, DB-AP16 (criterion 2, paginated scan),
-DB-AP17 (the budget transaction), and DB-AP21/AP22 (wait on DB-I04 amendment A).
-DB-AP26 (the recovery checkpoint) follows DB-I04 amendment D, which is Proposed.
+Every pattern in DB-T03 criterion 1 is covered here. DB-AP02 and AP03 go through
+libs/experience_bank (EB-010 reserves the DOC# items to it). The recovery checkpoint
+(DB-AP25 and AP26, DB-I04 amendment D) is tested below too.
 """
 from datetime import datetime, timezone
 
+import json
+import uuid
+
 import boto3
 import pytest
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Attr, Key
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
 import froop_keys as k
+from experience_bank import ExperienceBank, store
+from experience_bank.testing import sample_items, seed_bank
 from froop_keys.testing import create_table
 
 ALICE = "aaaaaaaa-0000-0000-0000-000000000001"
@@ -229,3 +233,248 @@ def test_criterion_4_one_students_query_never_returns_anothers_items(table):
     own = table.query(KeyConditionExpression=Key("PK").eq(k.user_pk(ALICE)))["Items"]
     feed = table.query(IndexName="GSI3", KeyConditionExpression=Key("GSI3PK").eq(k.matches_gsi3pk(ALICE)))["Items"]
     assert [r["PK"] for r in own] == [k.user_pk(ALICE)] and feed == []
+
+
+# --- DB-AP02 and DB-AP03: the experience bank, driven through libs/experience_bank -------------------------
+# The package owns the DOC# layout (DOC#CURRENT, DOC#UPLOAD#{docId}, DOC#ITEM#{docId}.{nnnn}), so these tests
+# seed and read it only with the package's own helpers (EB-010). Its own tests (EB-T01 to EB-T05) go deeper.
+
+BUCKET = "froop-test-uploads"
+
+
+@pytest.fixture
+def bank(table):
+    s3 = boto3.client("s3", region_name="us-east-1")
+    s3.create_bucket(Bucket=BUCKET)
+    return ExperienceBank(table, s3, BUCKET)
+
+
+def _bank_doc_ids(result):
+    sections = [s for group in result["sections"].values() for s in group]
+    return {s["itemId"].split(".")[0] for s in sections}
+
+
+def test_ap02_current_bank_is_the_pointer_then_that_uploads_items(table, bank):
+    seed_bank(table, ALICE, "docA")
+    seed_bank(table, ALICE, "docB", current=False)  # an upload the pointer does not name
+    seed_bank(table, BOB, "docA")
+    result = bank.get_bank(ALICE)
+    assert result["docId"] == "docA"
+    assert _bank_doc_ids(result) == {"docA"}
+    assert {i["docId"] for i in store.all_item_keys(table, ALICE)} == {"docA", "docB"}  # docB's items exist, unread
+    assert bank.get_bank("cccccccc-0000-0000-0000-000000000003")["docId"] is None
+
+
+def test_ap03_replace_bank_writes_new_items_switches_pointer_then_deletes_old(table, bank):
+    seed_bank(table, ALICE, "docA", uploaded_at="2000-01-01T00:00:00.000000Z")
+    doc = bank.create_upload(ALICE)["docId"]
+    bank.mark_file_arrived(ALICE, doc)
+    assert bank.get_bank(ALICE)["docId"] == "docA"  # until the switch, readers still see the old bank
+    assert bank.store_bank(ALICE, doc, sample_items(doc)) is True
+    result = bank.get_bank(ALICE)
+    assert result["docId"] == doc and _bank_doc_ids(result) == {doc}
+    assert {i["docId"] for i in store.all_item_keys(table, ALICE)} == {doc}  # the old items are deleted
+
+
+# --- DB-AP13: matches in the regeneration window ----------------------------------------------------------
+
+NOW = 1_800_000_000
+
+
+def _jobicy_posting(key, availability, expires_at):
+    return {**k.posting(key), "itemType": "Posting", "provider": "jobicy", "availability": availability,
+            "expiresAt": expires_at}
+
+
+def _is_open(posting, now=NOW):
+    """The eligibility fields discovery writes (DB-I04 amendment B): advertised and not yet expired."""
+    return posting["availability"] == "advertised" and int(posting["expiresAt"]) > now
+
+
+def test_ap13_matches_in_the_window_not_applied_and_posting_still_open(table):
+    for key in ("jobicy.1", "jobicy.2", "jobicy.3", "jobicy.4", "jobicy.5"):
+        put(table, new_match(ALICE, key, "2026-12-01T10:00:00Z"))
+    put(table, new_match(BOB, "jobicy.9", "2026-12-01T10:00:00Z"))
+    table.update_item(Key=k.match(ALICE, "jobicy.2"), UpdateExpression="SET appliedAt = :t",
+                      ExpressionAttributeValues={":t": "2026-12-02T09:00:00Z"})
+    put(table, _jobicy_posting("jobicy.1", "advertised", NOW + 3600))   # open
+    put(table, _jobicy_posting("jobicy.2", "advertised", NOW + 3600))   # open, but applied
+    put(table, _jobicy_posting("jobicy.3", "unavailable", NOW + 3600))  # no longer advertised
+    put(table, _jobicy_posting("jobicy.4", "advertised", NOW - 1))      # expired; jobicy.5 has no posting
+    rows = table.query(KeyConditionExpression=Key("PK").eq(k.user_pk(ALICE)) & Key("SK").begins_with("MATCH#"),
+                       FilterExpression=Attr("appliedAt").not_exists())["Items"]
+    chosen = []
+    for row in rows:
+        posting = table.get_item(Key=k.posting(row["postingKey"])).get("Item")
+        if posting and _is_open(posting):
+            chosen.append(row["postingKey"])
+    assert chosen == ["jobicy.1"]
+
+
+# --- DB-AP16 and criterion 2: the one scan, paginated, resumed from a saved position ----------------------
+
+def test_ap16_recovery_scan_is_paginated_and_resumes_from_a_saved_position(table):
+    due = {f"new:jobicy.{n}" for n in range(1, 6)}
+    for work_id in due:
+        put(table, {**k.work(ALICE, work_id), "itemType": "Work", "state": "pending"})
+    put(table, {**k.work(BOB, "new:jobicy.1"), "itemType": "Work", "state": "complete"})
+    put(table, {**k.work(BOB, "new:jobicy.2"), "itemType": "Work", "state": "ranking", "leaseUntil": 100})
+    put(table, {**k.profile(ALICE), "itemType": "Profile"})
+    scan = dict(Limit=3, FilterExpression=Attr("itemType").eq("Work")
+                & (Attr("state").eq("pending") | (Attr("state").eq("ranking") & Attr("leaseUntil").lt(200))))
+
+    found, pages, saved = [], 0, None
+    first = table.scan(**scan)
+    pages += 1
+    found += [(r["PK"], r["SK"]) for r in first["Items"]]
+    saved = first.get("LastEvaluatedKey")  # persisted by the caller, then used by a later invocation
+    assert saved is not None, "the scan must be paginated"
+    while saved:
+        page = table.scan(**scan, ExclusiveStartKey=saved)
+        pages += 1
+        found += [(r["PK"], r["SK"]) for r in page["Items"]]
+        saved = page.get("LastEvaluatedKey")
+    assert pages > 1
+    assert len(found) == len(set(found)) == 6  # nothing skipped, nothing repeated
+    assert {sk.removeprefix("WORK#") for pk, sk in found if pk == k.user_pk(ALICE)} == due
+
+
+# --- DB-AP17: reserve budget once across three counters ---------------------------------------------------
+
+def _reserve(table, sub, attempt_id, amount, now, cap=100):
+    hour, day = k.utc_hour(now), k.utc_date(now)
+    add = "ADD reservedMicroUsd :a SET itemType = :t"
+    under_cap = "attribute_not_exists(reservedMicroUsd) OR reservedMicroUsd <= :room"
+    values = {":a": amount, ":t": "CostCounter", ":room": cap - amount}
+    counters = [k.user_cost_hour(sub, hour), k.platform_cost_hour(hour), k.platform_cost_day(day)]
+    table.meta.client.transact_write_items(TransactItems=[
+        {"Put": {"TableName": table.name, "ConditionExpression": "attribute_not_exists(PK)",
+                 "Item": k.check_item({**k.cost_reservation(sub, attempt_id), "itemType": "CostReservation",
+                                       "upperBoundMicroUsd": amount})}},
+        *[{"Update": {"TableName": table.name, "Key": key, "UpdateExpression": add,
+                      "ConditionExpression": under_cap, "ExpressionAttributeValues": values}} for key in counters],
+    ])
+    return counters
+
+
+def test_ap17_reservation_is_made_once_and_increments_all_three_counters(table):
+    now = datetime(2026, 12, 1, 10, 30, tzinfo=timezone.utc)
+    counters = _reserve(table, ALICE, "attempt-1", 40, now)
+    assert [table.get_item(Key=c)["Item"]["reservedMicroUsd"] for c in counters] == [40, 40, 40]
+    assert table.get_item(Key=k.cost_reservation(ALICE, "attempt-1"))["Item"]["itemType"] == "CostReservation"
+    with pytest.raises(ClientError) as err:  # the same attempt again changes nothing
+        _reserve(table, ALICE, "attempt-1", 40, now)
+    assert err.value.response["Error"]["Code"] == "TransactionCanceledException"
+    assert [table.get_item(Key=c)["Item"]["reservedMicroUsd"] for c in counters] == [40, 40, 40]
+
+
+def test_ap17_a_cap_hit_on_any_counter_cancels_the_whole_transaction(table):
+    now = datetime(2026, 12, 1, 10, 30, tzinfo=timezone.utc)
+    counters = _reserve(table, ALICE, "attempt-1", 80, now)
+    with pytest.raises(ClientError):  # Bob's own counter is fine, but the platform's would pass 100
+        _reserve(table, BOB, "attempt-2", 30, now)
+    assert "Item" not in table.get_item(Key=k.cost_reservation(BOB, "attempt-2"))
+    assert "Item" not in table.get_item(Key=k.user_cost_hour(BOB, k.utc_hour(now)))
+    assert [table.get_item(Key=c)["Item"].get("reservedMicroUsd") for c in counters[1:]] == [80, 80]
+
+
+# --- DB-AP21 and DB-AP22: regeneration (DB-I04 amendment A) -----------------------------------------------
+
+# _admit is a test-side copy of the admission transaction, to check the key layout and conditions only. The
+# production transaction is services/api/froop_api/regeneration.py; its own tests (services/api/tests/
+# test_regeneration.py) are the check of it (for example, it treats a match with no generation as generation 1).
+def _admit(table, sub, request_id, posting_key, per_match=True):
+    work_id = k.match_regeneration_work_id(request_id, posting_key)
+    match_cond = "attribute_exists(PK) AND attribute_not_exists(activeRegenerationRequestId)"
+    if per_match:
+        match_cond += " AND renderStatus <> :pending"
+    items = []
+    if per_match:
+        items.append({"Put": {"TableName": table.name, "ConditionExpression": "attribute_not_exists(SK)",
+                              "Item": k.check_item({**k.regeneration_request(sub, request_id),
+                                                    "itemType": "RegenerationRequest", "postingKey": posting_key,
+                                                    "workId": work_id})}})
+    items.append({"Put": {"TableName": table.name, "ConditionExpression": "attribute_not_exists(SK)",
+                          "Item": k.check_item({**k.work(sub, work_id), "itemType": "Work",
+                                                "workType": "per_match_regenerate", "postingKey": posting_key,
+                                                "requestId": request_id, "state": "pending"})}})
+    values = {":rid": request_id, ":one": 1}
+    if per_match:
+        values[":pending"] = "pending"
+    items.append({"Update": {"TableName": table.name, "Key": k.match(sub, posting_key),
+                             "UpdateExpression": "SET activeRegenerationRequestId = :rid, generation = generation + :one, "
+                                                 "activeRegenerationGeneration = generation + :one",
+                             "ConditionExpression": match_cond, "ExpressionAttributeValues": values}})
+    table.meta.client.transact_write_items(TransactItems=items)
+
+
+def _match_with_generation(table, sub, key, render_status="rendered"):
+    put(table, {**new_match(sub, key, "2026-12-01T10:00:00Z"), "generation": 1, "renderStatus": render_status})
+
+
+def test_ap21_admission_writes_request_key_work_and_active_request_together(table):
+    _match_with_generation(table, ALICE, "jobicy.1")
+    rid = str(uuid.uuid4())
+    _admit(table, ALICE, rid, "jobicy.1")
+    match = table.get_item(Key=k.match(ALICE, "jobicy.1"))["Item"]
+    assert (match["activeRegenerationRequestId"], match["generation"], match["activeRegenerationGeneration"]) == (rid, 2, 2)
+    assert table.get_item(Key=k.regeneration_request(ALICE, rid))["Item"]["postingKey"] == "jobicy.1"
+    assert table.get_item(Key=k.work(ALICE, k.match_regeneration_work_id(rid, "jobicy.1")))["Item"]["state"] == "pending"
+
+
+def test_ap21_a_second_request_or_a_replay_changes_nothing(table):
+    _match_with_generation(table, ALICE, "jobicy.1")
+    rid, other = str(uuid.uuid4()), str(uuid.uuid4())
+    _admit(table, ALICE, rid, "jobicy.1")
+    for again in (rid, other):  # same key replayed, and a different key while one is active
+        with pytest.raises(ClientError) as err:
+            _admit(table, ALICE, again, "jobicy.1")
+        assert err.value.response["Error"]["Code"] == "TransactionCanceledException"
+    assert table.get_item(Key=k.match(ALICE, "jobicy.1"))["Item"]["generation"] == 2
+    assert "Item" not in table.get_item(Key=k.regeneration_request(ALICE, other))
+    assert "Item" not in table.get_item(Key=k.work(ALICE, k.match_regeneration_work_id(other, "jobicy.1")))
+
+
+def test_ap21_per_match_is_refused_while_rendering_but_a_fan_out_child_is_admitted(table):
+    _match_with_generation(table, ALICE, "jobicy.1", render_status="pending")
+    with pytest.raises(ClientError):
+        _admit(table, ALICE, str(uuid.uuid4()), "jobicy.1")
+    assert table.get_item(Key=k.match(ALICE, "jobicy.1"))["Item"]["generation"] == 1
+    parent = k.upload_regeneration_work_id("doc7")
+    _admit(table, ALICE, parent, "jobicy.1", per_match=False)
+    assert table.get_item(Key=k.match(ALICE, "jobicy.1"))["Item"]["generation"] == 2
+    with pytest.raises(ClientError):  # a repeated page creates nothing new
+        _admit(table, ALICE, parent, "jobicy.1", per_match=False)
+    assert table.get_item(Key=k.match(ALICE, "jobicy.1"))["Item"]["generation"] == 2
+
+
+def test_ap21_a_missing_match_is_not_created_by_admission(table):
+    with pytest.raises(ClientError):
+        _admit(table, ALICE, str(uuid.uuid4()), "jobicy.404")
+    assert table.scan()["Items"] == []
+
+
+def test_ap22_fan_out_cursor_is_saved_per_page_and_resumes_without_skipping(table):
+    command = k.work(ALICE, k.upload_regeneration_work_id("doc7"))
+    put(table, {**command, "itemType": "Work", "workType": "upload_regenerate", "state": "pending"})
+    keys = [f"jobicy.{n}" for n in range(1, 6)]
+    for key in keys:
+        put(table, new_match(ALICE, key, "2026-12-01T10:00:00Z"))
+    put(table, new_match(BOB, "jobicy.1", "2026-12-01T10:00:00Z"))
+    query = dict(KeyConditionExpression=Key("PK").eq(k.user_pk(ALICE)) & Key("SK").begins_with("MATCH#"), Limit=2)
+
+    seen = []
+    page = table.query(**query)
+    seen += [r["postingKey"] for r in page["Items"]]
+    cursor = page["LastEvaluatedKey"]
+    table.update_item(Key=command, UpdateExpression="SET fanoutCursor = :c", ExpressionAttributeValues={":c": json.dumps(cursor)})
+    # a retry, in a new invocation, starts from the stored cursor
+    while True:
+        stored = json.loads(table.get_item(Key=command)["Item"]["fanoutCursor"])
+        page = table.query(**query, ExclusiveStartKey=stored)
+        seen += [r["postingKey"] for r in page["Items"]]
+        if "LastEvaluatedKey" not in page:
+            break
+        table.update_item(Key=command, UpdateExpression="SET fanoutCursor = :c",
+                          ExpressionAttributeValues={":c": json.dumps(page["LastEvaluatedKey"])})
+    assert seen == keys

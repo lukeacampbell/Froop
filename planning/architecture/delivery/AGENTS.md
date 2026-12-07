@@ -13,7 +13,7 @@ Delivery gives a student a finished one-page resume for every job match, and tel
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: In Implementation (DEL-T01 to DEL-T06 Done; DEL-T07 waits on the render queue and its first deploy)
+Area state: In Implementation (DEL-T01 to DEL-T06 Done; DEL-T07 waits on the render queue and its first deploy; DEL-T08 Planned)
 Last reviewed: 2026-12-07
 
 ## Files
@@ -23,7 +23,7 @@ Last reviewed: 2026-12-07
 | `AGENTS.md` | This guide | Current |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions | Draft. All sections are drafted. DEL-001 to DEL-011 and DEL-013 to DEL-026 are Accepted, DEL-027 is Accepted (2026-12-06), DEL-028 is Accepted (2026-12-07, backfill routing for instant-mode students), and DEL-012 is superseded. DEL-I01 is Accepted. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | DEL-T01 through DEL-T06 are Done. DEL-T07 remains In Progress pending deployment verification. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | DEL-T01 through DEL-T06 are Done. DEL-T07 remains In Progress pending deployment verification. DEL-T08 (section-only bullets, DEL-Q17) is Planned. |
 | Code (Phase 2) | `services/renderer/`, `services/notifier/`, and delivery's part of `infra/modules/resumes/` (the Renderer, the Notifier, the render-queue consumer, and the digest schedules). These folders are created by OPS-T01. | On `main`. Not deployed yet. |
 
 Where to look:

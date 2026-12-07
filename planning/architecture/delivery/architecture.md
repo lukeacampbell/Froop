@@ -585,7 +585,7 @@ Accepted by: Graham Cohick (2026-11-18, consumer: web-app-and-api), Ryan Fusco (
   - *Proposed answer (Ryan Fusco, 2026-12-02): add an optional `rankedSectionBullets: [{bulletId, score}]` to JDM-I03. Delivery treats them as candidates with no entry heading. Until it's agreed, such resumes render their header, Education, and Skills only.*
   - Luke Campbell accepts Ryan Fusco's proposed shape as JDM-I03 provider (2026-12-06). Existing payloads omit the field. Matcher and delivery implementations must cover the other_template fixture before this is considered shipped.
   - *Resolved (2026-12-07): Luke Campbell accepted `rankedSectionBullets` on 2026-12-06 (above), and the Matcher implements it in `services/matcher/bank_ranking.py`.*
-  - *Follow-up: delivery (DEL-T03) must confirm it renders the `other_template` fixture.*
+  - *Follow-up: the Renderer doesn't read `rankedSectionBullets` yet, so section-only bullets never reach the page. That work is DEL-T08 (Planned 2026-12-07), which renders the `other_template` fixture.*
   - Owner: Luke Campbell (JDM-I03 provider), Ryan Fusco (delivery)
   - Blocks: nothing in DEL-T03; it limits resumes from templates other than Jake's
 Answered: DEL-Q01 (DEL-004), DEL-Q02 (DEL-005), DEL-Q03 (DEL-006), DEL-Q04 (DEL-010), DEL-Q05 (DEL-007), DEL-Q06 (DEL-011), DEL-Q07 (EB-015), DEL-Q08 (DEL-008), DEL-Q09 (DEL-015, which supersedes DEL-012), DEL-Q10 and DEL-Q11 (DEL-014), DEL-Q14 (DEL-016), DEL-Q12 (WEB-001, WEB-013), DEL-Q13 (JDM-007, JDM-I03, JDM-008), DEL-Q15 (JDM-008).

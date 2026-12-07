@@ -54,6 +54,17 @@ Acceptance criteria:
 7. A metric records the render attempts for each resume.
 Status: Done (2026-12-07: the `Renderer TeX tests (in the renderer image)` CI job, which fails if any test is skipped, passed on `main` at commit cfb2946, run 47725821453). Earlier notes: In Progress (2026-12-05). Merged to `main` in PR #23, and `ci.yml` runs `services/renderer/test_fit.py` on `main` (it passed at commit f50ad1c). All seven criteria are built in `services/renderer/fit.py` and tested in `services/renderer/test_fit.py`. Calibration (criterion 6) ran in the Renderer image. The long sample's first render overflows at 58 lines and fits at 56, so `FIT_LINE_BUDGET` defaults to 56 (characters per line: 95). Every sample bank then fits one page on the first render. `calibrate.py` reruns the sweep. The calibration and compile tests need TeX, so CI skips them. Settings: `FIT_DECAY`, `FIT_LINE_BUDGET`, `FIT_CHARS_PER_LINE`, `FIT_MAX_ATTEMPTS`. Bullets with no role or project can't be ranked yet (DEL-Q17). It's Done once CI runs criterion 6's calibration test in the Renderer image (DEL-T07's image build, or OPS-T06).
 
+### DEL-T08: Render bullets that have no role or project (DEL-Q17)
+Depends on: DEL-T03, DEL-Q17 (answered: Luke Campbell accepted `rankedSectionBullets` in JDM-I03 on 2026-12-06), JDM-T06 (the Matcher emits the field, PR #50)
+Acceptance criteria:
+1. When a JDM-I03 payload carries `rankedSectionBullets: [{bulletId, score}]`, each listed bullet is a fit candidate with no entry heading. It's placed under its own section's heading, scored with DEL-T03's effective score, and its `decay^n` counts bullets already taken from that section.
+2. A payload without `rankedSectionBullets` is selected and rendered exactly as before. DEL-T03's existing tests pass unchanged.
+3. The Renderer handler accepts the optional field and checks its bullet IDs against the bank, like the other ranked IDs. An unknown ID is rejected the same way.
+4. The EB-T08 `other_template` sample, ranked with `rankedSectionBullets`, renders to exactly one page and includes its section bullets (a TeX test in the renderer image). This is the follow-up DEL-Q17 names.
+5. Every sample still renders to exactly one page (DEL-T03 criterion 6).
+Accepted by: Ryan Fusco (2026-12-07, delivery owner).
+Status: Planned (2026-12-07).
+
 ## Renderer and Notifier
 
 ### DEL-T04: The Renderer Lambda

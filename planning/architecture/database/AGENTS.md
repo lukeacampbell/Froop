@@ -25,7 +25,7 @@ Last reviewed: 2026-11-23
 | `AGENTS.md` | This guide | Current |
 | `architecture.md` | Scope, decisions, access patterns, item types and interfaces | DB-I01 to DB-I05 are accepted, including DB-I04 amendments A to D and the regeneration send marker. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | DB-T01 and DB-T02 are Done. The regeneration keys and recovery checkpoint builder are merged (#69 and #82). DB-T03 remains In Progress. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | DB-T01, DB-T02 and DB-T03 are Done. The regeneration keys and recovery checkpoint builder are merged (#69 and #82), and the access-pattern tests in #79. |
 | Code (Phase 2) | The table definition in `infra/modules/data/` (DB-T01), the key-builder package in `libs/` (DB-T02), and the access-pattern tests (DB-T03). These folders are created by OPS-T01. | Not yet created |
 
 Where to look:

@@ -24,7 +24,7 @@ Last reviewed: 2026-11-30
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Requirements Intake, Open Questions | Draft. OPS-001 to OPS-012 and OPS-I01 to OPS-I05 are Accepted. OPS-013 (dev only) is Accepted (2026-12-06). |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
 | `aws-deploy-tracker.md` | The living AWS deploy checklist: status and evidence per step, with the rules for keeping it current (agents read it before AWS work; every AWS step updates its row; no secrets) | Current as of 2026-12-06 |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | OPS-T02, T03, T07 and T11 are Done. OPS-T08 and T09 are Planned. OPS-T12 waits until after the course. The other six tasks are In Progress. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | OPS-T01, T02, T03, T07, T09 and T11 are Done. OPS-T12 waits until after the course. The other six tasks (OPS-T04, T05, T06, T08, T10 and T13) are In Progress. |
 | Code (Phase 2) | `infra/bootstrap/`, `infra/modules/data/` and `infra/modules/ops/`, `infra/envs/`, `.github/workflows/`, the shared base image, and the logging helper in `libs/`. These folders are created by OPS-T01. | Not yet created |
 
 Where to look:

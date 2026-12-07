@@ -23,7 +23,7 @@ Last reviewed: 2026-11-24
 | `AGENTS.md` | This guide | Current |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions | Draft. All sections are drafted. EB-001 to EB-003, EB-005, EB-006, EB-008 to EB-010, and EB-012 to EB-027 are Accepted. EB-004 and EB-011 are superseded, and EB-007 is deferred. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. EB-T01 to EB-T12. EB-T01 to EB-T06 and EB-T09 to EB-T11 are Done; EB-T07 and EB-T08 are In Progress; EB-T12 is Planned. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. EB-T01 to EB-T12. EB-T01 to EB-T06 and EB-T08 to EB-T12 are Done. EB-T07 is In Progress, pending its deployed check. |
 | Code (Phase 2) | `services/parser/`, `libs/experience_bank/`, and the parser's part of `infra/modules/resumes/`. These folders are created by OPS-T01. | On `main`. The parser isn't deployed yet. |
 
 Where to look:

@@ -38,7 +38,7 @@ describe("checking what CloudFront serves", () => {
   it("passes when the served version.json names the new commit", async () => {
     const fetchImpl = answers({ commit: COMMIT });
     await expect(checkServedVersion({ siteUrl: "https://d1.cloudfront.net/", expected: COMMIT, fetchImpl, ...quiet })).resolves.toBe(1);
-    expect(fetchImpl).toHaveBeenCalledWith("https://d1.cloudfront.net/version.json", { cache: "no-store" });
+    expect(fetchImpl).toHaveBeenCalledWith("https://d1.cloudfront.net/version.json", { cache: "no-store", signal: expect.anything() });
   });
 
   it("waits through the old build, an error status, and a failed request", async () => {

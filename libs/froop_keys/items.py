@@ -14,6 +14,8 @@ ITEM_TYPES = frozenset({
     "Work", "CostCounter", "CostReservation",
     # regeneration request keys, written by the API (DB-I04 amendment A)
     "RegenerationRequest",
+    # the Matcher recovery sweep's checkpoint (DB-I04 amendment D, Proposed)
+    "RecoveryCheckpoint",
     # delivery (DEL-027, Proposed)
     "DigestSend",
     # experience-bank (DB-I02); written only through libs/experience_bank

@@ -100,7 +100,7 @@ jobs:
           tag="${GITHUB_SHA}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
           aws ecr get-login-password --region "$AWS_REGION" | docker login --username AWS --password-stdin "$registry"
           docker build --platform linux/amd64 -f libs/froop_runtime/Dockerfile -t froop-base:local .
-          docker build --platform linux/amd64 -f services/scraper/Dockerfile -t "$ECR_REPOSITORY_URL:$tag" .
+          docker build --platform linux/amd64 --provenance=false --sbom=false -f services/scraper/Dockerfile -t "$ECR_REPOSITORY_URL:$tag" .
           docker push "$ECR_REPOSITORY_URL:$tag"
           digest="$(aws ecr describe-images --repository-name "$repository" --image-ids "imageTag=$tag" --query 'imageDetails[0].imageDigest' --output text)"
           echo "TF_VAR_scraper_image_uri=$ECR_REPOSITORY_URL@$digest" >> "$GITHUB_ENV"

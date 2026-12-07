@@ -92,7 +92,9 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - name: Build (the settings are placeholders; deploy.yml builds with dev's)
-        run: npm run build
+        run: |
+          npm run build
+          test -s dist/version.json
         env:
           VITE_API_URL: https://api.example.invalid
           VITE_COGNITO_AUTHORITY: https://cognito-idp.us-east-1.amazonaws.com/us-east-1_example

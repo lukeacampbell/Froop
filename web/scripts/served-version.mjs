@@ -46,7 +46,7 @@ export async function checkServedVersion({
   let last = "nothing read yet";
   for (let read = 1; read <= attempts; read += 1) {
     try {
-      const response = await fetchImpl(url, { cache: "no-store" });
+      const response = await fetchImpl(url, { cache: "no-store", signal: AbortSignal.timeout(10_000) });
       if (response.ok) {
         const served = (await response.json())?.commit;
         if (served === expected) return read;

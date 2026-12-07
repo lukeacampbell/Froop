@@ -98,3 +98,12 @@ run "the_boundary_lets_the_api_read_a_students_email" {
     error_message = "WEB-T05's API role needs cognito-idp:AdminGetUser inside froop-boundary, limited to this account's user pools."
   }
 }
+
+run "the_boundary_allows_the_matchers_scan_and_token_count" {
+  command = plan
+  assert {
+    condition = alltrue([for a in ["dynamodb:Scan", "bedrock:CountTokens"] :
+    contains(one([for s in jsondecode(aws_iam_policy.boundary.policy).Statement : s if s.Sid == "RuntimeServices"]).Action, a)])
+    error_message = "JDM-T10's recovery sweep needs dynamodb:Scan, and JDM-T06 may call bedrock:CountTokens, inside froop-boundary."
+  }
+}

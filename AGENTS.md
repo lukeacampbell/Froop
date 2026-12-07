@@ -98,6 +98,18 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Count from the source:** the `Status:` lines in each area's `implementation-plan.md` (Done / In Progress / Planned / Blocked) and the Status column of `aws-deploy-tracker.md`. Don't estimate.
 - It is planning, so it may go straight to `main`. Never put secrets, emails or account IDs in it.
 
+## Agent roles
+
+Two role files in `.claude/agents/templates/` apply to every agent, whatever tool it runs in (Claude Code, Codex, Antigravity, or another). Each one adds to this file and never overrides it.
+
+- **At the start of every new session,** before any other work, ask the person: "Should I follow the orchestrator rules (`.claude/agents/templates/orchestrator.md`) for this session?"
+  - If they say yes, read that file and follow it for the rest of the session.
+  - If they say no, carry on under this file alone.
+  - Skip the question if you were started by another agent, or the person has already answered it in this session.
+- **Whenever you review a pull request or are asked to merge one,** read and follow `.claude/agents/templates/pr-review.md`. You don't need to be asked to. Under it, an agent never merges on its own: it proposes the merge with its reasons, and merges only when the person says to.
+
+Claude Code also loads both files as agents (`orchestrator`, `pr-review`). Other tools read them as plain instructions; ignore the header block at the top of each file.
+
 ## Reconcile at session start and end
 
 Planning, code, PRs and ideas drift apart. Check that they agree at the start and end of each working session, not on every push (too costly).

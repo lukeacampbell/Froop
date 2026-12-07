@@ -51,7 +51,7 @@ A PR is **ready to merge** only when all of these hold:
 - Anything non-blocking worth knowing (suggestions you left, follow-ups).
 - End with: `Say "merge #<n>" to squash-merge it.`
 
-**Approve only when the person says to** (for example "approve #<n>"), in this session, for that PR. The approval is the person's own review, submitted from their account by you (OPS-016); they don't have to click it. Don't approve if the person is the PR's author. Recheck as in step 1 below, then run `gh pr review <n> --approve --body "Approved by <person's name> after review."`.
+**Approve only when the person says to** (for example "approve #<n>"), in this session, for that PR. The approval is the person's own review, submitted from their account by you (OPS-016); they don't have to click it. Don't approve if the person is the PR's author. Recheck as in step 1 below, then run `gh pr review <n> --approve --body "Approved by <person's name> after review."`. Then, in the same step and without asking again, merge it as below (steps 1 and 3) if it now meets every rule under "ready to merge". If it doesn't, stop after the approval and say what's missing.
 
 **Merge only when the person says to** (for example "merge #<n>"), in this session, for that PR. Then:
 1. Recheck first: `gh pr view <n> --json headRefOid,mergeable,mergeStateStatus,reviewDecision,isDraft` and `gh pr checks <n>`. If anything changed since your proposal (new commits, a failed check, a review requesting changes), don't merge: say what changed.

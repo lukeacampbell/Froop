@@ -29,6 +29,13 @@ npm run build       # needs the four settings below
 npm run dev         # http://localhost:5173
 ```
 
+## Served version
+
+Every build writes `dist/version.json`, `{"commit": ...}`, from `GITHUB_SHA` (or
+`"local"`). After a deploy, `node scripts/served-version.mjs <dashboard URL> <commit>`
+reads it back through CloudFront and fails unless it names that commit (WEB-T16
+criterion 3). It retries for about five minutes while the invalidation spreads.
+
 ## Settings
 
 Every environment-specific value comes from build settings (see `.env.example`).

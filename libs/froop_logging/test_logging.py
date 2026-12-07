@@ -147,19 +147,49 @@ def test_1_unknown_objects_are_never_written_by_repr():
     assert line["thing"] == "[Secretive]" and RESUME_LINE not in lines[0]
 
 
-def test_1_errors_log_the_type_a_scrubbed_message_and_where_not_the_frame_text():
+def test_1_errors_log_the_type_and_where_never_the_message():
     log, lines = capture()
     try:
-        raise ValueError(f"cannot send to {EMAIL}")
+        raise ValueError(f"Bullet 3: {RESUME_LINE} {EMAIL}")
     except ValueError as err:
         log.error("send_failed", exc=err)
         log.exception("send_failed_again")
     first, second = parsed(lines)
     for line in (first, second):
         assert line["level"] == "ERROR" and line["errorType"] == "ValueError"
-        assert line["error"] == "cannot send to [email]"
+        assert "error" not in line
         assert line["errorAt"][-1].startswith("test_logging.py:")
-    assert EMAIL not in "".join(lines)
+    assert EMAIL not in "".join(lines) and RESUME_LINE not in "".join(lines)
+
+
+def test_1_dropped_fields_are_counted_without_their_names():
+    log, lines = capture()
+    log.info("x", resume="a", prompt="b", kept=1)
+    (line,) = parsed(lines)
+    assert line["droppedFields"] == 2 and line["kept"] == 1 and "resume" not in lines[0]
+
+
+def test_1_non_finite_numbers_are_written_as_strings_so_the_line_is_valid_json():
+    log, lines = capture()
+    log.info("x", score=float("nan"), big=float("inf"), nested={"v": float("-inf")}, ok=1.5)
+    assert "NaN" not in lines[0].replace("[nan]", "") and "Infinity" not in lines[0].replace("[inf]", "").replace("[-inf]", "")
+    (line,) = parsed(lines)
+    assert line["score"] == "[nan]" and line["big"] == "[inf]" and line["nested"]["v"] == "[-inf]" and line["ok"] == 1.5
+
+
+def test_2_identity_keys_are_refused_as_dimension_names():
+    for key in ("sub", "postingKey", "docId", "sourceId"):
+        with pytest.raises(ValueError):
+            emf_line("Matches", 1, dimensions={key: "abc"})
+    assert emf_line("Matches", 1, dimensions={"Caller": "matcher"})["Caller"] == "matcher"
+
+
+@pytest.mark.parametrize("bad", [float("nan"), float("inf"), float("-inf")])
+def test_2_non_finite_metric_values_are_rejected(bad):
+    with pytest.raises(ValueError):
+        emf_line("Matches", bad)
+    with pytest.raises(ValueError):
+        emit_metric("Matches", bad, out=lambda t: None)
 
 
 def test_1_default_output_is_one_line_on_stdout(capsys):

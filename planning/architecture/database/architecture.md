@@ -100,7 +100,7 @@ Every way the data is read or written. They come from the RFC (pp.4–5) and the
 | DB-AP23 | List a source's recent postings, newest published first, for a new subscriber's first matches | job-discovery-and-matching | GSI1 `SOURCE#{sourceId}#POSTINGS` / `{publishedAt}#{postingKey}`, descending | DB-I04 amendment B revision 2, JDM-I01 amendment A |
 | DB-AP24 | Query, then acknowledge, pending discoveries | job-discovery-and-matching | `SOURCE#{sourceId}` / `begins_with(SK, "PENDING#")`, paginated | DB-I04 amendment B revision 2 |
 | DB-AP25 | Claim, save, and resume the feed's discovery checkpoint | job-discovery-and-matching (scraper) | `SOURCE#{sourceId}` / `DISCOVERY`, fenced conditional updates | DB-I04 amendment B, JDM-014 |
-| DB-AP26 | *Proposed.* Claim, save, resume, and clear the Matcher recovery sweep's checkpoint | job-discovery-and-matching (Matcher recovery worker, JDM-T10) | `SYSTEM#JDM` / `RECOVERY#{sweep}`, fenced conditional updates | DB-I04 amendment D, OPS-I05 |
+| DB-AP26 | Claim, save, resume, and clear the Matcher recovery sweep's checkpoint | job-discovery-and-matching (Matcher recovery worker, JDM-T10) | `SYSTEM#JDM` / `RECOVERY#{sweep}`, fenced conditional updates | DB-I04 amendment D, OPS-I05 |
 
 ## Item Types
 
@@ -121,7 +121,7 @@ The item types listed in RFC p.5. Rows follow their defining contracts; the rege
 | Discovery checkpoint (`DiscoveryCheckpoint`) | `SOURCE#{sourceId}` | `DISCOVERY` | job-discovery-and-matching (scraper) | scraper | DB-I04 amendment B |
 | Pending discovery (`PendingDiscovery`) | `SOURCE#{sourceId}` | `PENDING#{postingKey}` | scraper creates; Matcher checkpoints subscriberCursor and acknowledges | Matcher | DB-I04 amendments B and C |
 | Cost reservation | USER#{sub} | COSTRES#{attemptId} | parser/Matcher via JDM-I04 | parser/Matcher | DB-I04 |
-| Recovery checkpoint (`RecoveryCheckpoint`, *Proposed*) | `SYSTEM#JDM` | `RECOVERY#{sweep}` | job-discovery-and-matching (Matcher recovery worker) | Matcher recovery worker | DB-I04 amendment D (Proposed) |
+| Recovery checkpoint (`RecoveryCheckpoint`) | `SYSTEM#JDM` | `RECOVERY#{sweep}` | job-discovery-and-matching (Matcher recovery worker) | Matcher recovery worker | DB-I04 amendment D (Accepted) |
 | Regeneration request key (`RegenerationRequest`) | `USER#{sub}` | `REGENREQ#{requestId}` | web-app-and-api | web-app-and-api | DB-I04 amendment A (Accepted) |
 | Digest send claim (`DigestSend`), one per student, mode, and window; expires by TTL | `USER#{sub}` | `DIGESTSEND#{mode}#{window}` | delivery (Notifier) | delivery | DEL-027 (Accepted) |
 
@@ -249,7 +249,7 @@ Access patterns reuse DB-AP16 for work recovery, DB-AP23 for enrollment selectio
 
 #### DB-I04 amendment D: Matcher recovery checkpoint
 
-Status: Proposed (2026-12-07). Drafted by Ryan Fusco for OPS-I05's Matcher recovery amendment (Ryan's condition 3), which gates the JDM-T10 recovery worker's deployment on this item and its DB-T02 key builder.
+Status: Accepted (2026-12-07). JDM-T10 uses the fenced checkpoint to resume completed pages after interruption. Deployment also requires the DB-T02 key builder.
 Written by: job-discovery-and-matching (the Matcher recovery worker, JDM-T10; JDM-T09 may add its own sweep)
 Consumers: job-discovery-and-matching
 Contract: adds one item type to DB-I04. Every existing field and key is unchanged.
@@ -265,7 +265,7 @@ Contract: adds one item type to DB-I04. Every existing field and key is unchange
 - **Retention:** no TTL. One item per sweep, a few hundred bytes.
 - **New access pattern:** DB-AP26 (claim, save, resume, and clear the recovery checkpoint). The scan itself stays DB-AP16.
 
-Accepted by: Ryan Fusco (2026-12-07), Graham Cohick (2026-12-07). Waiting for: Luke Campbell (Matcher owner and database co-owner).
+Accepted by: Ryan Fusco (2026-12-07), Graham Cohick (2026-12-07), Luke Campbell (2026-12-07, Matcher owner and database co-owner).
 
 #### DB-I05: Profile and Settings items
 Status: Accepted (2026-11-19). Proposed by Graham Cohick, whose area writes both items (answers his part of DB-Q01). Accepted by: Graham Cohick (2026-11-18), Luke Campbell (2026-11-18; JDM-009), Ryan Fusco (2026-11-19).
@@ -469,5 +469,5 @@ Pointers to items defined in other areas that this area's owner has to act on. A
 | ID | Defined in | What's needed |
 |---|---|---|
 | DB-Q11 | this file | Resolved 2026-12-06: the match carries top-level `title`, `company`, and `location` that GSI3 projects, before the table is first deployed. |
-| DB-I04 amendment D | this file; OPS-I05 | Luke Campbell: accept (or amend) the Matcher recovery checkpoint item. Its key builder is in a draft PR on branch `DB-T02-recovery-checkpoint-key`. OPS-I05 gates deploying the JDM-T10 recovery worker on both. |
+| DB-I04 amendment D | this file; OPS-I05 | Accepted by all three owners on 2026-12-07. PR #82 supplies the key builder. |
 | JDM-Q09 revision 2 | this file; JDM-015 | Luke Campbell: meet Ryan Fusco's conditions on revision 2 and build the correction (JDM-T13). Ryan Fusco and Graham Cohick have both accepted it (2026-12-02). |

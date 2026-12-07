@@ -39,10 +39,11 @@ run "app_needs_its_image_and_the_public_key" {
   command = plan
   variables {
     api_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    signing_public_key_path = "no-such-key.pem"
   }
   assert {
     condition     = length(module.app) == 0
-    error_message = "With no committed public key yet (OPS-014), the app module waits."
+    error_message = "Without the public key file (OPS-014), the app module waits."
   }
 }
 

@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 14/17 | 2 | 1 | 0 |
 | Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
-| Build & operation (shared) | 1/13 | 9 | 2 | 1 |
-| **Total** | **33/65** | **20** | **4** | **8** |
+| Build & operation (shared) | 4/13 | 6 | 2 | 1 |
+| **Total** | **36/65** | **17** | **4** | **8** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 

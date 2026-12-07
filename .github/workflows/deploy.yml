@@ -81,6 +81,7 @@ jobs:
       issuer_url: ${{ steps.outputs.outputs.issuer_url }}
       user_pool_client_id: ${{ steps.outputs.outputs.user_pool_client_id }}
       hosted_ui_domain: ${{ steps.outputs.outputs.hosted_ui_domain }}
+      dashboard_url: ${{ steps.outputs.outputs.dashboard_url }}
       static_site_bucket_name: ${{ steps.outputs.outputs.static_site_bucket_name }}
       distribution_id: ${{ steps.outputs.outputs.distribution_id }}
     env:
@@ -130,7 +131,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for name in api_url issuer_url user_pool_client_id hosted_ui_domain static_site_bucket_name distribution_id; do
+          for name in dashboard_url api_url issuer_url user_pool_client_id hosted_ui_domain static_site_bucket_name distribution_id; do
             value="$(terraform -chdir=infra/envs/dev output -raw "$name" 2>/dev/null || true)"
             echo "$name=$value" >> "$GITHUB_OUTPUT"
           done
@@ -174,3 +175,7 @@ jobs:
           set -euo pipefail
           aws s3 sync web/dist "s3://${{ needs.terraform.outputs.static_site_bucket_name }}" --delete
           aws cloudfront create-invalidation --distribution-id '${{ needs.terraform.outputs.distribution_id }}' --paths '/*'
+      - name: Verify the served dashboard commit
+        env:
+          DASHBOARD_URL: ${{ needs.terraform.outputs.dashboard_url }}
+        run: node web/scripts/served-version.mjs "$DASHBOARD_URL" "$GITHUB_SHA"

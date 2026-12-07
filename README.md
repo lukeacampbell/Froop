@@ -14,10 +14,10 @@
 | Experience bank (Ryan) | 10/12 | 1 | 1 | 0 |
 | Delivery (Ryan) | 6/7 | 1 | 0 | 0 |
 | Web app & API (Graham) | 15/17 | 2 | 0 | 0 |
-| Discovery & matching (Luke) | 1/13 | 6 | 0 | 6 |
+| Discovery & matching (Luke) | 3/13 | 4 | 0 | 6 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
 | Build & operation (shared) | 4/13 | 7 | 1 | 1 |
-| **Total** | **38/65** | **18** | **2** | **7** |
+| **Total** | **40/65** | **16** | **2** | **7** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 

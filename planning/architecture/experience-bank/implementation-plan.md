@@ -166,7 +166,7 @@ Acceptance criteria:
 3. `comment_ranges` finds every closed group end in one pass over the source (linear time), so many unclosed addresses stay fast. An unclosed group has no end, and scanning resumes right after its opening brace.
 4. The reader (`services/parser`) and the Renderer's sanitizer still agree with `strip_comments` on an unclosed address, because they all use `comment_ranges`. Tests cover the reader's `\begin{document}` check with that input.
 5. Every EB-T08 sample gives the same result as before.
-Status: In Progress (2026-12-07, branch EB-T12-unclosed-link-comments)
+Status: Done (2026-12-07). Merged to `main` in PR #90; its tests pass in CI on `main` at commit 6d1af33.
   - Owner: Ryan Fusco
   - Blocks: nothing
 

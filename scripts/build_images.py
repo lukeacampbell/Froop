@@ -41,13 +41,19 @@ def image_ref(name, sha, registry=None):
     return f"{registry.rstrip('/')}/{ref}" if registry else ref
 
 
+LAMBDA_FLAGS = ("--platform", PLATFORM, "--provenance=false", "--sbom=false")
+
+
 def build_plan(sha, names, registry=None, push=False):
     """The docker commands, in order: the base image, then each function image, then pushes."""
     validate_sha(sha)
     base = f"{BASE_NAME}:{sha}"
-    commands = [["docker", "build", "--platform", PLATFORM, "-f", BASE_DOCKERFILE, "-t", base, "."]]
+    # Lambda accepts only a single-platform Docker v2 or OCI image manifest. BuildKit's default
+    # provenance and SBOM attestations turn the push into an image index, which Lambda rejects
+    # ("image manifest, config or layer media type ... is not supported").
+    commands = [["docker", "build", *LAMBDA_FLAGS, "-f", BASE_DOCKERFILE, "-t", base, "."]]
     for name in names:
-        commands.append(["docker", "build", "--platform", PLATFORM, "--build-arg", f"BASE_IMAGE={base}",
+        commands.append(["docker", "build", *LAMBDA_FLAGS, "--build-arg", f"BASE_IMAGE={base}",
                          "-f", f"services/{name}/Dockerfile", "-t", image_ref(name, sha, registry), "."])
     if push:
         if not registry:

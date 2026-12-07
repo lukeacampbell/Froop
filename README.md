@@ -12,12 +12,12 @@
 | Area | Done | In progress | Planned | Blocked |
 |---|---|---|---|---|
 | Experience bank (Ryan) | 9/12 | 2 | 1 | 0 |
-| Delivery (Ryan) | 3/7 | 4 | 0 | 0 |
+| Delivery (Ryan) | 6/7 | 1 | 0 | 0 |
 | Web app & API (Graham) | 13/17 | 3 | 1 | 0 |
 | Discovery & matching (Luke) | 1/13 | 5 | 0 | 7 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
 | Build & operation (shared) | 0/13 | 10 | 2 | 1 |
-| **Total** | **28/65** | **25** | **4** | **8** |
+| **Total** | **31/65** | **22** | **4** | **8** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 

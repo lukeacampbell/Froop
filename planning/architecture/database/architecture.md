@@ -1,6 +1,6 @@
 # Database Architecture
 
-Source: RFC 0001 (`architecture/inputs/Froop_inital_architecture.pdf`), Data Model, pp.4–5, and the DynamoDB column of the diagram (p.3). Everything below is `Proposed` until every owner accepts it (shared area). For each item type, the owner of the area that writes it should be the one who proposes it.
+Source: RFC 0001 (`architecture/inputs/Froop_inital_architecture.pdf`), Data Model, pp.4–5, and the DynamoDB column of the diagram (p.3). The interfaces DB-I01 to DB-I05 are Accepted by all three owners (see each one's status below). Anything still labelled `Proposed` is not yet agreed. This is a shared area. For each item type, the owner of the area that writes it should be the one who proposes it.
 
 ## Scope
 
@@ -151,14 +151,14 @@ Written by: experience-bank
 Consumers: experience-bank only. The Matcher, the Renderer, and the API read and delete through the experience bank package (EB-I03, EB-010).
 Contract: Item types under `PK=USER#{sub}`, `SK=DOC#…`:
 - **Upload record:** `docId`, file name, status (`awaiting_file`, `pending`, `parsed`, `parsed_with_unclassified`, `failed`; `expired` is reported once `uploadExpiresAt` passes with no file), error reason, upload time, `uploadExpiresAt` (the link deadline; not the TTL attribute, DB-Q10), and the student's `regenerate` choice, kept for display only (EB-019, WEB-Q08). Only `.tex` files are accepted (EB-001).
-- **Section:** its heading (`source` and `text`), its category (`education`, `experience`, `projects`, `technical_skills`, `awards`, `certifications`, `publications`, `leadership`, or `other`), and its position (EB-016, Proposed).
+- **Section:** its heading (`source` and `text`), its category (`education`, `experience`, `projects`, `technical_skills`, `awards`, `certifications`, `publications`, `leadership`, or `other`), and its position (EB-016, Accepted by Ryan Fusco, 2026-11-19).
 - **Entry (role, education entry, or project):** a stable ID, the entry type, its section, its position, and its heading fields (for example title, organization, and dates), each with `source` and `text` (EB-012).
 - **Bullet:** a stable `bulletId`, `source`, `text`, the entry it belongs to, and its position.
-- **Skill category:** its name (for example `Languages`) with `source` and `text`, and its position (EB-016, Proposed).
-- **Skill:** `source`, `text`, its skill category, its position, and a derived `canonical` term with the dictionary version that produced it (EB-007, Proposed).
+- **Skill category:** its name (for example `Languages`) with `source` and `text`, and its position (EB-016, Accepted by Ryan Fusco, 2026-11-19).
+- **Skill:** `source`, `text`, its skill category, its position, and a derived `canonical` term with the dictionary version that produced it (EB-007, Deferred by Ryan Fusco, 2026-11-18: not in this version).
 - **Unclassified section:** `source` and `text` for a leftover section that hasn't been classified yet, because the cost cap was reached (EB-013).
 - **Header block:** `source` and `text` (EB-014).
-- **Current-upload pointer:** a per-user item naming the current `docId` (EB-008, Proposed).
+- **Current-upload pointer:** a per-user item naming the current `docId` (EB-008, Accepted by Ryan Fusco, 2026-11-19).
 
 The exact sort-key formats follow DB-I01. `source` and `text` are never modified after they're written. A new upload replaces the whole set (EB-002). **TTL (DB-Q10):** the current upload's record and its items never carry the TTL attribute `expiresAt`. Only items that are no longer current get it, as the safety net in EB-008.
 Accepted by: Ryan Fusco (2026-11-19, writer: experience-bank; re-confirmed with the DB-Q10 change 2026-11-23), Graham Cohick (2026-11-19; the DB-Q10 change 2026-11-23), Luke Campbell (2026-11-21, conditional on DB-Q10, which is now agreed). Canonical/dictionary fields on skills are deferred with EB-007 and not in v1.
@@ -307,26 +307,31 @@ Accepted by: Graham Cohick (2026-12-02). Accepted by: Luke Campbell (2026-12-02)
 
 **Luke’s answers to DB-Q08/09 (2026-11-18):** accept S3-folder PDF history (DEL-009) and next-window digest keys/timing (DEL-020), per JDM-007/008. These no longer wait on Luke; shared DB contracts still need all owners.
 
-Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB-Q02 GSI3; DB-Q03 API configuration writes/JDM operational writes; DB-Q05 immutable bounded snapshot; DB-Q07 transactional counters and unique reservations (Ryan Fusco agrees, 2026-11-18: EB-017). Ryan and Graham still need to agree. New questions: **DB-Q08** (Ryan/Luke): replace unbounded DB-I03 `pdfHistory` with child records before delivery implementation. *Ryan Fusco's answer (2026-11-18): drop `pdfHistory` entirely; history is the S3 folder `resume/{sub}/{postingKey}/` (DEL-009). DB-I03 is updated above, Proposed until every owner accepts.* **DB-Q09** (Ryan/Luke): define digest GSI2 keys and timing before JDM-T07. *Ryan Fusco's answer (2026-11-18): DEL-020.* Both block final DB-I04 acceptance.
+Answers at source (2026-11-18; each is now settled by an Accepted DB-I interface, see the Resolved line on each question): DB-Q01 discovery-owned fields above; DB-Q02 GSI3; DB-Q03 API configuration writes/JDM operational writes; DB-Q05 immutable bounded snapshot; DB-Q07 transactional counters and unique reservations (Ryan Fusco agrees, 2026-11-18: EB-017). Ryan Fusco and Graham Cohick have since agreed. New questions: **DB-Q08** (Ryan/Luke): replace unbounded DB-I03 `pdfHistory` with child records before delivery implementation. *Ryan Fusco's answer (2026-11-18): drop `pdfHistory` entirely; history is the S3 folder `resume/{sub}/{postingKey}/` (DEL-009). DB-I03 is updated above, and is now Accepted.* **DB-Q09** (Ryan/Luke): define digest GSI2 keys and timing before JDM-T07. *Ryan Fusco's answer (2026-11-18): DEL-020.* Both blocked final DB-I04 acceptance. *Resolved (2026-12-07): DB-I03 and DB-I04 are Accepted (see their status lines), which settles DB-Q08 and DB-Q09.*
 
 - **DB-Q01: What attributes do the remaining item types have?** That's Profile, Settings, Subscription, Match (apart from the delivery state), Source, Posting, and Cost counter. The owner of the area that writes each type needs to propose them.
   - **Luke’s answer (2026-11-18):** Luke’s discovery-owned attributes are supplied in DB-I04. Profile/Settings remain Graham’s responsibility. Keeping the definitions together avoids competing schemas.
-  - *Graham Cohick's answer for Profile and Settings (2026-11-18): DB-I05, Proposed until every owner accepts it. Luke Campbell's proposal for the other types is DB-I04.*
+  - *Graham Cohick's answer for Profile and Settings (2026-11-18): DB-I05. Luke Campbell's proposal for the other types is DB-I04.*
+  - *Resolved (2026-12-07): DB-I04 and DB-I05 are Accepted by all three owners.*
   - Owner: Graham Cohick (Profile, Settings), Luke Campbell (Subscription, Match, Source, Posting, Cost counter)
   - Blocks: DB-I01 acceptance, delivery's use of postings and settings
-- **DB-Q02: LSI1 has to be decided before the first deploy.** *Proposed answer: GSI3 (DB-I04). Luke Campbell proposed it and Ryan Fusco agrees (2026-11-18). Graham Cohick agrees (2026-11-18), so every owner agrees: the table has GSI3 and no local secondary index. DB-I01 and DB-I04, which define GSI3, stay Proposed until every owner accepts them as a whole.* A local secondary index can only be created along with the table. It also limits each user's partition to 10 GB, and every user's data lives in one partition. The alternatives are a GSI, or sorting matches by an `SK` that includes the date.
+- **DB-Q02: LSI1 has to be decided before the first deploy.** *Proposed answer: GSI3 (DB-I04). Luke Campbell proposed it and Ryan Fusco agrees (2026-11-18). Graham Cohick agrees (2026-11-18), so every owner agrees: the table has GSI3 and no local secondary index. DB-I01 and DB-I04, which define GSI3, are now Accepted by all three owners.* A local secondary index can only be created along with the table. It also limits each user's partition to 10 GB, and every user's data lives in one partition. The alternatives are a GSI, or sorting matches by an `SK` that includes the date.
   - **Luke’s answer (2026-11-18):** Agree GSI3 and no LSI1: stable primary keys preserve deduplication, while a separate date index serves the feed. Graham already agreed to GSI3 (2026-11-18); full shared-schema approval remains separate.
+  - *Resolved (2026-12-07): GSI3 and no LSI1 are in DB-I01 and DB-I04, both Accepted.*
   - Owner: Ryan Fusco, Luke Campbell
   - Blocks: DB-I01, the first deploy of the `data` module
-- **DB-Q03: Who writes Subscription items, and Source items for private pages?** They're created through the API (`POST /subscriptions`, `POST /sources`), but `job-discovery-and-matching` owns the concept. *Proposed answer (Luke Campbell, DB-I04): `web-app-and-api` writes Subscription items and the configuration of private Source items, and `job-discovery-and-matching` updates only a source's polling fields. Graham Cohick agrees (2026-11-18). The attribute definitions in DB-I04 stay Proposed until every owner accepts them.*
-  - **Luke’s answer (2026-11-18):** API writes user source configuration and subscriptions; catalog seed writes catalog configuration; JDM writes poll state, postings and matches. The authenticated API already owns user commands, so another writer service is unnecessary. Graham already agreed to this write split (2026-11-18); the complete DB-I04 schema remains Proposed.
+- **DB-Q03: Who writes Subscription items, and Source items for private pages?** They're created through the API (`POST /subscriptions`, `POST /sources`), but `job-discovery-and-matching` owns the concept. *Proposed answer (Luke Campbell, DB-I04): `web-app-and-api` writes Subscription items and the configuration of private Source items, and `job-discovery-and-matching` updates only a source's polling fields. Graham Cohick agrees (2026-11-18). The attribute definitions are in DB-I04, now Accepted.*
+  - **Luke’s answer (2026-11-18):** API writes user source configuration and subscriptions; catalog seed writes catalog configuration; JDM writes poll state, postings and matches. The authenticated API already owns user commands, so another writer service is unnecessary. Graham already agreed to this write split (2026-11-18); the complete DB-I04 schema is now Accepted.
+  - *Resolved (2026-12-07): settled by DB-I04 (Accepted by all three owners).*
   - Owner: Graham Cohick, Luke Campbell
   - Blocks: Item Types
-- **DB-Q04: Which capacity mode should the table use?** *Answered by Ryan Fusco (2026-11-19): on-demand (DB-001), Proposed until every owner accepts.* Recommendation: on-demand. Traffic comes in bursts and is idle most of the day (RFC p.3), and on-demand needs no capacity planning before Phase 5.
+- **DB-Q04: Which capacity mode should the table use?** *Answered by Ryan Fusco (2026-11-19): on-demand (DB-001, Accepted 2026-11-21).*
+  - *Resolved (2026-12-07): DB-001 and DB-I01 are Accepted.* Recommendation: on-demand. Traffic comes in bursts and is idle most of the day (RFC p.3), and on-demand needs no capacity planning before Phase 5.
   - Owner: Ryan Fusco
   - Blocks: DB-I01
 - **DB-Q05: Matches need their own copy of the posting details.** Postings expire 30 days after last seen, but matches and resumes never expire (DEL-007). A match has to stay viewable, and able to be re-ranked (DEL-014), after its posting is gone. Recommendation: when the Matcher creates a match, it copies the posting's title, company, location, apply link, and description onto the match item. That copy is never updated.
   - **Luke’s answer (2026-11-18):** Agree immutable title/company/location/apply-link/description snapshot with the DB-I04 size bound. Historical matches and regeneration must work after posting expiry.
+  - *Resolved (2026-12-07): the immutable snapshot is in DB-I04 (Accepted).*
   - Owner: Luke Campbell (writes Match items), Ryan Fusco
   - Blocks: DEL-004 emails, the dashboard's match view, DEL-008
 - **DB-Q06: Where does the "applied" flag on a match live?** Regeneration skips matches the student has applied to (DEL-014). Recommendation: an `appliedAt` attribute on the match, set and cleared by `web-app-and-api` from the dashboard. *Graham Cohick accepts the recommendation (2026-11-18): `web-app-and-api` writes `appliedAt` (DB-AP14). **Ryan Fusco confirms (2026-11-19).** Resolved: both owners agree.*
@@ -340,6 +345,7 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   - Add `PK=USER#{sub}, SK=COST#{hour}` for each user.
   - Give each a TTL a few days out.
   - Callers update all three in one transaction, conditioned on none exceeding its cap.
+  - *Resolved (2026-12-07): the transactional counters and reservations are in DB-I04 (Accepted).*
   - Owner: Luke Campbell (writes the cost counters), Ryan Fusco
   - Blocks: OPS-002, OPS-010, EB-017
 
@@ -353,7 +359,7 @@ Proposed answers at source (2026-11-18): DB-Q01 discovery-owned fields above; DB
   2. **Base-table read.** The API queries GSI3 for a page, then reads those matches from the base table (one `BatchGetItem` of up to 100 keys) for the three fields. No schema change, but a second request for every page, and it reads whole match items, snapshots included.
   - **Decision: option 1. Accepted by: Luke Campbell (2026-12-06)**, as recommended by Graham and Ryan. JDM-T07 copies the fields during match creation; WEB-T08 reads the projected fields. Existing environments must review GSI replacement before applying this schema.
   - **Graham Cohick's recommendation:** option 1. It adds three small strings to each match and keeps the feed to one query. Changing a GSI's projection later means deleting and recreating the index, so it's cheapest to settle before OPS-T04 first deploys the table. If it isn't settled by then, WEB-T08 uses option 2.
-  - **Ryan Fusco's recommendation (2026-12-06; Proposed, for Luke Campbell to accept or change): option 1, as Graham Cohick recommends.** Reasons:
+  - **Ryan Fusco's recommendation (2026-12-06; Luke Campbell accepted option 1 on 2026-12-06, see the decision above): option 1, as Graham Cohick recommends.** Reasons:
     - The match item holds the whole posting inside `postingSnapshot`, including a plain-text description that can be up to 128 KiB (the snapshot limit above). Option 2 reads those whole items back for every page of the feed just to show three short strings, and DynamoDB charges reads by item size.
     - The three copies are small and never drift, because the snapshot is immutable: the Matcher writes `title`, `company`, and `location` once, in the same conditional transaction that creates the match (DB-I04 "Match core"). Delivery still reads the snapshot for emails, so nothing else changes.
     - A GSI's projection can't be changed in place. Nothing is deployed yet (OPS-T04 hasn't applied the table), so changing `infra/modules/data/table.json` now costs nothing, and later it means recreating the index.

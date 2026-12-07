@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 14/17 | 3 | 0 | 0 |
 | Discovery & matching (Luke) | 1/13 | 6 | 0 | 6 |
 | Database (shared) | 2/3 | 1 | 0 | 0 |
-| Build & operation (shared) | 4/13 | 6 | 2 | 1 |
-| **Total** | **36/65** | **20** | **2** | **7** |
+| Build & operation (shared) | 4/13 | 7 | 1 | 1 |
+| **Total** | **36/65** | **21** | **1** | **7** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 

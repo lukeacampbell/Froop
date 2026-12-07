@@ -20,7 +20,7 @@ from froop_keys import (
     subscription,
     work,
 )
-from jobicy_postings import _decode, _encode
+from jobicy_postings import _decode, _encode, matches_user_filters
 from match_creator import MAX_SNAPSHOT_BYTES, create_match, make_match_handoff
 from rank_work import Limits, MatcherRanker, process_ranking_batch
 from ranking_lease import RetryClaim
@@ -71,9 +71,21 @@ def _setup_pipeline(db, queue, *, delivery_mode="daily", discovery_origin=None, 
     return ranker, body, bank
 
 
-# Criterion 1: Match creation, DB-Q11 top-level feed attributes, Work render_pending transition -----------
+# Criterion 1: normalized literal substring filters.
+@pytest.mark.parametrize(("row", "settings_row", "expected"), [
+    ({"title": "Internship"}, {"titleIncludes": ["missing", "intern"]}, True),
+    ({"title": "Internal Tools"}, {"titleIncludes": [" INTERN "]}, True),
+    ({"title": "Engineer"}, {}, True),
+    ({"title": "Remote Engineer"}, {"locationIncludes": ["remote"]}, False),
+    ({"title": "Engineer"}, None, False),
+])
+def test_1_literal_filters(row, settings_row, expected):
+    assert matches_user_filters(row, settings_row) is expected
 
-def test_1_creates_match_and_transitions_work_to_render_pending(db, queue):
+
+# Criterion 3: Match creation, DB-Q11 top-level feed attributes, Work render_pending transition -----------
+
+def test_3_creates_match_and_transitions_work_to_render_pending(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="instant")
     event = {"Records": [{"messageId": "m1", "body": body}]}
     result = process_ranking_batch(
@@ -140,7 +152,7 @@ def test_1_creates_match_and_transitions_work_to_render_pending(db, queue):
     )
 
 
-# Criterion 2: Digest marks, exact UTC boundaries, and subscription_backfill override --------------------
+# Criteria 3 and 5: Digest marks, exact UTC boundaries, and subscription_backfill override --------------------
 
 @pytest.mark.parametrize(
     "mode,when,expected_bucket",
@@ -152,7 +164,7 @@ def test_1_creates_match_and_transitions_work_to_render_pending(db, queue):
         ("daily", datetime(2026, 12, 31, 13, 0, 0, tzinfo=UTC), "DIGEST#daily#2027-01-01"),
     ],
 )
-def test_2_digest_marks_target_next_strictly_future_window(db, queue, mode, when, expected_bucket):
+def test_3_digest_marks_target_next_strictly_future_window(db, queue, mode, when, expected_bucket):
     ts = _epoch(when)
     _put_posting(*db, 1, expires_at=ts + 86400)
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode=mode, clock_fn=lambda: ts)
@@ -179,7 +191,7 @@ def test_2_digest_marks_target_next_strictly_future_window(db, queue, mode, when
     assert [_decode(row)["SK"] for row in bucket_rows] == [f"MATCH#{JOB}"]
 
 
-def test_2_subscription_backfill_forces_daily_delivery_and_digest_mark(db, queue):
+def test_5_subscription_backfill_forces_daily_delivery_and_digest_mark(db, queue):
     when = datetime(2026, 11, 20, 12, 30, 0, tzinfo=UTC)
     ts = _epoch(when)
     _put_posting(*db, 1, expires_at=ts + 86400)
@@ -205,9 +217,9 @@ def test_2_subscription_backfill_forces_daily_delivery_and_digest_mark(db, queue
     assert match_row["GSI2SK"] == f"alice#{match_row['createdAt']}#{JOB}"
 
 
-# Criterion 3: Duplicate Match preservation and safe replay ----------------------------------------------
+# Criterion 4: Duplicate Match preservation and safe replay ----------------------------------------------
 
-def test_3_existing_match_is_never_overwritten_and_replay_is_harmless(db, queue):
+def test_4_existing_match_is_never_overwritten_and_replay_is_harmless(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="daily")
     existing = {
         **match("alice", JOB),
@@ -264,7 +276,7 @@ def test_3_existing_match_is_never_overwritten_and_replay_is_harmless(db, queue)
     assert read(db, match("alice", JOB)) == existing
 
 
-def test_3_replay_after_render_pending_does_not_rerank(db, queue):
+def test_4_replay_after_render_pending_does_not_rerank(db, queue):
     ranker, body, _ = _setup_pipeline(db, queue, delivery_mode="hourly")
     event = {"Records": [{"messageId": "m1", "body": body}]}
     handoff = make_match_handoff(*db, clock=lambda: NOW)
@@ -281,9 +293,9 @@ def test_3_replay_after_render_pending_does_not_rerank(db, queue):
     assert read(db, match("alice", JOB)) == first_match
 
 
-# Criterion 4: Race/invalidation guards (bank, sub, posting, settings, lease) and snapshot bounds --------
+# Criterion 2: authoritative rechecks. test_bank_ranking.py covers skipping ranking for filtered jobs.
 
-def test_4_replaced_bank_during_commit_parks_work_and_retries_current_doc(db, queue):
+def test_2_replaced_bank_during_commit_parks_work_and_retries_current_doc(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="daily")
     lease = claim(db, body, NOW)
     payload = ranker.rank(lease)
@@ -310,10 +322,11 @@ def test_4_replaced_bank_during_commit_parks_work_and_retries_current_doc(db, qu
     ) == {"batchItemFailures": []}
     created = read(db, match("alice", JOB))
     assert created is not None and created["docId"] == "replacement-doc"
+    assert "errorCode" not in read(db, work("alice", "new:" + JOB))
 
 
 @pytest.mark.parametrize("race", ["unsubscribed", "posting_expired", "filtered", "missing_settings"])
-def test_4_concurrent_invalidation_during_transact_write_aborts_match(db, queue, race):
+def test_2_concurrent_invalidation_during_transact_write_aborts_match(db, queue, race):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="daily")
     lease = claim(db, body, NOW)
     payload = ranker.rank(lease)
@@ -348,7 +361,7 @@ def test_4_concurrent_invalidation_during_transact_write_aborts_match(db, queue,
     assert work_row["state"] == "failed" and work_row["errorCode"] == expected_outcome
 
 
-def test_4_concurrent_delivery_mode_change_commits_new_mode(db, queue):
+def test_2_concurrent_delivery_mode_change_commits_new_mode(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="instant")
     lease = claim(db, body, NOW)
     payload = ranker.rank(lease)
@@ -371,7 +384,20 @@ def test_4_concurrent_delivery_mode_change_commits_new_mode(db, queue):
     assert created["deliveryMode"] == "hourly" and "GSI2PK" in created
 
 
-def test_4_snapshot_128kib_boundary_and_utf8_rejection(db, queue):
+# Criterion 5: serialized item and snapshot ceilings.
+def test_5_oversized_match_fails_without_writing_match(db, queue, monkeypatch):
+    ranker, body, bank = _setup_pipeline(db, queue)
+    lease = claim(db, body, NOW)
+    payload = ranker.rank(lease)
+    condition = bank.current_document_condition("alice", payload["docId"])
+    monkeypatch.setattr("froop_keys.items.MAX_ITEM_BYTES", 1)
+    assert create_match(*db, lease, payload, condition, clock=lambda: NOW) == "match_too_large"
+    assert read(db, match("alice", JOB)) is None
+    parked = read(db, work("alice", "new:" + JOB))
+    assert (parked["state"], parked["errorCode"]) == ("failed", "match_too_large")
+
+
+def test_5_snapshot_128kib_boundary_and_utf8_rejection(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="instant")
     lease = claim(db, body, NOW)
     payload = ranker.rank(lease)
@@ -423,7 +449,7 @@ def test_4_snapshot_128kib_boundary_and_utf8_rejection(db, queue):
     assert len(read(db, match("alice", JOB))["postingSnapshot"]["description"]) == len(exact_limit_desc)
 
 
-def test_4_stale_lease_is_rejected_without_creating_match(db, queue):
+def test_2_stale_lease_is_rejected_without_creating_match(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="daily")
     first = claim(db, body, NOW)
     payload = ranker.rank(first)
@@ -437,7 +463,7 @@ def test_4_stale_lease_is_rejected_without_creating_match(db, queue):
     assert create_match(*db, second, payload, doc_cond, clock=lambda: NOW + 32) == "created"
 
 
-def test_4_cancellation_fallback_without_reasons_still_handles_bank_changed(db, queue):
+def test_2_cancellation_fallback_without_reasons_still_handles_bank_changed(db, queue):
     ranker, body, bank = _setup_pipeline(db, queue, delivery_mode="daily")
     lease = claim(db, body, NOW)
     payload = ranker.rank(lease)

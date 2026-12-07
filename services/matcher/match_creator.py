@@ -277,7 +277,7 @@ def create_match(db, table, lease, payload, doc_condition, *, clock=time.time):
                 **guard["ExpressionAttributeValues"],
                 ":render_pending": _encode({":x": "render_pending"})[":x"],
             },
-            "UpdateExpression": "SET #state = :render_pending REMOVE leaseOwner, leaseUntil",
+            "UpdateExpression": "SET #state = :render_pending REMOVE leaseOwner, leaseUntil, errorCode",
         }
 
         transact_items = [

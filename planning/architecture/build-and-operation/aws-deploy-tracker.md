@@ -24,19 +24,19 @@
 | AWS-07 | `bedrock_pricing` value for the reservation package (version, per-token prices) | Luke, Ryan | AWS-05, AWS-06 | Done | Price verified with the AWS Price List API 2026-12-06 (35 / 140 micro-USD per 1000 tokens); set in TF_VARS_JSON as version `aws-price-list-2026-12-06` | JDM-I04 |
 | AWS-08 | SES: verify the sender address (`ses_sender_address`) and the team and demo recipient addresses (sandbox) | Ryan | none | Done | 2026-12-07: sender and the three team recipient identities all SUCCESS (sesv2 list-email-identities). Account still in the sandbox: only these four can receive mail; free-mail sender, so check spam | OPS-008, OPS-T10 |
 | AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | In progress | Key pair generated outside the repository 2026-12-06; public half in PR #77 (`infra/envs/dev/signing_public_key.pem`) | OPS-014 |
-| AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Not started | Needs the secret from the data apply | OPS-014, OPS-I03 |
-| AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | Not started | Variable defaults to empty | OPS-T08 |
+| AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Done | Private key stored in the secret on 2026-12-07 (checked against the committed public key, never printed); Ryan deletes the local copy | OPS-014, OPS-I03 |
+| AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | In progress | Three team addresses added to `TF_VARS_JSON` on 2026-12-07; each recipient must click the SNS confirmation email after the next deploy | OPS-T08 |
 | AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | Not started | OPS-T10 is `Planned`; `infra/bootstrap/README.md` covers bootstrap only | OPS-T10 |
 
 ## 2. GitHub settings
 
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
-| AWS-13 | Environment `froop-dev`: deployment branches `main` only, account-owner reviewer | Luke (repo owner) | AWS-26 | Not started (unverified) | Listed as still to do in OPS-T11; a free private repo can't use environment reviewers or branch rules without GitHub Pro | OPS-T11 c5, bootstrap README |
-| AWS-14 | Repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION` (`us-east-1`), `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `FROOP_PERMISSIONS_BOUNDARY_ARN`, `FROOP_TABLE_NAME`, `SCRAPER_ECR_REPOSITORY_URL` (they must be repository variables, not environment-only, because the plan job runs in no environment) | Luke, from Ryan's `terraform output` | AWS-26 | In progress | 2026-12-06: seven repository identifiers verified against `froop-dev`. Only `AWS_PLAN_ROLE_ARN` remains; Ryan was asked for the verified bootstrap output on PR #61. | OPS-T11 c5, OPS-T06 |
+| AWS-13 | Environment `froop-dev`: deployment branches `main` only, account-owner reviewer | Luke (repo owner) | AWS-26 | Done | Environment `froop-dev` exists with a main-only branch policy; no required reviewer (verified 2026-12-07) | OPS-T11 c5, bootstrap README |
+| AWS-14 | Repository variables: `AWS_ACCOUNT_ID`, `AWS_REGION` (`us-east-1`), `AWS_DEPLOY_ROLE_ARN`, `AWS_PLAN_ROLE_ARN`, `TF_STATE_BUCKET`, `FROOP_PERMISSIONS_BOUNDARY_ARN`, `FROOP_TABLE_NAME`, `SCRAPER_ECR_REPOSITORY_URL` (they must be repository variables, not environment-only, because the plan job runs in no environment) | Luke, from Ryan's `terraform output` | AWS-26 | Done | All repository variables set, including `AWS_PLAN_ROLE_ARN` (2026-12-07) | OPS-T11 c5, OPS-T06 |
 | AWS-15 | Optional repository variable `TF_VARS_JSON` (one JSON line: `render_queue`, `ses_sender_address`, `bedrock_pricing`, parser settings) | Ryan | AWS-06 to AWS-08, AWS-20 | In progress | TF_VARS_JSON set 2026-12-06 with `bedrock_model_matcher`, `bedrock_pricing`, `bedrock_pricing_version`, `ses_sender_address`. Still to add: `render_queue` (AWS-20) | OPS-T06 |
 | AWS-16 | Make `ci.yml` a required check on `main`; branch protection (no force push or deletion); squash-only merges | Luke | PR #61 merged | Not started (unverified) | OPS-T06 criterion 4 and OPS-T13 criteria 3 and 5 are repository settings | OPS-T06 c4, OPS-T13 |
-| AWS-17 | OIDC roles `froop-github-deploy` (main, `froop-dev`) and `froop-github-plan` (PRs) trust `lukeacampbell/Froop` | Ryan | none | Done | Created by the bootstrap apply, 2026-12-03 (27 resources) | OPS-T02, OPS-T11 c5 |
+| AWS-17 | OIDC roles `froop-github-deploy` (main, `froop-dev`) and `froop-github-plan` (PRs) trust `lukeacampbell/Froop` | Ryan | none | Done | Both roles also trust the immutable subject `lukeacampbell@174220044/Froop@1445053829` (PR #78, bootstrap applied 2026-12-07) | OPS-T02, OPS-T11 c5 |
 
 ## 3. Code that must merge before the first apply
 
@@ -45,10 +45,10 @@
 | AWS-18 | Data, ops skeleton, app, ingestion, resumes modules composed in `infra/envs/dev` | Ryan | none | Done | PR #59 (resumes) and earlier OPS-T03/T04 PRs merged on `main`; Terraform tests run with mocked providers only | OPS-T03, OPS-T04 |
 | AWS-19 | Shared base image and SHA-tagged image builds | Ryan | none | Done | PR #57 merged | OPS-T05 |
 | AWS-20 | Render queue wiring (`render_queue` variable, interim) until the ingestion module outputs it | Luke (JDM-T10), Ryan | OPS-Q14 | Blocked | JDM-T10 is `Blocked` on the OPS-I05 scheduling amendment; the `resumes` module isn't planned without it | OPS-Q14, JDM-T10 |
-| AWS-21 | `ci.yml` remainder (lint, Terraform checks, plan with the read-only role, image builds, TeX tests) and `deploy.yml` | Ryan | AWS-19 | In progress | PR #61 open; dashboard lint and workflow-only test selection added in 44e15a2; first dev apply awaits coordination | OPS-T06 |
+| AWS-21 | `ci.yml` remainder (lint, Terraform checks, plan with the read-only role, image builds, TeX tests) and `deploy.yml` | Ryan | AWS-19 | Done | PR #61 merged 2026-12-07; fixes #78, #80, #89 (images built without provenance/SBOM for Lambda) | OPS-T06 |
 | AWS-22 | Parser Lambda wiring (EB-T07) | Ryan | none | In progress | PR #32 merged; `tests/parser.tftest.hcl` not run by CI until PR #61 | EB-T07 |
 | AWS-23 | Renderer, Notifier, digest schedules (DEL-T07) | Ryan | none | In progress | PR #40 merged, 7 mocked Terraform checks | DEL-T07 |
-| AWS-24 | App module: Cognito, API Gateway, API Lambda, CloudFront (WEB-T02 to T04) | Graham | none | In progress | PRs #9, #30, #31 merged; "nothing has been applied" | WEB-T02, T03, T04 |
+| AWS-24 | App module: Cognito, API Gateway, API Lambda, CloudFront (WEB-T02 to T04) | Graham | none | Done | PRs #9, #30, #31 merged; applied to dev by Deploy run 47729581038 (2026-12-07) | WEB-T02, T03, T04 |
 | AWS-25 | Ingestion module and the recovery worker (JDM-T10) with the OPS-I05 recovery amendment | Luke | OPS-I05 amendment accepted by Ryan and Graham, DB-I04 checkpoint item and key builder | Blocked | OPS-I05 amendment Accepted 2026-12-06 (Ryan, Graham; PR #72 merged). Still blocked on the DB-I04 checkpoint item and its DB-T02 key builder | OPS-I05, JDM-T10 |
 | AWS-25a | OPS-T08 (logging helper, dashboard, alarms) and OPS-T09 (budget alert) | Shared | none | Not started | Both `Planned` | OPS-T08, OPS-T09 |
 
@@ -59,15 +59,15 @@ Applies go through CI only, except bootstrap (OPS-T11 criterion 4). `discovery.y
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
 | AWS-26 | `infra/bootstrap`: state bucket, CI roles, boundary, 7 ECR repositories | Ryan | AWS-01 | Done | Applied 2026-12-03, state moved into the bucket, second plan shows no changes, lock check passed | OPS-T02 |
-| AWS-27 | Build and push images to ECR (api, scraper, parser, renderer, notifier) | CI | AWS-14, AWS-21 | Not started | No image pushed from CI yet; `deploy.yml` is in PR #61 | OPS-T05, OPS-T06 |
-| AWS-28 | Plan `infra/envs/dev` with the read-only role and read the result | Ryan | AWS-14, AWS-21 | Not started | `ci.yml` plan job skips until repository variables exist | OPS-T06 |
-| AWS-29 | Apply `data` (table, buckets, signing-key secret) and `ops` (topic, budget) | CI via `deploy.yml`, approved by the account owner | AWS-13, AWS-14, AWS-28 | Not started | Nothing applied to dev yet | OPS-T04, OPS-T07 |
+| AWS-27 | Build and push images to ECR (api, scraper, parser, renderer, notifier) | CI | AWS-14, AWS-21 | Done | Deploy run 47729581038 (2026-12-07) pushed api, scraper, parser, renderer and notifier; matcher and dispatcher have no Dockerfile yet (JDM-T10) | OPS-T05, OPS-T06 |
+| AWS-28 | Plan `infra/envs/dev` with the read-only role and read the result | Ryan | AWS-14, AWS-21 | Done | The read-only plan for dev passed in PR #80's CI (2026-12-07) | OPS-T06 |
+| AWS-29 | Apply `data` (table, buckets, signing-key secret) and `ops` (topic, budget) | CI via `deploy.yml`, approved by the account owner | AWS-13, AWS-14, AWS-28 | Done | Deploy run 47729581038 (2026-12-07): table, uploads/resumes/static-site buckets, signing-key secret and the alarm topic exist | OPS-T04, OPS-T07 |
 | AWS-30 | Apply `ops` alarms and budget (needs `alarm_email_addresses`) | CI | AWS-29, OPS-T08, OPS-T09 | Not started | Tasks `Planned` | OPS-T08, OPS-T09 |
-| AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Not started | | WEB-T02 to T04 |
-| AWS-32 | Apply `ingestion` (needs the scraper image; `schedule_enabled` stays false until the smoke test) | CI or `discovery.yml` | AWS-27, AWS-29 | Not started | `discovery.yml` runs checks on branches; no deploy recorded | JDM-T10, JDM-Q10 |
+| AWS-31 | Apply `app` (needs the API image and `signing_public_key.pem`) | CI | AWS-09, AWS-27, AWS-29 | Done | Deploy run 47729581038 (2026-12-07): user pool, API Lambda and CloudFront created; the dashboard URL returns 200 | WEB-T02 to T04 |
+| AWS-32 | Apply `ingestion` (needs the scraper image; `schedule_enabled` stays false until the smoke test) | CI or `discovery.yml` | AWS-27, AWS-29 | Done | Applied by Deploy run 47729581038 (2026-12-07): scraper Lambda, discovery queue and DLQ; the hourly schedule exists and is disabled | JDM-T10, JDM-Q10 |
 | AWS-33 | Apply `resumes` (parser, Renderer, Notifier; needs `render_queue`, `ses_sender_address`, images) | CI | AWS-20, AWS-27, AWS-31 | Blocked | Needs AWS-20 | EB-T07, DEL-T07 |
-| AWS-34 | Run the catalog seed script | Ryan | AWS-29 | Not started | | OPS-T10, JDM-T03 |
-| AWS-35 | Dashboard build with dev outputs, sync to the static-site bucket, CloudFront invalidation | CI via `deploy.yml` | AWS-31 | Not started | Part of `deploy.yml` in PR #61 | WEB-T16 |
+| AWS-34 | Run the catalog seed script | Ryan | AWS-29 | Done | 2026-12-07: one discovery pass sent to the discovery queue; the catalog `META` item and the checkpoint exist, `lastSuccessAt` set, no error, 264 postings stored as the quiet baseline | OPS-T10, JDM-T03 |
+| AWS-35 | Dashboard build with dev outputs, sync to the static-site bucket, CloudFront invalidation | CI via `deploy.yml` | AWS-31 | Done | Deploy run 47729581038 (2026-12-07): dashboard built, synced and invalidated | WEB-T16 |
 | AWS-36 | Turn on schedules (`schedule_enabled`, `digest_schedules_enabled`) | Ryan | AWS-33, AWS-37 | Not started | Both default to false | OPS-T10 |
 
 ## 5. End-to-end smoke test
@@ -76,9 +76,9 @@ Do these in order on dev after AWS-36's prerequisites; record the date and a one
 
 | ID | Step | Owner | Depends on | Status | Evidence | Source |
 |---|---|---|---|---|---|---|
-| AWS-37 | Sign in through Cognito hosted UI; `GET /me`-style call succeeds | Graham | AWS-31, AWS-35 | Not started | | WEB-I02 |
+| AWS-37 | Sign in through Cognito hosted UI; `GET /me`-style call succeeds | Graham | AWS-31, AWS-35 | Done | 2026-12-07: a temporary user signed in through the hosted UI code flow (PKCE); `GET /me` with the access token returned 200; the user and its items were deleted. ID tokens and SRP tokens get 403 by design (`openid` scope, WEB-002) | WEB-I02 |
 | AWS-38 | Upload a `.tex` resume; the parser marks it `parsed`; the bank shows in the dashboard | Ryan, Graham | AWS-33, AWS-37 | Not started | | EB-T07, WEB-T06 |
-| AWS-39 | Subscribe to the Jobicy feed; discovery runs once; postings appear | Luke | AWS-32, AWS-38 | Not started | | JDM-T10 |
+| AWS-39 | Subscribe to the Jobicy feed; discovery runs once; postings appear | Luke | AWS-32, AWS-38 | In progress | 2026-12-07: discovery ran once on dev and stored postings (see AWS-34); subscribing a student is still to do | JDM-T10 |
 | AWS-40 | Matcher creates a match and a render message; spend is reserved within caps | Luke | AWS-06, AWS-07, AWS-39 | Not started | | JDM-T05, JDM-T06 |
 | AWS-41 | Renderer produces a one-page PDF; the dashboard link opens it | Ryan | AWS-33, AWS-40 | Not started | | DEL-T04 |
 | AWS-42 | Email: instant mode sends one email; daily digest sends one with a signed link | Ryan | AWS-08, AWS-41 | Not started | | DEL-T05, DEL-T06 |

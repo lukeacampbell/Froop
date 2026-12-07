@@ -63,3 +63,31 @@ def test_3_dev_sets_every_input_the_resumes_module_requires():
             declared_without_default.add(m.group(1))
     declared_without_default |= set(re.findall(r'variable "(\w+)" \{ type = \w+ \}', module_vars))
     assert declared_without_default <= passed, sorted(declared_without_default - passed)
+
+
+# --- OPS-T10: the manual-steps runbook ---
+RUNBOOK = ROOT / "infra" / "RUNBOOK.md"
+
+
+def test_t10_1_runbook_lists_every_manual_step_in_order():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    headings = [h.lower() for h in re.findall(r"^## \d+\. (.+)$", text, re.M)]
+    order = ["tools and sign-in", "bootstrap", "bedrock model access", "ses sender", "cloudfront signing key, first half", "credits",
+             "github environment", "deploy through ci", "cloudfront signing key, second half", "seed the jobicy catalog",
+             "turn on schedules", "redrive a dead-letter queue", "delete a student's data", "teardown"]
+    assert len(headings) == len(order)
+    assert all(h.startswith(o) for h, o in zip(headings, order)), headings
+    assert "aws secretsmanager put-secret-value" in text and "AWS_PLAN_ROLE_ARN" in text and "TF_VARS_JSON" in text
+    assert "aws-deploy-tracker.md" in text
+
+
+def test_t10_3_runbook_says_how_to_delete_a_students_data():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    assert "USER#<sub>" in text and "admin-delete-user" in text and "WEB-012" in text
+
+
+def test_t10_runbook_holds_no_account_id_email_or_key():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    assert not re.search(r"(?<!\d)\d{12}(?!\d)", text)
+    assert not re.search(r"[\w.+-]+@[\w-]+\.[a-z]{2,}", text)
+    assert "BEGIN PRIVATE KEY" not in text and "BEGIN RSA PRIVATE KEY" not in text

@@ -99,7 +99,7 @@ def test_3_deploy_jobs_use_the_froop_dev_environment_the_deploy_role_trusts():
 def test_3_the_plan_job_uses_the_role_the_bootstrap_trusts_for_pull_requests_only():
     bootstrap = (ROOT / "infra/bootstrap/main.tf").read_text(encoding="utf-8")
     assert 'output "plan_role_arn"' in (ROOT / "infra/bootstrap/outputs.tf").read_text(encoding="utf-8")
-    assert 'repo:${local.repo}:pull_request' in bootstrap
+    assert 'repo:${r}:pull_request' in bootstrap and "for r in local.repos" in bootstrap
     assert "environment:" not in CI_JOBS["terraform-plan"]
 
 

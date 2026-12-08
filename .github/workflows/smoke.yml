@@ -1,0 +1,106 @@
+# OPS-T15: the live smoke run on dev (OPS-T14's scripts/smoke_dev.py), then the read-only plan.
+# Criterion 1: started by hand (workflow_dispatch), or after a successful Deploy on main when the
+# repository variable SMOKE_AFTER_DEPLOY is 'true' (off by default: each run creates a throwaway
+# student and sends one digest email). It never runs on a pull request.
+# Criterion 2: AWS only through OIDC, as froop-github-smoke (infra/bootstrap), which trusts only the
+# froop-dev environment; the environment's reviewer approves each run. No key or secret is stored.
+# Criterion 5: the run summary has the date and one line per step, and no secrets; a person copies it
+# to the tracker rows AWS-38 to AWS-43.
+name: Smoke
+
+on:
+  workflow_dispatch:
+  workflow_run:
+    workflows: [Deploy]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  contents: read
+
+# Criterion 3: one smoke run at a time; a second waits rather than sharing the test student's state.
+concurrency:
+  group: froop-dev-smoke
+  cancel-in-progress: false
+
+env:
+  TERRAFORM_VERSION: '1.14.0'
+
+jobs:
+  smoke:
+    name: Live smoke on dev, then the read-only plan
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && vars.SMOKE_AFTER_DEPLOY == 'true')
+    runs-on: ubuntu-latest
+    environment: froop-dev
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      TF_IN_AUTOMATION: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # scripts/ci_images.py digests walks the commit's ancestors to find the running images
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_SMOKE_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+          allowed-account-ids: ${{ vars.AWS_ACCOUNT_ID }}
+      - name: Smoke steps (OPS-T14)
+        id: smoke
+        shell: bash
+        env:
+          # The verified sandbox address that receives the digest, from the froop-dev environment.
+          SMOKE_EMAIL: ${{ vars.SMOKE_EMAIL }}
+        run: |
+          set -euo pipefail
+          python -m pip install -q -r requirements-dev.txt
+          python scripts/smoke_dev.py | tee smoke.txt
+      - uses: hashicorp/setup-terraform@v3
+        if: always() && steps.smoke.outcome != 'skipped'
+        with:
+          terraform_version: ${{ env.TERRAFORM_VERSION }}
+          terraform_wrapper: false
+      - name: Read-only plan for dev must show no changes (OPS-TC-12)
+        id: plan
+        if: always() && steps.smoke.outcome != 'skipped'
+        shell: bash
+        env:
+          TF_VAR_aws_region: ${{ vars.AWS_REGION }}
+          TF_VAR_aws_account_id: ${{ vars.AWS_ACCOUNT_ID }}
+          TF_VAR_permissions_boundary_arn: ${{ vars.FROOP_PERMISSIONS_BOUNDARY_ARN }}
+          TF_VARS_JSON: ${{ vars.TF_VARS_JSON }}
+        run: |
+          set -euo pipefail
+          python -m pip install -q boto3==1.44.14
+          python scripts/ci_images.py digests "$GITHUB_SHA" >> "$GITHUB_ENV"
+          set -a; . "$GITHUB_ENV"; set +a
+          if [ -n "${TF_VARS_JSON:-}" ]; then printf '%s' "$TF_VARS_JSON" > infra/envs/dev/ci.auto.tfvars.json; fi
+          terraform -chdir=infra/envs/dev init -input=false -backend-config="bucket=${{ vars.TF_STATE_BUCKET }}" \
+            -backend-config="key=froop/dev/terraform.tfstate" -backend-config="region=$AWS_REGION" \
+            -backend-config="encrypt=true" -backend-config="use_lockfile=true"
+          # -detailed-exitcode: 0 no changes, 2 changes (drift), 1 error. Only 0 passes.
+          status=0
+          terraform -chdir=infra/envs/dev plan -input=false -lock=false -detailed-exitcode -no-color > /dev/null || status=$?
+          if [ "$status" -eq 0 ]; then echo "PASS plan: dev has no drift" | tee plan.txt
+          elif [ "$status" -eq 2 ]; then echo "FAIL plan: dev differs from main" | tee plan.txt; exit 1
+          else echo "FAIL plan: terraform plan errored" | tee plan.txt; exit 1; fi
+      - name: Run summary (date and one line per step; no secrets)
+        if: always()
+        shell: bash
+        run: |
+          {
+            echo "## Smoke run on dev, $(date -u +%Y-%m-%d) (commit ${GITHUB_SHA::7})"
+            echo
+            echo "Copy these lines to the tracker rows AWS-38 to AWS-43."
+            echo
+            echo '```'
+            # Only the script's PASS and FAIL lines: it prints no resume text, emails, tokens or account IDs.
+            grep -hE '^(PASS|FAIL)' smoke.txt plan.txt 2>/dev/null || echo "FAIL no step ran"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

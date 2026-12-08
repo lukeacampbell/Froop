@@ -237,7 +237,7 @@ Acceptance criteria:
 4. After the smoke steps it runs the read-only `terraform plan` for dev and fails if it shows changes (`OPS-TC-12`).
 5. It writes a run summary with the date and a result line per step, and no secrets; a person copies it to the tracker rows AWS-38 to AWS-43.
 6. `scripts/test_workflows.py` covers the triggers, the permissions, and the absence of long-lived credentials.
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Status: In Progress (2026-12-08; branch `OPS-T15-smoke-workflow`, done by Ryan Fusco's agent). `.github/workflows/smoke.yml` (by hand, or after a successful Deploy when `SMOKE_AFTER_DEPLOY` is true; never on a pull request; `froop-dev` environment; `concurrency`; 30-minute timeout; the read-only plan with `-detailed-exitcode` after the smoke steps; a dated PASS/FAIL summary) and the role `froop-github-smoke` in `infra/bootstrap` (trusts only the `froop-dev` environment; acts only on `froop-dev` resources; `check_iam.py` passes). Tests: `scripts/test_workflows.py` (`test_ops_t15_criterion_*`) and `infra/bootstrap/tests/bootstrap.tftest.hcl`. Done once OPS-T14 has merged, the bootstrap is re-applied and the variables are set (AWS-51), and one run passes. Previously: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T16: Realistic-size limits check
 Depends on: JDM-T06, EB-T06

@@ -157,6 +157,35 @@ resource "aws_iam_role_policy" "plan" {
   policy = data.aws_iam_policy_document.plan.json
 }
 
+# --- The smoke role: OPS-T15's smoke.yml, through the froop-dev environment (OPS-T14, OPS-T15) ----
+
+resource "aws_iam_role" "smoke" {
+  name                 = "froop-github-smoke"
+  max_session_duration = 3600
+  assume_role_policy = jsonencode({ Version = "2012-10-17", Statement = [{
+    Effect = "Allow", Principal = { Federated = local.provider_arn }, Action = "sts:AssumeRoleWithWebIdentity",
+    Condition = {
+      StringEquals = {
+        "${local.oidc_url}:aud" = "sts.amazonaws.com"
+        # Same subject as the deploy role: only a job in froop-dev (limited to main) gets it.
+        "${local.oidc_url}:sub" = [for r in local.repos : "repo:${r}:environment:${var.deploy_environment}"]
+      }
+    }
+  }] })
+}
+
+# The read-only plan after the smoke steps (OPS-T15 criterion 4) reads every resource dev has.
+resource "aws_iam_role_policy_attachment" "smoke_read_only" {
+  role       = aws_iam_role.smoke.name
+  policy_arn = "arn:aws:iam::aws:policy/ReadOnlyAccess"
+}
+
+resource "aws_iam_role_policy" "smoke" {
+  role   = aws_iam_role.smoke.id
+  name   = "froop-github-smoke"
+  policy = data.aws_iam_policy_document.smoke.json
+}
+
 # --- ECR: one repository per Lambda (OPS-004), each keeping its last images (criterion 2) ------
 
 resource "aws_ecr_repository" "this" {

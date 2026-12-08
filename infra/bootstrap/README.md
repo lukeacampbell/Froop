@@ -3,7 +3,7 @@
 Run once, by hand, by the account owner (Ryan Fusco). It's the only Terraform ever
 applied from a laptop (OPS-T11 criterion 4); everything else deploys through CI.
 
-**Creates:** the Terraform state bucket `froop-tfstate-<account>` (versioned, encrypted, private, with native lockfile locking), the CI roles `froop-github-deploy` (main, through the `froop-dev` environment) and `froop-github-plan` (pull requests, read-only), the `froop-boundary` permissions boundary, and seven ECR repositories `froop-{api,scraper,renderer,parser,matcher,notifier,dispatcher}`, each keeping its last 10 images.
+**Creates:** the Terraform state bucket `froop-tfstate-<account>` (versioned, encrypted, private, with native lockfile locking), the CI roles `froop-github-deploy` (main, through the `froop-dev` environment), `froop-github-plan` (pull requests, read-only) and `froop-github-smoke` (OPS-T15's `smoke.yml`, through the `froop-dev` environment; read-only plus a throwaway student on dev), the `froop-boundary` permissions boundary, and seven ECR repositories `froop-{api,scraper,renderer,parser,matcher,notifier,dispatcher}`, each keeping its last 10 images.
 
 **Reads, doesn't create:** the account's existing GitHub OIDC provider for `token.actions.githubusercontent.com` (an account can hold only one per URL).
 
@@ -48,6 +48,7 @@ Then:
 | `AWS_ACCOUNT_ID` | the account ID |
 | `AWS_REGION` | `us-east-1` |
 | `AWS_DEPLOY_ROLE_ARN` | `deploy_role_arn` |
+| `AWS_SMOKE_ROLE_ARN` | `smoke_role_arn` (`smoke.yml`, OPS-T15). Also set `SMOKE_EMAIL`, a verified SES sandbox address, as a `froop-dev` **environment** variable, and optionally `SMOKE_AFTER_DEPLOY=true` to run the smoke after each successful Deploy |
 | `AWS_PLAN_ROLE_ARN` | `plan_role_arn` (`ci.yml`'s read-only plan on pull requests; the plan is skipped, with a notice, until this and the variables above are set) |
 | `TF_VARS_JSON` | optional: dev's other settings as one line of JSON, written to `infra/envs/dev/ci.auto.tfvars.json` (the sender address, alarm emails, callback URLs, and so on; see `terraform.tfvars.example`) |
 | `TF_STATE_BUCKET` | `state_bucket` |

@@ -150,3 +150,66 @@ def test_6_ci_does_not_run_on_edited_so_no_skipped_required_checks_appear():
     trigger = CI.split("\njobs:\n")[0]
     assert "edited" not in trigger
     assert "github.event.action" not in CI
+
+
+SMOKE = (WORKFLOWS / "smoke.yml").read_text(encoding="utf-8")
+SMOKE_JOBS = jobs(SMOKE)
+SMOKE_TRIGGER = SMOKE.split("\njobs:\n")[0]
+
+
+def test_ops_t15_criterion_1_smoke_starts_by_hand_or_after_a_successful_deploy_and_never_on_a_pull_request():
+    assert re.search(r"\non:\n  workflow_dispatch:\n", SMOKE_TRIGGER)
+    assert re.search(r"  workflow_run:\n    workflows: \[Deploy\]\n    types: \[completed\]\n    branches: \[main\]\n", SMOKE_TRIGGER)
+    assert re.search(r"^name: Deploy$", DEPLOY, re.M)  # the name workflow_run waits on
+    code = "\n".join(line for line in SMOKE_TRIGGER.splitlines() if not line.lstrip().startswith("#"))
+    assert "pull_request" not in code and "push:" not in code
+    (job,) = SMOKE_JOBS.values()
+    assert "github.event.workflow_run.conclusion == 'success'" in job
+    assert "vars.SMOKE_AFTER_DEPLOY == 'true'" in job  # after-deploy runs are opt-in
+
+
+def test_ops_t15_criterion_2_smoke_uses_oidc_its_own_role_and_the_froop_dev_environment():
+    (job,) = SMOKE_JOBS.values()
+    assert "environment: froop-dev" in job and "id-token: write" in job
+    assert "role-to-assume: ${{ vars.AWS_SMOKE_ROLE_ARN }}" in job and "aws-region: ${{ vars.AWS_REGION }}" in job
+    assert "AWS_DEPLOY_ROLE_ARN" not in SMOKE and "AWS_PLAN_ROLE_ARN" not in SMOKE
+    bootstrap = (ROOT / "infra/bootstrap/main.tf").read_text(encoding="utf-8")
+    smoke_role = bootstrap.split('resource "aws_iam_role" "smoke"', 1)[1].split("\n}\n", 1)[0]
+    assert "environment:${var.deploy_environment}" in smoke_role and "pull_request" not in smoke_role
+    assert 'output "smoke_role_arn"' in (ROOT / "infra/bootstrap/outputs.tf").read_text(encoding="utf-8")
+    policies = (ROOT / "infra/bootstrap/policies.tf").read_text(encoding="utf-8")
+    assert "role/froop-github-smoke" in policies.split("protected", 1)[1].split("]", 1)[0]  # the deploy role can't change it
+
+
+def test_ops_t15_criterion_2_smoke_role_acts_only_on_dev():
+    policies = (ROOT / "infra/bootstrap/policies.tf").read_text(encoding="utf-8")
+    smoke = policies.split('data "aws_iam_policy_document" "smoke"', 1)[1]
+    for arn in re.findall(r'"(arn:aws:(?:lambda|dynamodb|sqs|s3)[^"]*)"', smoke):
+        assert "froop-dev" in arn, arn
+    assert '"aws:ResourceTag/Environment"' in smoke and 'values   = ["dev"]' in smoke
+    assert '"secretsmanager:GetSecretValue", "iam:*"' in smoke
+
+
+def test_ops_t15_criterion_3_one_run_at_a_time_with_a_job_timeout():
+    assert re.search(r"\nconcurrency:\n  group: froop-dev-smoke\n  cancel-in-progress: false\n", SMOKE)
+    (job,) = SMOKE_JOBS.values()
+    assert re.search(r"timeout-minutes: \d+", job)
+
+
+def test_ops_t15_criterion_4_the_read_only_plan_runs_after_the_smoke_steps_and_fails_on_changes():
+    (job,) = SMOKE_JOBS.values()
+    assert job.index("scripts/smoke_dev.py") < job.index("plan -input=false -lock=false -detailed-exitcode")
+    assert " apply " not in job and 'elif [ "$status" -eq 2 ]' in job
+
+
+def test_ops_t15_criterion_5_the_summary_has_the_date_and_step_lines_only():
+    (job,) = SMOKE_JOBS.values()
+    summary = job.split("Run summary", 1)[1]
+    assert "GITHUB_STEP_SUMMARY" in summary and "date -u +%Y-%m-%d" in summary
+    assert "grep -hE '^(PASS|FAIL)'" in summary and "AWS-38 to AWS-43" in summary
+    assert "SMOKE_EMAIL: ${{ vars.SMOKE_EMAIL }}" in job  # the address comes from the environment, never the repo
+
+
+def test_ops_t15_criterion_6_smoke_stores_no_long_lived_credentials():
+    assert not re.search(r"secrets\.|aws-access-key-id|aws-secret-access-key|AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID", SMOKE, re.I)
+    assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", SMOKE.replace("actions/checkout@v4", "").replace("@v5", "").replace("@v4", "").replace("@v3", ""))

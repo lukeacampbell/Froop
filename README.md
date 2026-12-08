@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
 | Discovery & matching (Luke) | 11/13 | 2 | 0 | 0 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
-| Build & operation (shared) | 10/19 | 6 | 2 | 1 |
-| **Total** | **60/72** | **9** | **2** | **1** |
+| Build & operation (shared) | 10/19 | 7 | 1 | 1 |
+| **Total** | **60/72** | **10** | **1** | **1** |
 
 The active task totals exclude the superseded dispatcher (JDM-T04) and the declined external provider (JDM-T15).
 
@@ -28,12 +28,12 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Stage | Done | In progress | Blocked |
 |---|---|---|---|
 | Account and manual steps | 10/12 | 2 | 0 |
-| GitHub settings | 2/5 | 2 | 0 |
+| GitHub settings | 2/6 | 2 | 0 |
 | Code merged before first apply | 9/9 | 0 | 0 |
 | Terraform applies | 11/11 | 0 | 0 |
 | End-to-end smoke test | 6/7 | 1 | 0 |
 | Blockers and risks resolved | 6/7 | 0 | 1 |
-| **Total** | **44/51** | **5** | **1** |
+| **Total** | **44/52** | **5** | **1** |
 
 **Blocking the demo**
 

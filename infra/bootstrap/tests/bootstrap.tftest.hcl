@@ -107,3 +107,19 @@ run "the_boundary_allows_the_matchers_scan_and_token_count" {
     error_message = "JDM-T10's recovery sweep needs dynamodb:Scan, and JDM-T06 may call bedrock:CountTokens, inside froop-boundary."
   }
 }
+
+run "ops_t15_criterion_2_the_smoke_role_trusts_only_froop_dev" {
+  command = apply
+  assert {
+    condition     = aws_iam_role.smoke.name == "froop-github-smoke" && jsondecode(aws_iam_role.smoke.assume_role_policy).Statement[0].Condition.StringEquals["token.actions.githubusercontent.com:sub"] == ["repo:lukeacampbell/Froop:environment:froop-dev", "repo:lukeacampbell@174220044/Froop@1445053829:environment:froop-dev"]
+    error_message = "OPS-T15 criterion 2: only a job in the froop-dev environment (limited to main) gets the smoke role; never a pull request."
+  }
+  assert {
+    condition     = !strcontains(aws_iam_role.smoke.assume_role_policy, "pull_request")
+    error_message = "OPS-T15 criterion 1: never on a pull request."
+  }
+  assert {
+    condition     = aws_iam_role_policy_attachment.smoke_read_only.policy_arn == "arn:aws:iam::aws:policy/ReadOnlyAccess"
+    error_message = "The read-only plan after the smoke steps needs read access."
+  }
+}

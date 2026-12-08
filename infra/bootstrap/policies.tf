@@ -7,6 +7,7 @@ locals {
   protected = [
     "arn:aws:iam::${local.account}:role/froop-github-deploy",
     "arn:aws:iam::${local.account}:role/froop-github-plan",
+    "arn:aws:iam::${local.account}:role/froop-github-smoke",
     "arn:aws:iam::${local.account}:policy/froop-boundary",
     "arn:aws:iam::${local.account}:policy/froop-github-deploy",
   ]
@@ -183,5 +184,64 @@ data "aws_iam_policy_document" "plan" {
       "secretsmanager:GetSecretValue", "sqs:ReceiveMessage", "logs:GetLogEvents", "logs:FilterLogEvents", "logs:StartQuery",
     "cognito-idp:ListUsers", "cognito-idp:AdminGetUser", "cognito-idp:ListUsersInGroup"]
     resources = ["*"]
+  }
+}
+
+# OPS-T15 criterion 2: the smoke role acts only on dev's resources, and only as OPS-T14's run needs:
+# a throwaway Cognito user, the two manual Matcher ticks and a digest, reading and then deleting the
+# test user's items and objects, queue depths and one DLQ redrive. ReadOnlyAccess (main.tf) covers
+# the plan, quotas, cost counters and logs; nothing here reaches the CI roles or the signing key.
+data "aws_iam_policy_document" "smoke" {
+  statement {
+    sid       = "ReadState"
+    actions   = ["s3:ListBucket", "s3:GetObject"]
+    resources = [aws_s3_bucket.state.arn, "${aws_s3_bucket.state.arn}/*"]
+  }
+  statement {
+    sid       = "ThrowawayStudent"
+    actions   = ["cognito-idp:AdminCreateUser", "cognito-idp:AdminSetUserPassword", "cognito-idp:AdminGetUser", "cognito-idp:AdminDeleteUser", "cognito-idp:ListUsers"]
+    resources = ["arn:aws:cognito-idp:${local.region}:${local.account}:userpool/*"]
+    condition {
+      test     = "StringEquals"
+      variable = "aws:ResourceTag/Environment"
+      values   = ["dev"]
+    }
+  }
+  statement {
+    sid       = "ManualTicks"
+    actions   = ["lambda:InvokeFunction"]
+    resources = ["arn:aws:lambda:${local.region}:${local.account}:function:froop-dev-matcher", "arn:aws:lambda:${local.region}:${local.account}:function:froop-dev-notifier"]
+  }
+  statement {
+    sid       = "CleanUpTheTestStudent"
+    actions   = ["dynamodb:Query", "dynamodb:GetItem", "dynamodb:DeleteItem", "dynamodb:BatchWriteItem"]
+    resources = ["arn:aws:dynamodb:${local.region}:${local.account}:table/froop-dev", "arn:aws:dynamodb:${local.region}:${local.account}:table/froop-dev/index/*"]
+  }
+  statement {
+    sid       = "TestObjects"
+    actions   = ["s3:ListBucket", "s3:GetObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
+    resources = ["arn:aws:s3:::froop-dev-*", "arn:aws:s3:::froop-dev-*/*"]
+  }
+  statement {
+    sid       = "QueuesAndOneRedrive"
+    actions   = ["sqs:GetQueueAttributes", "sqs:GetQueueUrl", "sqs:ReceiveMessage", "sqs:ChangeMessageVisibility", "sqs:StartMessageMoveTask", "sqs:ListMessageMoveTasks"]
+    resources = ["arn:aws:sqs:${local.region}:${local.account}:froop-dev-*"]
+  }
+  statement {
+    sid       = "PoisonMessageForTheRedrive"
+    actions   = ["sqs:SendMessage"]
+    resources = ["arn:aws:sqs:${local.region}:${local.account}:froop-dev-*-dlq"]
+  }
+  statement {
+    sid       = "NeverTheKeyOrIam"
+    effect    = "Deny"
+    actions   = ["secretsmanager:GetSecretValue", "iam:*", "sts:AssumeRole"]
+    resources = ["*"]
+  }
+  statement {
+    sid           = "NoObjectsOutsideDevAndState"
+    effect        = "Deny"
+    actions       = ["s3:GetObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
+    not_resources = ["${aws_s3_bucket.state.arn}/*", "arn:aws:s3:::froop-dev-*/*"]
   }
 }

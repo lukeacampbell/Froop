@@ -27,6 +27,7 @@ from froop_keys import (
 from jobicy_postings import _decode, _encode, list_pending_discoveries
 from match_dispatch import recover_pending_page
 from rank_work import DEFAULT_RANKER, VALID_RANKERS, Limits, MatcherRanker, process_ranking_batch
+from regeneration import DEFAULT_WAIT_SECONDS, make_upload_processor
 from render_handoff import make_render_handoff, recover_render_pending_page
 
 DEFAULT_LAMBDA_TIMEOUT_SECONDS = 120
@@ -60,6 +61,7 @@ class MatcherConfig:
     recovery_page_size: int = DEFAULT_RECOVERY_PAGE_SIZE
     recovery_max_pages: int = DEFAULT_RECOVERY_MAX_PAGES
     recovery_reserve_ms: int = DEFAULT_RECOVERY_RESERVE_MS
+    regen_wait_seconds: int = DEFAULT_WAIT_SECONDS
 
     @classmethod
     def from_env(cls, context=None):
@@ -79,6 +81,7 @@ class MatcherConfig:
             recovery_page_size=int(env("MATCHER_RECOVERY_PAGE_SIZE", DEFAULT_RECOVERY_PAGE_SIZE)),
             recovery_max_pages=int(env("MATCHER_RECOVERY_MAX_PAGES", DEFAULT_RECOVERY_MAX_PAGES)),
             recovery_reserve_ms=int(env("MATCHER_RECOVERY_RESERVE_MS", DEFAULT_RECOVERY_RESERVE_MS)),
+            regen_wait_seconds=int(env("MATCHER_REGEN_WAIT_SECONDS", DEFAULT_WAIT_SECONDS)),
         )
         cfg.validate(context=context)
         return cfg
@@ -102,6 +105,8 @@ class MatcherConfig:
             raise ValueError("MATCHER_RECOVERY_MAX_PAGES must be at least 1")
         if self.recovery_reserve_ms < 15_000:
             raise ValueError("MATCHER_RECOVERY_RESERVE_MS must reserve at least 15000 ms for checkpointing")
+        if not 0 <= self.regen_wait_seconds <= 900:
+            raise ValueError("MATCHER_REGEN_WAIT_SECONDS must be between 0 and 900 (the SQS delay limit)")
 
         remaining_fn = getattr(context, "get_remaining_time_in_millis", None)
         if callable(remaining_fn):
@@ -561,12 +566,15 @@ def process_event(
         created = []
         handoff = make_render_handoff(dynamo, config.table_name, sqs, config.render_queue_url, clock=clock, log=log,
                                       on_created=lambda: created.append(1))
+        on_upload = make_upload_processor(dynamo, config.table_name, bank, sqs, config.match_queue_url,
+                                          clock=clock, wait_seconds=config.regen_wait_seconds)
         result = process_ranking_batch(
             ranker,
             event,
             handoff,
             lease_seconds=config.lease_seconds,
             max_attempts=config.max_attempts,
+            on_upload=on_upload,
         )
         records_count = len(event["Records"])
         failures = result.get("batchItemFailures", [])

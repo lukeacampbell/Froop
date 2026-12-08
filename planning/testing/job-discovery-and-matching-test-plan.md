@@ -90,9 +90,9 @@ Status: Not Run
 ### JDM-TC-11: Regeneration commands
 Covers: JDM-T09 (criteria 1 to 4), JDM-I05
 Type: unit
-Preconditions: task is Blocked
-Steps: none until unblocked. Until then `SYS-TC-09` records the current behavior (requests are accepted and not consumed).
-Expected: to be written when the task is `Planned`.
+Preconditions: JDM-T09 In Progress (PR #126)
+Steps: `python scripts/run_tests.py services/matcher` runs `test_regeneration.py`: one test per criterion (`test_jdm_t09_criterion_1_*` to `_4_*`), plus the API send failure and lost acknowledgement for the same command (DB-AP16).
+Expected: uploads fan out only after their own successful bank replacement, over active, unexpired, unapplied matches; per-match regeneration ranks the retained snapshot; retries make one operation with increasing generations; no new digest mark or email.
 Status: Not Run
 
 ### JDM-TC-12: Infrastructure, metrics and operating instructions

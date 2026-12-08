@@ -1,4 +1,5 @@
-"""JDM-I02: publish references for durable pending new-match work."""
+"""JDM-I02: publish references for durable pending work: new matches, and the JDM-I05
+regeneration commands (JDM-T09, DB-I04 amendment A send-marker extension)."""
 import argparse
 from datetime import datetime, timezone
 from decimal import Decimal
@@ -14,25 +15,35 @@ from froop_logging import Logger
 from jobicy_postings import _decode, _encode
 
 
-def send_pending_reference(client, table, sqs, queue_url, sub, work_id, *, clock=time.time):
+QUEUED_WORK_TYPES = ("new_match", "per_match_regenerate", "upload_regenerate")
+_PREFIXES = {"new_match": "new:", "per_match_regenerate": "regen:", "upload_regenerate": "regen-upload:"}
+
+
+def send_pending_reference(client, table, sqs, queue_url, sub, work_id, *, clock=time.time, delay_seconds=0):
     """A confirmed SQS send can be duplicated if its subsequent database update is lost."""
     key = _encode(work(sub, work_id))
     item = client.get_item(TableName=table, Key=key, ConsistentRead=True).get("Item", {})
-    if (item.get("workType") != {"S": "new_match"} or item.get("state") != {"S": "pending"}
+    kind = item.get("workType", {}).get("S")
+    if (kind not in QUEUED_WORK_TYPES or item.get("state") != {"S": "pending"}
             or item.get("workId") != {"S": work_id} or "matchQueueSentAt" in item):
         return False
-    request, generation = item["requestId"], item["generation"]
     message = {"schemaVersion": 1, "sub": sub, "workId": work_id}
-    sqs.send_message(QueueUrl=queue_url, MessageBody=json.dumps(message))
+    send = {"QueueUrl": queue_url, "MessageBody": json.dumps(message)}
+    if delay_seconds:
+        send["DelaySeconds"] = int(delay_seconds)
+    sqs.send_message(**send)
+    condition = ("workType = :kind AND #s = :pending AND requestId = :request "
+                 "AND leaseGeneration = :fence AND attribute_not_exists(matchQueueSentAt)")
+    values = {**_encode({":now": int(clock()), ":kind": kind, ":pending": "pending"}),
+              ":request": item["requestId"], ":fence": item["leaseGeneration"]}
+    if "generation" in item:  # an upload command has none until its children are admitted
+        condition += " AND generation = :generation"
+        values[":generation"] = item["generation"]
     try:
         client.update_item(
             TableName=table, Key=key, UpdateExpression="SET matchQueueSentAt = :now",
-            ConditionExpression=("workType = :kind AND #s = :pending AND requestId = :request "
-                                 "AND generation = :generation AND leaseGeneration = :fence "
-                                 "AND attribute_not_exists(matchQueueSentAt)"),
-            ExpressionAttributeNames={"#s": "state"},
-            ExpressionAttributeValues={**_encode({":now": int(clock()), ":kind": "new_match", ":pending": "pending"}),
-                                       ":request": request, ":generation": generation, ":fence": item["leaseGeneration"]})
+            ConditionExpression=condition, ExpressionAttributeNames={"#s": "state"},
+            ExpressionAttributeValues=values)
     except ClientError as exc:
         # A consumer may already have claimed the work, or a concurrent sender confirmed it.
         if exc.response["Error"]["Code"] != "ConditionalCheckFailedException":
@@ -46,7 +57,7 @@ def _resume(client, table, row, key, current_doc_id, now):
         return False
     guard = ("itemType = :work AND workType = :kind AND #s = :old AND requestId = :request "
              "AND generation = :generation AND leaseGeneration = :fence")
-    values = {":work": "Work", ":kind": "new_match", ":old": state, ":request": row["requestId"],
+    values = {":work": "Work", ":kind": row["workType"], ":old": state, ":request": row["requestId"],
               ":generation": row["generation"], ":fence": row["leaseGeneration"], ":pending": "pending"}
     if state == "ranking":
         guard += " AND leaseUntil <= :now"
@@ -79,11 +90,16 @@ def _ordered_candidates(items):
         try:
             sub = row["PK"].removeprefix("USER#")
             key = work(sub, row["workId"])
-            if key != {"PK": row["PK"], "SK": row["SK"]} or not row["workId"].startswith("new:"):
+            kind = row["workType"]
+            if (key != {"PK": row["PK"], "SK": row["SK"]} or kind not in _PREFIXES
+                    or not row["workId"].startswith(_PREFIXES[kind])):
                 raise ValueError("unexpected work key")
             if not isinstance(row["requestId"], str) or not row["requestId"]:
                 raise ValueError("missing request identity")
-            for field in ("leaseGeneration", "generation"):
+            if kind == "upload_regenerate" and row["state"] != "pending":
+                raise ValueError("upload commands are only resent while pending")
+            fields = ("leaseGeneration",) if kind == "upload_regenerate" else ("leaseGeneration", "generation")
+            for field in fields:
                 value = row[field]
                 if not isinstance(value, Decimal) or value < 0 or value != value.to_integral_value():
                     raise ValueError("invalid generation")
@@ -106,15 +122,17 @@ def recover_pending_page(client, table, sqs, queue_url, *, cursor=None, page_siz
         raise ValueError("page_size must be between 1 and 100")
     now = int(clock())
     eligible = "#s = :pending AND attribute_not_exists(matchQueueSentAt)"
-    values = {":work": "Work", ":kind": "new_match", ":pending": "pending"}
+    values = {":work": "Work", ":k0": "new_match", ":k1": "per_match_regenerate", ":k2": "upload_regenerate",
+              ":pending": "pending"}
     if current_doc_id is not None:
         eligible = (f"({eligible}) OR #s = :waiting OR (#s = :ranking AND leaseUntil <= :now)"
                      " OR (#s = :deferred AND nextAttemptAt <= :reset)")
         values.update({":waiting": "waiting_bank", ":ranking": "ranking", ":deferred": "deferred_budget",
                        ":now": now, ":reset": datetime.fromtimestamp(now, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")})
     scan = {"TableName": table, "Limit": page_size,
-            "ProjectionExpression": "PK, SK, workId, #s, createdAt, leaseUntil, nextAttemptAt, requestId, generation, leaseGeneration",
-            "FilterExpression": f"itemType = :work AND workType = :kind AND ({eligible})",
+            "ProjectionExpression": ("PK, SK, workId, workType, #s, createdAt, leaseUntil, nextAttemptAt, requestId, "
+                                     "generation, leaseGeneration"),
+            "FilterExpression": f"itemType = :work AND workType IN (:k0, :k1, :k2) AND ({eligible})",
             "ExpressionAttributeNames": {"#s": "state"},
             "ExpressionAttributeValues": _encode(values)}
     if cursor:

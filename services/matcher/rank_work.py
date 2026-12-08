@@ -13,12 +13,13 @@ from botocore.exceptions import ClientError
 
 from experience_bank import ExperienceBank
 from froop_budget import PriceUnknown, budget_from_env
-from froop_keys import JOBICY_SOURCE_ID, posting, settings, subscription, work
+from froop_keys import JOBICY_SOURCE_ID, match, posting, settings, subscription, work
 from froop_logging import Logger, emit_metric
 from bank_ranking import VERSION, InvalidRanking, candidates, request, validated_ranking
 from jobicy_postings import _decode, _encode, is_jobicy_posting_eligible, matches_user_filters
 from lexical_ranking import LEXICAL_VERSION, lexical_rank
 from ranking_lease import process_match_batch
+from regeneration import holds_request, holds_request_check, write_and_release
 
 DEFAULT_RANKER = "bedrock"
 VALID_RANKERS = frozenset({"bedrock", "lexical"})
@@ -87,9 +88,17 @@ class MatcherRanker:
             update["UpdateExpression"] += " ADD attemptCount :undo"
             values[":undo"] = -1
         update["ExpressionAttributeValues"].update(_encode(values))
+        if lease.work_type == "per_match_regenerate" and state in ("failed", "blocked_configuration"):
+            # JDM-T09: a final state releases the match, in the same transaction (DB-I04 amendment A).
+            write_and_release(self.db, self.table, update, sub=lease.sub, posting_key=lease.posting_key,
+                              request_id=lease.request_id, generation=lease.generation)
+            return None
         self.db.update_item(**update)
 
     def _checks(self, lease, doc_id):
+        if lease.work_type == "per_match_regenerate":
+            return [{"ConditionCheck": self.bank.current_document_condition(lease.sub, doc_id)},
+                    holds_request_check(self.table, lease.sub, lease.posting_key, lease.request_id, lease.generation)]
         member = subscription(lease.sub, JOBICY_SOURCE_ID)
         return [{"ConditionCheck": self.bank.current_document_condition(lease.sub, doc_id)},
                 {"ConditionCheck": {"TableName": self.table, "Key": _encode({k: member[k] for k in ("PK", "SK")}),
@@ -117,16 +126,12 @@ class MatcherRanker:
         A bank change parks it in pending: the batch adapter retries the reference
         so the next owner can rank the current document.
         """
-        post = self._read(posting(lease.posting_key))
-        if not is_jobicy_posting_eligible(post, now=self.clock(), has_pending=True):
-            return self._park(lease, "failed", "posting_expired")
-        prefs = self._read(settings(lease.sub))
-        if not prefs or not matches_user_filters(post, prefs):
-            return self._park(lease, "failed", "filtered")
-        current = self.bank.get_bank(lease.sub)
+        prepared = (self._prepare_regeneration(lease) if lease.work_type == "per_match_regenerate"
+                    else self._prepare_new_match(lease))
+        if prepared is None:
+            return None
+        post, current, reason = prepared
         doc = current["docId"]
-        if not doc:
-            return self._park(lease, "waiting_bank", "missing_bank")
         saved = self._read(work(lease.sub, lease.work_id))
         created = saved.get("createdAt")
         if isinstance(created, (int, float, Decimal)) and not isinstance(created, bool):
@@ -151,7 +156,7 @@ class MatcherRanker:
         else:
             result = {"rankedExperiences": [], "rankedProjects": [], "skills": []}
         payload = dict(result, schemaVersion=1, sub=lease.sub, postingKey=lease.posting_key, docId=doc,
-                       requestId=lease.request_id, generation=lease.generation, reason="new_match")
+                       requestId=lease.request_id, generation=lease.generation, reason=reason)
         encoded = json.dumps(payload, separators=(",", ":"), ensure_ascii=False)
         if len(encoded.encode("utf-8")) > 200 * 1024:
             return self._park(lease, "failed", "ranking_result_too_large")
@@ -164,6 +169,35 @@ class MatcherRanker:
             self.metric("LexicalRankings", 1, namespace="Froop/Matcher", unit="Count")
             self.log.info("matcher_ranked", sub=lease.sub, postingKey=lease.posting_key, rankerMode=self.ranker_mode)
         return payload
+
+    def _prepare_new_match(self, lease):
+        post = self._read(posting(lease.posting_key))
+        if not is_jobicy_posting_eligible(post, now=self.clock(), has_pending=True):
+            return self._park(lease, "failed", "posting_expired")
+        prefs = self._read(settings(lease.sub))
+        if not prefs or not matches_user_filters(post, prefs):
+            return self._park(lease, "failed", "filtered")
+        current = self.bank.get_bank(lease.sub)
+        if not current["docId"]:
+            return self._park(lease, "waiting_bank", "missing_bank")
+        return post, current, "new_match"
+
+    def _prepare_regeneration(self, lease):
+        """JDM-T09: rank the match's retained posting snapshot against the current bank, even
+        when the original posting is gone (JDM-007). Settings filters don't apply: the match exists."""
+        held = self._read(match(lease.sub, lease.posting_key))
+        if not holds_request(held, lease.request_id, lease.generation):
+            return self._park(lease, "failed", "regeneration_released")
+        snapshot = held.get("postingSnapshot")
+        if not isinstance(snapshot, dict) or not all(isinstance(snapshot.get(f), str) for f in ("title", "description")):
+            return self._park(lease, "failed", "posting_snapshot_missing")
+        current = self.bank.get_bank(lease.sub)
+        if not current["docId"]:
+            return self._park(lease, "failed", "missing_bank")
+        if lease.target_doc_id and current["docId"] != lease.target_doc_id:
+            # The bank was replaced again after this upload's fan-out: skip the old command (JDM-I05).
+            return self._park(lease, "failed", "upload_superseded")
+        return snapshot, current, "regenerate"
 
     def _rank_with_bedrock(self, lease, post, rows, check):
         args = request(self.limits.model, self.limits.output_tokens, post, rows)
@@ -228,12 +262,13 @@ class MatcherRanker:
                       reservedMicroUsd=reserved, **tokens)
 
 
-def process_ranking_batch(ranker, event, handoff, *, lease_seconds, max_attempts):
-    """The downstream handler must commit the match under the lease and current-document guard."""
+def process_ranking_batch(ranker, event, handoff, *, lease_seconds, max_attempts, on_upload=None):
+    """The downstream handler must commit the match under the lease and current-document guard.
+    `on_upload(sub, row)` advances upload regeneration commands (JDM-T09)."""
     def rank_and_handoff(lease):
         payload = ranker.rank(lease)
         if payload is not None:
             handoff(lease, payload, ranker.bank.current_document_condition(lease.sub, payload["docId"]))
 
     return process_match_batch(ranker.db, ranker.table, event, rank_and_handoff, lease_seconds=lease_seconds,
-                               max_attempts=max_attempts, clock=ranker.clock)
+                               max_attempts=max_attempts, clock=ranker.clock, on_upload=on_upload)

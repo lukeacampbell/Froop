@@ -154,9 +154,10 @@ def test_record_failure_logs_only_safe_fields(db, body, capsys):
     assert "private text" not in json.dumps(out) and out["errorAt"]  # file:line, never the message
 
 
+# JDM-T09 replaced the interim per-match behaviour (leave pending) with real processing:
+# see test_regeneration.py. Without an upload processor, an upload command still stays pending.
 @pytest.mark.parametrize("kind,fields,ident", [
     ("upload_regenerate", {"targetDocId": "doc"}, "regen-upload:doc"),
-    ("per_match_regenerate", {"requestId": "request", "postingKey": JOB}, "regen:request:" + JOB),
 ])
 def test_regeneration_reference_preserves_durable_command(db, kind, fields, ident):
     key = work("alice", ident)

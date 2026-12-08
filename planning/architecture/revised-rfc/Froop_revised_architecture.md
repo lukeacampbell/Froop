@@ -5,7 +5,7 @@
 | Status | Revised. It reflects Accepted decisions only. |
 | Based on | `architecture/inputs/Froop_inital_architecture.pdf` (RFC 0001, last updated 2026-11-03) |
 | Repository | https://github.com/lukeacampbell/Froop |
-| Last updated | 2026-12-06 |
+| Last updated | 2026-12-07 |
 
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
 
@@ -19,6 +19,7 @@ JDM-T12 are Done (#98). (Written 2026-11-29, when no deploy had run; see the dep
 
 | Date | Decision | Sections changed |
 |---|---|---|
+| 2026-12-07 | JDM-017 (Option A): lexical ranking fallback behind `MATCHER_RANKER` when Bedrock has no quota | Risks and Open Questions (Bedrock) |
 | 2026-12-06 | OPS-013: Deploy only a dev environment | Modules, Environments and state, CI/CD |
 | 2026-11-29 | JDM-014 | Discovery implementation: DynamoDB worker, SQS, hourly schedule and dev deployment config; shared rollout remains pending JDM-Q07 |
 | 2026-11-27 | JDM-013 | Discovery provider changed to Jobicy in Luke's scope; shared source/data/UI/demo amendments were marked pending JDM-Q07; DB-I04 amendment B revision 2 is since Accepted by all three owners |
@@ -281,7 +282,7 @@ Recorded video.
 ## Risks and Open Questions
 
 - **Jobicy availability (JDM-013):** public API failures, publication delay, remote-only coverage and the seven-day discovery window limit discovery. Follow cursor pagination and retain Jobicy links/attribution. Feed absence is not closure; separate availability reconciliation needs JDM-Q07.
-- **Bedrock:** none of us have used it yet.
+- **Bedrock:** none of us have used it yet. JDM-017 Option A adds a configurable `MATCHER_RANKER=lexical` keyword-ranking fallback when Bedrock quota is unavailable; `bedrock` remains the default.
 - **Delivering the resume:** resolved by DEL-004. Instant emails attach the PDF. Digests carry signed links, so they stay small and are less likely to be marked as spam. Once a link expires, the dashboard signs a fresh one.
 
 Open questions from planning are tracked in each area's `architecture.md` and in "System Open Questions" in `planning/architecture/AGENTS.md`.

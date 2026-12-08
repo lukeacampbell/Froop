@@ -21,9 +21,9 @@ Last reviewed: 2026-12-07
 | File | Holds | Status |
 |---|---|---|
 | `AGENTS.md` | This guide | Updated 2026-12-07 for deployed Jobicy discovery and ongoing Matcher implementation. |
-| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Updated through accepted Jobicy, DB-I04 revision 2, EB-I03, DEL-028, and OPS-Q14 contracts. |
+| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Updated through accepted Jobicy, DB-I04 revision 2, EB-I03, DEL-028, OPS-Q14, and JDM-017 Option A contracts. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Updated 2026-11-18 for Greenhouse-only scope and proposed recovery flow. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | JDM-T01 to JDM-T13. JDM-T11/T12 are Done on dev (#98); JDM-T06 (#50) and JDM-T13 backfill (#51) merged on 2026-12-07; JDM-T07 (#105) and JDM-T08 (#117) merged. JDM-T10 infrastructure and deployed verification remain open. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | JDM-T01 to JDM-T14 (JDM-T14 In Progress under accepted JDM-017 Option A; JDM-T15 Proposed). JDM-T11/T12 are Done on dev (#98); JDM-T06 (#50) and JDM-T13 backfill (#51) merged on 2026-12-07; JDM-T07 (#105) and JDM-T08 (#117) merged. JDM-T10 infrastructure and deployed verification remain open. |
 
 Where to look:
 

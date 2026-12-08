@@ -93,6 +93,18 @@ run "settings_have_the_agreed_defaults" {
     condition     = var.parser.timeout_seconds == 120 && var.parser.max_retry_attempts == 1 && var.parser.max_output_tokens == 1500
     error_message = "EB-024 and EB-025: the parser's settings."
   }
+  assert {
+    condition     = var.matcher_ranker == "bedrock"
+    error_message = "JDM-T14 criterion 1: matcher_ranker must default to bedrock."
+  }
+}
+
+run "reject_invalid_matcher_ranker" {
+  command = plan
+  variables {
+    matcher_ranker = "external"
+  }
+  expect_failures = [var.matcher_ranker]
 }
 
 run "only_us_east_1" {

@@ -28,7 +28,8 @@ Who does what: the **account holder** (Ryan Fusco) does steps 0 to 5 and 9 to 13
 | 11 | Redrive a dead-letter queue | AWS-43 | when an alarm fires |
 | 12 | Delete a student's data by hand | | on request |
 | 13 | Teardown | AWS-50 | after the course (OPS-T12) |
-| 14 | Matcher: seed, refresh, investigate a failure, redrive, limits | AWS-39, AWS-40 (JDM-T10 criterion 4) | smoke test, and whenever matches stop appearing |
+| 14 | Matcher: lexical fallback when Bedrock quota is unavailable | AWS-40 (JDM-017, JDM-T14) | when Bedrock has no quota |
+| 15 | Matcher: seed, refresh, investigate a failure, redrive, limits | AWS-39, AWS-40 (JDM-T10 criterion 4) | smoke test, and whenever matches stop appearing |
 
 ## 0. Tools and sign-in
 
@@ -213,7 +214,7 @@ Both default to false. Turn them on only after the smoke test in the tracker (se
 
 ## 11. Redrive a dead-letter queue (AWS-43)
 
-Alarms (SNS email) fire on a dead-letter queue backlog. Dead-letter queues: `froop-dev-discovery-dlq`, `froop-dev-parser-dlq`, `froop-dev-render-dlq`, `froop-dev-match-dlq`. The Matcher's own queues have extra rules: see step 14 before redriving `froop-dev-match-dlq`.
+Alarms (SNS email) fire on a dead-letter queue backlog. Dead-letter queues: `froop-dev-discovery-dlq`, `froop-dev-parser-dlq`, `froop-dev-render-dlq`, `froop-dev-match-dlq`. The Matcher's own queues have extra rules: see step 15 before redriving `froop-dev-match-dlq`.
 
 1. Find the cause first. Inspect the Lambda's logs (`aws logs tail /aws/lambda/<function> --since 1h --region us-east-1`; logs hold statuses and IDs, never resume text) and the message attributes. A redrive without a fix just fails again.
 2. Fix the cause (deploy a fix, or restore a permission or quota).
@@ -316,9 +317,20 @@ done
 
 After the course, on the teardown date set in OPS-T12 (recommended: one week after grades are posted), follow OPS-T12's ordered list in [`implementation-plan.md`](../planning/architecture/build-and-operation/implementation-plan.md): `terraform destroy` for dev, then delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities, then remove teammates' IAM users and group and the GitHub OIDC roles. This runbook doesn't repeat that list, so it can't drift from it.
 
-## 14. Matcher: seed, refresh, investigate, redrive (JDM-T10 criterion 4, AWS-39, AWS-40)
+## 14. Matcher: switch to lexical fallback when Bedrock quota is unavailable (JDM-017, JDM-T14)
 
-The Matcher (`froop-dev-matcher`, `services/matcher/`) has two jobs. A **recovery run** (`{"schemaVersion": 1, "task": "matcher_recovery"}`) scans bounded pages of the table, fans pending discoveries and new enrollments out as match references on `froop-dev-match`, and saves a cursor in a fenced checkpoint item. A **queue run** (SQS from `froop-dev-match`) ranks one posting for one student with Bedrock, writes the match, and hands a render payload to `froop-dev-render`. The hourly schedule `froop-dev-matcher-recovery-hourly` (`cron(47 * * * ? *)`) is **off** while `schedule_enabled` is false (AWS-36), so the recovery run is done by hand.
+When Bedrock quota is unavailable (`ThrottlingException` / 0 tokens per day on `us.amazon.nova-micro-v1:0`, AWS-40), switch the Matcher onto deterministic keyword ranking (`MATCHER_RANKER=lexical`, version `lexical_v1`) and stop the parser from reserving Bedrock budget on leftover sections (`PARSER_MAX_LEFTOVER_SECTIONS=0`, EB-020). Both come from Terraform variables via `TF_VARS_JSON` (step 6), with no code change.
+
+1. **Switch on the fallback in `TF_VARS_JSON`:**
+   - Set `"matcher_ranker": "lexical"` (sets `MATCHER_RANKER=lexical` on `froop-dev-matcher`; skips Bedrock calls, budget reservations, and size limits, and emits `LexicalRankings` and `rankerMode`).
+   - Add the complete `"parser"` object from `infra/envs/dev/variables.tf` with `"max_leftover_sections": 0` (sets `PARSER_MAX_LEFTOVER_SECTIONS=0` on `froop-dev-parser`; Terraform requires every field of the object):
+     `"parser":{"timeout_seconds":120,"memory_mb":512,"max_retry_attempts":1,"time_limit_seconds":10,"pending_timeout_seconds":600,"max_leftover_sections":0,"max_section_chars":6000,"max_output_tokens":1500,"bedrock_timeout_seconds":20,"request_overhead_tokens":1000}`
+2. **Deploy and verify:** trigger `deploy.yml` (step 7) so Terraform updates the Lambda environment variables, then run the Matcher recovery ticks and downstream smoke test (AWS-39 to AWS-42). Wait for any queued `froop-dev-match` messages to drain or re-invoke recovery so matches are ranked with `lexical_v1`.
+3. **Switch back once Bedrock quota is granted:** confirm a small Bedrock `converse` test succeeds, then remove both `"matcher_ranker"` and `"parser"` from `TF_VARS_JSON` (restoring the defaults `bedrock` and `PARSER_MAX_LEFTOVER_SECTIONS=3`) and run `deploy.yml`. Because `ranking_v1` differs from `lexical_v1`, any re-queued work re-ranks cleanly under Bedrock.
+
+## 15. Matcher: seed, refresh, investigate, redrive (JDM-T10 criterion 4, AWS-39, AWS-40)
+
+The Matcher (`froop-dev-matcher`, `services/matcher/`) has two jobs. A **recovery run** (`{"schemaVersion": 1, "task": "matcher_recovery"}`) scans bounded pages of the table, fans pending discoveries and new enrollments out as match references on `froop-dev-match`, and saves a cursor in a fenced checkpoint item. A **queue run** (SQS from `froop-dev-match`) ranks one posting for one student with Bedrock (or with keyword ranking while `MATCHER_RANKER=lexical`, step 14), writes the match, and hands a render payload to `froop-dev-render`. The hourly schedule `froop-dev-matcher-recovery-hourly` (`cron(47 * * * ? *)`) is **off** while `schedule_enabled` is false (AWS-36), so the recovery run is done by hand.
 
 **Seed** (a new student's first matches; verified live on dev 2026-12-07). With schedules off, a new subscription produces matches only after **two** manual invokes: tick 1 commits the enrollment work, tick 2 dispatches it to `froop-dev-match`. Wait for the first to return before the second.
 
@@ -338,7 +350,7 @@ Then watch `GET /matches` (or the queues below) for a few minutes. Postings with
 
 1. Queues: `aws sqs get-queue-attributes --queue-url <url> --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region us-east-1` for `froop-dev-match`, `froop-dev-match-dlq`, `froop-dev-render`, `froop-dev-render-dlq`. Messages "not visible" are in flight or waiting out the 720 second visibility timeout after a failed attempt; they retry up to 5 times, then go to the DLQ.
 2. Matcher log: lines `matcher_record_failed` carry `errorType` and `awsErrorCode`; `FailedRecords` (namespace `Froop/Matcher`, dimension `FunctionName`) counts them. The usual causes, in the order to check:
-   - `ThrottlingException` from Bedrock: the account's Nova Micro quota. Check `aws service-quotas list-service-quotas --service-code bedrock --region us-east-1 --query "Quotas[?contains(QuotaName,'Nova Micro')].[QuotaName,Value,Adjustable]"`. On 2026-12-07 dev read 0 requests and tokens per minute for on-demand and cross-region inference and nearly every record was throttled (AWS-40). Request an increase in Service Quotas (account holder), then let the queue retry.
+   - `ThrottlingException` from Bedrock: the account's Nova Micro quota. Check `aws service-quotas list-service-quotas --service-code bedrock --region us-east-1 --query "Quotas[?contains(QuotaName,'Nova Micro')].[QuotaName,Value,Adjustable]"`. On 2026-12-07 dev read 0 requests and tokens per minute for on-demand and cross-region inference and nearly every record was throttled (AWS-40). Request an increase in Service Quotas (account holder), then let the queue retry. Until it arrives, switch to keyword ranking (step 14).
    - Parked or deferred work (reasons such as `ranking_input_too_large` or `deferred_budget`, and the `InvalidRankingOutput` metric for rejected model output): read the Work item's `state` and `reason` (partition `USER#<sub>`, key built by `froop_keys.work`). Limits are the `MATCHER_MAX_*` variables, never code edits.
    - `TransactionCanceledException`: a conditional write lost a race (another worker holds the ranking lease, or the match already exists). It is safe and normally retries clean.
 3. Spend: `CostReservation` and the hourly `CostCounter` items under the student's partition show reserved micro-USD against `cost_cap_*`.
@@ -353,6 +365,6 @@ Then watch `GET /matches` (or the queues below) for a few minutes. Postings with
 **Known limits.**
 
 - **Scan scaling.** Recovery finds work by scanning the table in pages of `MATCHER_RECOVERY_PAGE_SIZE` (100), at most `MATCHER_RECOVERY_MAX_PAGES` (10) per run, resuming from the saved cursor. Cost and sweep time grow with table size; one full sweep takes many hourly runs once the table is large. Fine for a course demo; a secondary index would be needed beyond that (a Proposed follow-up, not built).
-- **Conservative budget accounting.** `BedrockSpendMicroUsd` (PR #120, JDM-016) counts the **reserved upper bound** of each call from the token limits and prices, not what Bedrock bills. Real spend is lower; a retried call reserves again. The caps and alarms are therefore on the safe side.
+- **Conservative budget accounting.** Each Bedrock call reserves an **upper bound** before it is sent: the input size (from `CountTokens`, or the UTF-8 byte fallback plus `MATCHER_REQUEST_OVERHEAD_TOKENS`, capped at `MATCHER_MAX_INPUT_TOKENS`) plus the full `MATCHER_MAX_OUTPUT_TOKENS`, priced from the price table. That is not what Bedrock bills. The `BedrockSpendMicroUsd` metric that reports it arrives with #120 (JDM-016, Proposed); until then, read the `CostCounter` items. Real spend is lower; a retried call reserves again. The caps and alarms are therefore on the safe side.
 - **Email uncertainty.** If the Notifier crashes after SES accepts a message but before the match is marked `sent`, the match is marked failed (`stuck_sending`, after 15 minutes) and is not sent again. The student may have received it, or not. SES sandbox limits also apply (step 3).
 - **Regeneration** (`POST /matches/{postingKey}/regenerate`) is accepted but nothing consumes it yet (JDM-T09 is Blocked).

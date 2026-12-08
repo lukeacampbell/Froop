@@ -1,0 +1,961 @@
+{
+ "docId": "limits-resume-2page",
+ "status": "parsed_with_unclassified",
+ "header": {
+  "itemId": "limits-resume-2page.0001",
+  "source": "\\begin{center}\n    \\textbf{\\Huge \\scshape Sam Example} \\\\ \\vspace{1pt}\n    \\small 555-0100 $|$ \\href{mailto:sam@example.com}{\\underline{sam@example.com}}\n\\end{center}",
+  "text": "Sam Example 555-0100 | sam@example.com"
+ },
+ "sections": {
+  "education": [
+   {
+    "docId": "limits-resume-2page",
+    "itemType": "Section",
+    "itemId": "limits-resume-2page.0002",
+    "category": "education",
+    "position": 1,
+    "heading": {
+     "source": "Education",
+     "text": "Education"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0003",
+      "sectionId": "limits-resume-2page.0002",
+      "entryType": "education",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Example State University",
+        "text": "Example State University"
+       },
+       "topRight": {
+        "source": "Springfield, ST",
+        "text": "Springfield, ST"
+       },
+       "bottomLeft": {
+        "source": "Bachelor of Science in Computer Science",
+        "text": "Bachelor of Science in Computer Science"
+       },
+       "bottomRight": {
+        "source": "Aug. 2023 -- May 2027",
+        "text": "Aug. 2023 – May 2027"
+       }
+      },
+      "bullets": [],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ],
+  "experience": [
+   {
+    "docId": "limits-resume-2page",
+    "itemType": "Section",
+    "itemId": "limits-resume-2page.0004",
+    "category": "experience",
+    "position": 2,
+    "heading": {
+     "source": "Experience",
+     "text": "Experience"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0005",
+      "sectionId": "limits-resume-2page.0004",
+      "entryType": "role",
+      "position": 0,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern 1",
+        "text": "Software Engineering Intern 1"
+       },
+       "topRight": {
+        "source": "May 2020 -- Aug. 2020",
+        "text": "May 2020 – Aug. 2020"
+       },
+       "bottomLeft": {
+        "source": "Sample Company 1",
+        "text": "Sample Company 1"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0006",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0005",
+        "position": 0,
+        "source": "Built a data pipeline in \\textbf{Python}, cutting run time by 30\\%",
+        "text": "Built a data pipeline in Python, cutting run time by 30%"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0007",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0005",
+        "position": 1,
+        "source": "Designed an internal dashboard in \\textbf{Java}, for 40 daily users",
+        "text": "Designed an internal dashboard in Java, for 40 daily users"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0008",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0005",
+        "position": 2,
+        "source": "Automated the build system in \\textbf{Go}, with 95\\% test coverage",
+        "text": "Automated the build system in Go, with 95% test coverage"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0009",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0005",
+        "position": 3,
+        "source": "Reduced a REST service in \\textbf{TypeScript}, saving 6 hours a week",
+        "text": "Reduced a REST service in TypeScript, saving 6 hours a week"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0010",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0005",
+        "position": 4,
+        "source": "Improved the test suite in \\textbf{SQL}, across 3 teams",
+        "text": "Improved the test suite in SQL, across 3 teams"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0011",
+      "sectionId": "limits-resume-2page.0004",
+      "entryType": "role",
+      "position": 1,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern 2",
+        "text": "Software Engineering Intern 2"
+       },
+       "topRight": {
+        "source": "May 2021 -- Aug. 2021",
+        "text": "May 2021 – Aug. 2021"
+       },
+       "bottomLeft": {
+        "source": "Sample Company 2",
+        "text": "Sample Company 2"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0012",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0011",
+        "position": 0,
+        "source": "Designed an internal dashboard in \\textbf{Java}, for 40 daily users",
+        "text": "Designed an internal dashboard in Java, for 40 daily users"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0013",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0011",
+        "position": 1,
+        "source": "Automated the build system in \\textbf{Go}, with 95\\% test coverage",
+        "text": "Automated the build system in Go, with 95% test coverage"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0014",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0011",
+        "position": 2,
+        "source": "Reduced a REST service in \\textbf{TypeScript}, saving 6 hours a week",
+        "text": "Reduced a REST service in TypeScript, saving 6 hours a week"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0015",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0011",
+        "position": 3,
+        "source": "Improved the test suite in \\textbf{SQL}, across 3 teams",
+        "text": "Improved the test suite in SQL, across 3 teams"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0016",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0011",
+        "position": 4,
+        "source": "Migrated a caching layer in \\textbf{Docker}, handling 2,000 requests a minute",
+        "text": "Migrated a caching layer in Docker, handling 2,000 requests a minute"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0017",
+      "sectionId": "limits-resume-2page.0004",
+      "entryType": "role",
+      "position": 2,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern 3",
+        "text": "Software Engineering Intern 3"
+       },
+       "topRight": {
+        "source": "May 2022 -- Aug. 2022",
+        "text": "May 2022 – Aug. 2022"
+       },
+       "bottomLeft": {
+        "source": "Sample Company 3",
+        "text": "Sample Company 3"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0018",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0017",
+        "position": 0,
+        "source": "Automated the build system in \\textbf{Go}, with 95\\% test coverage",
+        "text": "Automated the build system in Go, with 95% test coverage"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0019",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0017",
+        "position": 1,
+        "source": "Reduced a REST service in \\textbf{TypeScript}, saving 6 hours a week",
+        "text": "Reduced a REST service in TypeScript, saving 6 hours a week"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0020",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0017",
+        "position": 2,
+        "source": "Improved the test suite in \\textbf{SQL}, across 3 teams",
+        "text": "Improved the test suite in SQL, across 3 teams"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0021",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0017",
+        "position": 3,
+        "source": "Migrated a caching layer in \\textbf{Docker}, handling 2,000 requests a minute",
+        "text": "Migrated a caching layer in Docker, handling 2,000 requests a minute"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0022",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0017",
+        "position": 4,
+        "source": "Tested a scheduling tool in \\textbf{Kubernetes}, with zero downtime",
+        "text": "Tested a scheduling tool in Kubernetes, with zero downtime"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0023",
+      "sectionId": "limits-resume-2page.0004",
+      "entryType": "role",
+      "position": 3,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern 4",
+        "text": "Software Engineering Intern 4"
+       },
+       "topRight": {
+        "source": "May 2023 -- Aug. 2023",
+        "text": "May 2023 – Aug. 2023"
+       },
+       "bottomLeft": {
+        "source": "Sample Company 4",
+        "text": "Sample Company 4"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0024",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0023",
+        "position": 0,
+        "source": "Reduced a REST service in \\textbf{TypeScript}, saving 6 hours a week",
+        "text": "Reduced a REST service in TypeScript, saving 6 hours a week"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0025",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0023",
+        "position": 1,
+        "source": "Improved the test suite in \\textbf{SQL}, across 3 teams",
+        "text": "Improved the test suite in SQL, across 3 teams"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0026",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0023",
+        "position": 2,
+        "source": "Migrated a caching layer in \\textbf{Docker}, handling 2,000 requests a minute",
+        "text": "Migrated a caching layer in Docker, handling 2,000 requests a minute"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0027",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0023",
+        "position": 3,
+        "source": "Tested a scheduling tool in \\textbf{Kubernetes}, with zero downtime",
+        "text": "Tested a scheduling tool in Kubernetes, with zero downtime"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0028",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0023",
+        "position": 4,
+        "source": "Documented the onboarding guide in \\textbf{React}, for a class of 120",
+        "text": "Documented the onboarding guide in React, for a class of 120"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0029",
+      "sectionId": "limits-resume-2page.0004",
+      "entryType": "role",
+      "position": 4,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern 5",
+        "text": "Software Engineering Intern 5"
+       },
+       "topRight": {
+        "source": "May 2024 -- Aug. 2024",
+        "text": "May 2024 – Aug. 2024"
+       },
+       "bottomLeft": {
+        "source": "Sample Company 5",
+        "text": "Sample Company 5"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0030",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0029",
+        "position": 0,
+        "source": "Improved the test suite in \\textbf{SQL}, across 3 teams",
+        "text": "Improved the test suite in SQL, across 3 teams"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0031",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0029",
+        "position": 1,
+        "source": "Migrated a caching layer in \\textbf{Docker}, handling 2,000 requests a minute",
+        "text": "Migrated a caching layer in Docker, handling 2,000 requests a minute"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0032",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0029",
+        "position": 2,
+        "source": "Tested a scheduling tool in \\textbf{Kubernetes}, with zero downtime",
+        "text": "Tested a scheduling tool in Kubernetes, with zero downtime"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0033",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0029",
+        "position": 3,
+        "source": "Documented the onboarding guide in \\textbf{React}, for a class of 120",
+        "text": "Documented the onboarding guide in React, for a class of 120"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0034",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0029",
+        "position": 4,
+        "source": "Deployed a metrics exporter in \\textbf{Terraform}, cutting run time by 30\\%",
+        "text": "Deployed a metrics exporter in Terraform, cutting run time by 30%"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0035",
+      "sectionId": "limits-resume-2page.0004",
+      "entryType": "role",
+      "position": 5,
+      "fields": {
+       "topLeft": {
+        "source": "Software Engineering Intern 6",
+        "text": "Software Engineering Intern 6"
+       },
+       "topRight": {
+        "source": "May 2025 -- Aug. 2025",
+        "text": "May 2025 – Aug. 2025"
+       },
+       "bottomLeft": {
+        "source": "Sample Company 6",
+        "text": "Sample Company 6"
+       },
+       "bottomRight": {
+        "source": "Remote",
+        "text": "Remote"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0036",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0035",
+        "position": 0,
+        "source": "Migrated a caching layer in \\textbf{Docker}, handling 2,000 requests a minute",
+        "text": "Migrated a caching layer in Docker, handling 2,000 requests a minute"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0037",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0035",
+        "position": 1,
+        "source": "Tested a scheduling tool in \\textbf{Kubernetes}, with zero downtime",
+        "text": "Tested a scheduling tool in Kubernetes, with zero downtime"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0038",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0035",
+        "position": 2,
+        "source": "Documented the onboarding guide in \\textbf{React}, for a class of 120",
+        "text": "Documented the onboarding guide in React, for a class of 120"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0039",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0035",
+        "position": 3,
+        "source": "Deployed a metrics exporter in \\textbf{Terraform}, cutting run time by 30\\%",
+        "text": "Deployed a metrics exporter in Terraform, cutting run time by 30%"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0040",
+        "sectionId": "limits-resume-2page.0004",
+        "entryId": "limits-resume-2page.0035",
+        "position": 4,
+        "source": "Profiled a search index in \\textbf{AWS Lambda}, for 40 daily users",
+        "text": "Profiled a search index in AWS Lambda, for 40 daily users"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ],
+  "projects": [
+   {
+    "docId": "limits-resume-2page",
+    "itemType": "Section",
+    "itemId": "limits-resume-2page.0041",
+    "category": "projects",
+    "position": 3,
+    "heading": {
+     "source": "Projects",
+     "text": "Projects"
+    },
+    "unclassified": false,
+    "entries": [
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0042",
+      "sectionId": "limits-resume-2page.0041",
+      "entryType": "project",
+      "position": 0,
+      "fields": {
+       "left": {
+        "source": "\\textbf{Project 1} $|$ \\emph{Python, SQL}",
+        "text": "Project 1 | Python, SQL"
+       },
+       "right": {
+        "source": "2024",
+        "text": "2024"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0043",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0042",
+        "position": 0,
+        "source": "Migrated a caching layer in \\textbf{Docker}, handling 2,000 requests a minute",
+        "text": "Migrated a caching layer in Docker, handling 2,000 requests a minute"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0044",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0042",
+        "position": 1,
+        "source": "Tested a scheduling tool in \\textbf{Kubernetes}, with zero downtime",
+        "text": "Tested a scheduling tool in Kubernetes, with zero downtime"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0045",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0042",
+        "position": 2,
+        "source": "Documented the onboarding guide in \\textbf{React}, for a class of 120",
+        "text": "Documented the onboarding guide in React, for a class of 120"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0046",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0042",
+        "position": 3,
+        "source": "Deployed a metrics exporter in \\textbf{Terraform}, cutting run time by 30\\%",
+        "text": "Deployed a metrics exporter in Terraform, cutting run time by 30%"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0047",
+      "sectionId": "limits-resume-2page.0041",
+      "entryType": "project",
+      "position": 1,
+      "fields": {
+       "left": {
+        "source": "\\textbf{Project 2} $|$ \\emph{Python, SQL}",
+        "text": "Project 2 | Python, SQL"
+       },
+       "right": {
+        "source": "2024",
+        "text": "2024"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0048",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0047",
+        "position": 0,
+        "source": "Tested a scheduling tool in \\textbf{Kubernetes}, with zero downtime",
+        "text": "Tested a scheduling tool in Kubernetes, with zero downtime"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0049",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0047",
+        "position": 1,
+        "source": "Documented the onboarding guide in \\textbf{React}, for a class of 120",
+        "text": "Documented the onboarding guide in React, for a class of 120"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0050",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0047",
+        "position": 2,
+        "source": "Deployed a metrics exporter in \\textbf{Terraform}, cutting run time by 30\\%",
+        "text": "Deployed a metrics exporter in Terraform, cutting run time by 30%"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0051",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0047",
+        "position": 3,
+        "source": "Profiled a search index in \\textbf{AWS Lambda}, for 40 daily users",
+        "text": "Profiled a search index in AWS Lambda, for 40 daily users"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0052",
+      "sectionId": "limits-resume-2page.0041",
+      "entryType": "project",
+      "position": 2,
+      "fields": {
+       "left": {
+        "source": "\\textbf{Project 3} $|$ \\emph{Python, SQL}",
+        "text": "Project 3 | Python, SQL"
+       },
+       "right": {
+        "source": "2024",
+        "text": "2024"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0053",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0052",
+        "position": 0,
+        "source": "Documented the onboarding guide in \\textbf{React}, for a class of 120",
+        "text": "Documented the onboarding guide in React, for a class of 120"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0054",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0052",
+        "position": 1,
+        "source": "Deployed a metrics exporter in \\textbf{Terraform}, cutting run time by 30\\%",
+        "text": "Deployed a metrics exporter in Terraform, cutting run time by 30%"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0055",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0052",
+        "position": 2,
+        "source": "Profiled a search index in \\textbf{AWS Lambda}, for 40 daily users",
+        "text": "Profiled a search index in AWS Lambda, for 40 daily users"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0056",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0052",
+        "position": 3,
+        "source": "Refactored a data pipeline in \\textbf{Python}, with 95\\% test coverage",
+        "text": "Refactored a data pipeline in Python, with 95% test coverage"
+       }
+      ],
+      "subEntries": []
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "Entry",
+      "itemId": "limits-resume-2page.0057",
+      "sectionId": "limits-resume-2page.0041",
+      "entryType": "project",
+      "position": 3,
+      "fields": {
+       "left": {
+        "source": "\\textbf{Project 4} $|$ \\emph{Python, SQL}",
+        "text": "Project 4 | Python, SQL"
+       },
+       "right": {
+        "source": "2024",
+        "text": "2024"
+       }
+      },
+      "bullets": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0058",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0057",
+        "position": 0,
+        "source": "Deployed a metrics exporter in \\textbf{Terraform}, cutting run time by 30\\%",
+        "text": "Deployed a metrics exporter in Terraform, cutting run time by 30%"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0059",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0057",
+        "position": 1,
+        "source": "Profiled a search index in \\textbf{AWS Lambda}, for 40 daily users",
+        "text": "Profiled a search index in AWS Lambda, for 40 daily users"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0060",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0057",
+        "position": 2,
+        "source": "Refactored a data pipeline in \\textbf{Python}, with 95\\% test coverage",
+        "text": "Refactored a data pipeline in Python, with 95% test coverage"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Bullet",
+        "itemId": "limits-resume-2page.0061",
+        "sectionId": "limits-resume-2page.0041",
+        "entryId": "limits-resume-2page.0057",
+        "position": 3,
+        "source": "Monitored an internal dashboard in \\textbf{Java}, saving 6 hours a week",
+        "text": "Monitored an internal dashboard in Java, saving 6 hours a week"
+       }
+      ],
+      "subEntries": []
+     }
+    ],
+    "bullets": [],
+    "skillCategories": []
+   }
+  ],
+  "technical_skills": [
+   {
+    "docId": "limits-resume-2page",
+    "itemType": "Section",
+    "itemId": "limits-resume-2page.0062",
+    "category": "technical_skills",
+    "position": 4,
+    "heading": {
+     "source": "Technical Skills",
+     "text": "Technical Skills"
+    },
+    "unclassified": false,
+    "entries": [],
+    "bullets": [],
+    "skillCategories": [
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "SkillCategory",
+      "itemId": "limits-resume-2page.0063",
+      "sectionId": "limits-resume-2page.0062",
+      "position": 0,
+      "name": {
+       "source": "Languages",
+       "text": "Languages"
+      },
+      "skills": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0064",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0063",
+        "position": 0,
+        "source": "Python",
+        "text": "Python"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0065",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0063",
+        "position": 1,
+        "source": "Java",
+        "text": "Java"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0066",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0063",
+        "position": 2,
+        "source": "Go",
+        "text": "Go"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0067",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0063",
+        "position": 3,
+        "source": "SQL",
+        "text": "SQL"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0068",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0063",
+        "position": 4,
+        "source": "TypeScript",
+        "text": "TypeScript"
+       }
+      ]
+     },
+     {
+      "docId": "limits-resume-2page",
+      "itemType": "SkillCategory",
+      "itemId": "limits-resume-2page.0069",
+      "sectionId": "limits-resume-2page.0062",
+      "position": 1,
+      "name": {
+       "source": "Tools",
+       "text": "Tools"
+      },
+      "skills": [
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0070",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0069",
+        "position": 0,
+        "source": "Git",
+        "text": "Git"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0071",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0069",
+        "position": 1,
+        "source": "Docker",
+        "text": "Docker"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0072",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0069",
+        "position": 2,
+        "source": "Terraform",
+        "text": "Terraform"
+       },
+       {
+        "docId": "limits-resume-2page",
+        "itemType": "Skill",
+        "itemId": "limits-resume-2page.0073",
+        "sectionId": "limits-resume-2page.0062",
+        "skillCategoryId": "limits-resume-2page.0069",
+        "position": 3,
+        "source": "AWS",
+        "text": "AWS"
+       }
+      ]
+     }
+    ]
+   }
+  ]
+ },
+ "unclassified": [
+  {
+   "docId": "limits-resume-2page",
+   "itemType": "UnclassifiedSection",
+   "itemId": "limits-resume-2page.0074",
+   "position": 5,
+   "heading": {
+    "source": "Volunteer Work",
+    "text": "Volunteer Work"
+   },
+   "reason": "unknown_heading",
+   "source": "\\resumeSubHeadingListStart\n    \\resumeItem{Profiled a search index in \\textbf{AWS Lambda}, for 40 daily users}\n    \\resumeItem{Refactored a data pipeline in \\textbf{Python}, with 95\\% test coverage}\n    \\resumeItem{Monitored an internal dashboard in \\textbf{Java}, saving 6 hours a week}\n    \\resumeItem{Built the build system in \\textbf{Go}, across 3 teams}\n    \\resumeItem{Designed a REST service in \\textbf{TypeScript}, handling 2,000 requests a minute}\n    \\resumeItem{Automated the test suite in \\textbf{SQL}, with zero downtime}\n    \\resumeItem{Reduced a caching layer in \\textbf{Docker}, for a class of 120}\n    \\resumeItem{Improved a scheduling tool in \\textbf{Kubernetes}, cutting run time by 30\\%}\n  \\resumeSubHeadingListEnd",
+   "text": "Profiled a search index in AWS Lambda, for 40 daily users Refactored a data pipeline in Python, with 95% test coverage Monitored an internal dashboard in Java, saving 6 hours a week Built the build system in Go, across 3 teams Designed a REST service in TypeScript, handling 2,000 requests a minute Automated the test suite in SQL, with zero downtime Reduced a caching layer in Docker, for a class of 120 Improved a scheduling tool in Kubernetes, cutting run time by 30%",
+   "unclassified": true
+  }
+ ]
+}

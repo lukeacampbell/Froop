@@ -42,7 +42,7 @@ A change is gated on L0 to L3 in CI. L4 never runs on a pull request, because it
 
 ## Automating the live run (L4), as planned
 
-They are built as OPS-T14 and OPS-T15 (build-and-operation plan, `Planned` 2026-12-08).
+They are built as OPS-T14 (Done 2026-12-08, `scripts/smoke_dev.py`) and OPS-T15 (`.github/workflows/smoke.yml`, In Progress until its role is applied, AWS-51).
 
 - **Authentication.** The workflow assumes a dedicated smoke role by GitHub OIDC (same pattern as OPS-T06; no stored AWS keys). The role may only act on the dev stack. The test Cognito user is created at the start of the run with a generated one-time password that lives in memory, and it is deleted at the end. No test password is kept in the repository, in CI settings, or in logs. Whether the dev app client allows a script sign-in flow, or the run uses the hosted-UI code flow as AWS-37 did, is an open question for Graham (OPS-T14).
 - **Email.** SES is in the sandbox, so the run sends only to an address already verified. That address comes from a `froop-dev` environment variable at run time and is never written in the repository or in logs. The run checks the send by the Match delivery state and the Notifier's log counts, not by reading a mailbox. A person opens the real email once, for the demo.

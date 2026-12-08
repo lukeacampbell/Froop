@@ -71,13 +71,13 @@ Steps: subscribe after postings exist; then add one new posting
 Expected: backfill matches are daily and send no instant email; only the new posting sends an instant email. Offline twin: `JDM-TC-18`.
 Status: Not Run
 
-### SYS-TC-09: Regeneration is accepted but not yet consumed
+### SYS-TC-09: Regeneration makes a new PDF without email
 Covers: WEB-T10, JDM-T09, JDM-I05
 Type: e2e
-Preconditions: SYS-TC-06; JDM-T09 deployed (In Progress, PR #126)
+Preconditions: SYS-TC-06; JDM-T09 deployed (#126, Done)
 Steps: `POST` a regeneration request for a match
-Expected: once PR #126 is deployed, a new PDF at the next generation, with no email and the previous PDF kept. Before that, the request is stored as pending, with no new PDF and no error.
-Status: Not Run
+Expected: a new PDF at the next generation, with no email and the previous PDF kept.
+Status: Pass
 
 ### SYS-TC-10: Delete the bank; the data is gone
 Covers: WEB-T06, WEB-012, DB-T01, EB-T01
@@ -176,5 +176,5 @@ Status: Not Run
 ## Coverage gaps to carry to Phase 3 review
 
 - Per-criterion mapping: each plan covers tasks by criteria range; OPS-T18 checks it by script.
-- JDM-T03 is Done (2026-12-08; criteria amended for the fixed feed, accepted by Luke Campbell). JDM-T09 is In Progress (PR #126); its live case is SYS-TC-09. JDM-T04 is Superseded (JDM-013), so it has no cases.
+- JDM-T03 is Done (2026-12-08; criteria amended for the fixed feed, accepted by Luke Campbell). JDM-T09 is Done; its live case SYS-TC-09 passed in OPS-T14's smoke run (2026-12-08). JDM-T04 is Superseded (JDM-013), so it has no cases.
 - No test yet for a Matcher that never leaves "waiting for recovery" (SYS-TC-04) other than the manual note.

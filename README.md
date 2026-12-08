@@ -11,13 +11,13 @@
 
 | Area | Done | In progress | Planned | Blocked |
 |---|---|---|---|---|
-| Experience bank (Ryan) | 10/12 | 1 | 1 | 0 |
-| Delivery (Ryan) | 6/7 | 1 | 0 | 0 |
+| Experience bank (Ryan) | 11/12 | 1 | 0 | 0 |
+| Delivery (Ryan) | 6/8 | 1 | 1 | 0 |
 | Web app & API (Graham) | 15/17 | 2 | 0 | 0 |
-| Discovery & matching (Luke) | 1/13 | 6 | 0 | 6 |
-| Database (shared) | 2/3 | 1 | 0 | 0 |
-| Build & operation (shared) | 4/13 | 7 | 1 | 1 |
-| **Total** | **38/65** | **18** | **2** | **7** |
+| Discovery & matching (Luke) | 3/13 | 4 | 0 | 6 |
+| Database (shared) | 3/3 | 0 | 0 | 0 |
+| Build & operation (shared) | 6/13 | 6 | 0 | 1 |
+| **Total** | **44/66** | **14** | **1** | **7** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 
@@ -27,11 +27,11 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 |---|---|---|---|
 | Account and manual steps | 10/12 | 2 | 0 |
 | GitHub settings | 2/5 | 2 | 0 |
-| Code merged before first apply | 4/9 | 4 | 1 |
-| Terraform applies | 8/11 | 1 | 1 |
+| Code merged before first apply | 5/9 | 3 | 1 |
+| Terraform applies | 9/11 | 0 | 1 |
 | End-to-end smoke test | 1/7 | 2 | 0 |
-| Blockers and risks resolved | 3/7 | 1 | 1 |
-| **Total** | **28/51** | **11** | **3** |
+| Blockers and risks resolved | 4/7 | 0 | 1 |
+| **Total** | **31/51** | **9** | **3** |
 
 **Blocking the demo**
 

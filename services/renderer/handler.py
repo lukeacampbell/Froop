@@ -139,6 +139,7 @@ def _ranked_ids(message):
         for ranked in message.get(key, []):
             ids.append(ranked[id_key])
             ids += [b["bulletId"] for b in ranked.get("rankedBullets", [])]
+    ids += [b["bulletId"] for b in message.get("rankedSectionBullets", [])]  # DEL-T08, optional
     for ranked in message.get("skills", []):
         ids.append(ranked["category"])
         ids += list(ranked.get("rankedSkills", []))

@@ -403,3 +403,21 @@ def test_handler_errors_are_logged_with_the_request_id(env, monkeypatch, capsys)
     [entry] = _stdout_lines(capsys)
     assert (entry["service"], entry["level"], entry["requestId"], entry["errorType"], entry["messageId"]) == (
         "renderer", "ERROR", "lambda-req-7", "UnsupportedMessage", "m1")
+
+# DEL-T08 criterion 3: the optional rankedSectionBullets is checked against the bank -----------------------------
+
+def test_t08_3_section_bullet_ids_are_accepted_and_passed_to_the_renderer(env):
+    add_match(env["table"])
+    seen = []
+    section_bullet = sample_items(DOC)[6]["itemId"]
+    msg = message(rankedSectionBullets=[{"bulletId": section_bullet, "score": 0.4}])
+    assert env["run"](msg, render_fn=lambda bank, m: seen.append(m["rankedSectionBullets"]) or b"%PDF") == "rendered"
+    assert seen == [[{"bulletId": section_bullet, "score": 0.4}]]
+
+
+def test_t08_3_an_unknown_section_bullet_id_is_skipped_like_other_ranked_ids(env):
+    add_match(env["table"])
+    msg = message(rankedSectionBullets=[{"bulletId": f"{DOC}.9999", "score": 0.4}])
+    assert env["run"](msg) == "skipped" and env["rendered"] == []
+    m = match_of(env)
+    assert (m["renderStatus"], m["renderReason"]) == ("skipped", "bank_replaced")

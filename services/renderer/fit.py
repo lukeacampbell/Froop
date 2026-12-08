@@ -11,7 +11,7 @@
    candidate with the lowest effective score (never a required one), then render again.
 
 `bank` is experience_bank's get_bank result; `ranking` is the JDM-I03 render
-payload (rankedExperiences, rankedProjects, skills). Settings are environment
+payload (rankedExperiences, rankedProjects, skills, and the optional rankedSectionBullets, DEL-T08). Settings are environment
 variables, so they can be tuned without a code change (OPS-I01).
 """
 import math
@@ -68,8 +68,14 @@ class _Candidate:
     lines: int
     score: float = 0.0
     entry_id: str = None  # bullets: the entry they belong to
+    section_id: str = None  # bullets with no entry (DEL-T08): the section they sit directly under
     order: int = 0
     effective: float = 0.0
+
+    @property
+    def group(self):
+        """What `decay^n` counts bullets within: the entry, or the section for a bullet with no entry (DEL-T08)."""
+        return self.entry_id or self.section_id
 
 
 @dataclass
@@ -82,7 +88,7 @@ class _Page:
     items: set = field(default_factory=set)  # bullet, skill-category, and possible item IDs
     required: set = field(default_factory=set)
     included: list = field(default_factory=list)  # (candidate, effective score), in order of inclusion
-    taken: dict = field(default_factory=dict)  # entry ID -> bullets taken
+    taken: dict = field(default_factory=dict)  # entry ID (or section ID, DEL-T08) -> bullets taken
 
     def heading_cost(self, category, entry_id=None):
         cost = 0 if category in self.sections else self.settings.section_lines
@@ -106,8 +112,8 @@ class _Page:
             self.entries.add(entry_id)
             entry_id = self.index["parent"].get(entry_id)
         self.items.add(candidate.item_id)
-        if candidate.entry_id:
-            self.taken[candidate.entry_id] = self.taken.get(candidate.entry_id, 0) + 1
+        if candidate.group:
+            self.taken[candidate.group] = self.taken.get(candidate.group, 0) + 1
         if required:
             self.required.add(candidate.item_id)
         else:
@@ -153,7 +159,7 @@ def select(bank, ranking, settings):
     likely = _likely_candidates(ranking, index, settings, page)
     while True:
         for candidate in likely:
-            n = page.taken.get(candidate.entry_id, 0) if candidate.entry_id else 0
+            n = page.taken.get(candidate.group, 0) if candidate.group else 0
             candidate.effective = candidate.score * settings.decay ** n
         fitting = [c for c in likely if page.lines + page.cost(c) <= settings.line_budget]
         if not fitting:
@@ -175,8 +181,8 @@ def prune_one(page):
     lowest = min(range(len(page.included)), key=lambda i: (page.included[i][1], -i))
     candidate, _ = page.included.pop(lowest)
     page.items.discard(candidate.item_id)
-    if candidate.entry_id:
-        page.taken[candidate.entry_id] -= 1
+    if candidate.group:
+        page.taken[candidate.group] -= 1
     return True
 
 
@@ -221,15 +227,17 @@ def _index(bank):
         for sub in entry.get("subEntries", []):
             walk(sub, category, entry["itemId"])
 
-    skill_lines = {}
+    skill_lines, section_bullets = {}, {}
     for category, sections in bank.get("sections", {}).items():
         for section in sections:
+            for b in section.get("bullets", []):
+                section_bullets[b["itemId"]] = (section["itemId"], category, b)
             for e in section.get("entries", []):
                 walk(e, category)
             for c in section.get("skillCategories", []):
                 skill_lines[c["itemId"]] = c
     return {"entries": entries, "parent": parent, "owner": owner, "category": category_of_entry,
-            "skills": skill_lines}
+            "skills": skill_lines, "section_bullets": section_bullets}
 
 
 def _lines(text, settings):
@@ -248,6 +256,12 @@ def _ranked_entries(ranking, index):
             entry_id = ranked.get(id_key)
             if entry_id in index["entries"]:
                 yield entry_id, ranked
+
+
+def _section_bullet(bullet_id, score, index, settings, order):
+    section_id, category, bullet = index["section_bullets"][bullet_id]
+    return _Candidate("bullet", bullet_id, category, _lines(bullet["text"], settings), score=score,
+                      section_id=section_id, order=order)
 
 
 def _required(bank, ranking, index, settings):
@@ -272,6 +286,11 @@ def _likely_candidates(ranking, index, settings, page):
             if index["owner"].get(b["bulletId"], (None,))[0] == entry_id and b["bulletId"] not in page.required:
                 order += 1
                 candidates.append(_bullet(b["bulletId"], entry_id, b["score"], index, settings, order))
+    for b in ranking.get("rankedSectionBullets", []):  # DEL-T08: bullets with no role or project
+        found = index["section_bullets"].get(b.get("bulletId"))
+        if found and found[1] in ("experience", "projects") and b["bulletId"] not in page.required:
+            order += 1
+            candidates.append(_section_bullet(b["bulletId"], b["score"], index, settings, order))
     for ranked in ranking.get("skills", []):
         line = index["skills"].get(ranked.get("category"))
         if line:

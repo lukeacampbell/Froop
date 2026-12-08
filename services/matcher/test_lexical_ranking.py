@@ -373,7 +373,8 @@ def test_jdm_t14_c7_logs_carry_ranker_mode_safely_and_emit_lexical_rankings_metr
         emit=lambda _: None,
     )
     assert res == {"batchItemFailures": []}
-    assert emitted == [("LexicalRankings", 1, {"namespace": "Froop/Matcher", "unit": "Count"})]
+    # JDM-T10 (#120) also emits WorkAgeSeconds from the ranker; this criterion checks LexicalRankings.
+    assert [e for e in emitted if e[0] == "LexicalRankings"] == [("LexicalRankings", 1, {"namespace": "Froop/Matcher", "unit": "Count"})]
     assert len(ranker_logs) == 1
     rlog = json.loads(ranker_logs[0])
     hlog = json.loads(handler_logs[0])

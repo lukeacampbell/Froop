@@ -264,6 +264,19 @@ behavior and tests; amend dev deployment configuration; then implement subscript
 backfill and per-user matching work, followed by budget/ranking/render handoff.
 The already merged implementation does not yet implement these revisions.
 
+### JDM-016: Metrics and logs through froop_logging; Matcher input bound (Proposed, 2026-12-07)
+Status: Proposed. Written by Ryan Fusco's agent while Luke Campbell is out; Luke (or Graham) should review. Not accepted by anyone.
+
+What `JDM-T10` criterion 3 and `OPS-Q15` led to, and what the code taught:
+
+- **Who emits what.** The reservation package (`libs/froop_budget`) emits `BedrockSpendMicroUsd` once per newly reserved call (the reserved upper bound, in micro-USD, never on `already_reserved`) and `DeferredWork` once per deferral, both with a `Caller` dimension. A metric failure is logged and never changes a reservation's result. The parser therefore also emits spend now. The Matcher emits `Matches` (one per committed match) and `InvalidRankingOutput` (one per rejected model output), the scraper emits `PostingsFound`; all are standard metrics with no dimensions, as `OPS-T08` and the dashboard expect.
+- **Not standard, still emitted.** `FailedRecords` (scraper and Matcher) keeps its `FunctionName` dimension because the `froop-dev-*` error alarms read it. `RecordsProcessed`, `RecoveryPages`, `RecoverySweepSeconds`, `WorkAgeSeconds` (age of the work when ranking starts) and `ExpiredPostings` are custom `Froop/Matcher` metrics. `ExpiredPostings` lost its `sourceId` dimension: `emit_metric` refuses identity keys as dimensions, and `sourceId` stays a log field.
+- **Spend is an upper bound.** `BedrockSpendMicroUsd` is the reserved bound (OPS-002 conservative accounting), not billed cost, so the alarms at 80 percent of the caps trip early by design.
+- **Other Matcher log lines.** `ranking_lease.py` (record failures, now with error type and file:line only), `match_dispatch.py` and `render_handoff.py` also write through `froop_logging` now, with codes and hashed keys only, so every Matcher line carries `service`, `environment` and, where known, `requestId`.
+- **Numbers read back from DynamoDB are `Decimal`.** `WorkAgeSeconds` subtracts the item's `createdAt` (a `Decimal`) from Lambda's `time.time()` (a `float`), which raises `TypeError` unless both are converted to `float` first. Luke's review of #120 caught it, and a test now uses a float clock with a `Decimal` `createdAt`. Any new arithmetic on read-back numbers needs the same conversion.
+- **Criterion 4 (operating instructions)** is not written by this change; it is #121.
+- **Matcher input bound (lesson from #119).** `MATCHER_MAX_INPUT_TOKENS` is sized for the UTF-8 byte fallback, because Nova Micro rejects `CountTokens`, so the Matcher reserves with `len(json bytes) + MATCHER_REQUEST_OVERHEAD_TOKENS` instead of a real token count. That over-counts, so a real posting plus bank can exceed a bound that a true token count would pass. Revisit the bound, and switch back to `CountTokens`, if the model changes.
+
 ### JDM-017: Contingency: rank without Bedrock when the account has no Bedrock quota (Option A Accepted, Option B Proposed, 2026-12-07)
 Status: Option A (lexical ranking fallback, JDM-T14): Accepted by: Luke Campbell (2026-12-07), as JDM owner (via Antigravity at Luke's instruction). Proposed by Ryan Fusco (2026-12-07). Option B (external LLM API, JDM-T15): Proposed (2026-12-07, Ryan Fusco); needs all three owners (OPS-I03 amendment, third-party text sharing, and a provider key), so don't build on Option B unless agreed.
 

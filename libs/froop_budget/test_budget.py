@@ -281,3 +281,36 @@ def test_malformed_pricing_fails_closed_without_crashing(db, monkeypatch, caplog
     assert configured.reserve("alice", "bad-pricing", 1, NOW) == {"status": "blocked_configuration"}
     assert "invalid_bedrock_pricing" in caplog.text
     assert "input_per_1000" not in caplog.text
+
+
+# JDM-T10 criterion 3 / OPS-Q15: spend and deferral metrics come from the reservation package.
+
+def test_ops_q15_each_new_reservation_emits_spend_once_with_caller(db):
+    seen = []
+    matcher = budget(db, caller="matcher", metric=lambda *a, **k: seen.append((a, k)))
+    assert matcher.reserve("alice", "m:1", 40, NOW) == {"status": "reserved"}
+    assert matcher.reserve("alice", "m:1", 40, NOW) == {"status": "already_reserved"}  # no second charge
+    assert seen == [(("BedrockSpendMicroUsd", 40), {"dimensions": {"Caller": "matcher"}})]
+
+
+def test_ops_q15_deferral_emits_deferred_work_and_no_spend(db):
+    seen = []
+    matcher = budget(db, caps=Caps(10, 200, 300), metric=lambda *a, **k: seen.append(a))
+    assert matcher.reserve("alice", "m:1", 10, NOW)["status"] == "reserved"
+    assert matcher.reserve("alice", "m:2", 1, NOW)["status"] == "deferred"
+    assert seen == [("BedrockSpendMicroUsd", 10), ("DeferredWork", 1)]
+
+
+def test_ops_q15_standard_emf_line_and_a_failing_metric_never_blocks(db, capsys):
+    budget(db, caller="parser").reserve("alice", "p:1", 7, NOW)
+    emf = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert emf["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Bedrock"
+    assert emf["BedrockSpendMicroUsd"] == 7 and emf["Caller"] == "parser"
+
+    def boom(*_a, **_k):
+        raise RuntimeError("private text")
+    assert budget(db, metric=boom).reserve("alice", "p:2", 7, NOW) == {"status": "reserved"}
+    line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert line["message"] == "metric_failed" and line["level"] == "ERROR" and line["component"] == "budget"
+    assert "service" in line and "environment" in line
+    assert "private text" not in json.dumps(line)

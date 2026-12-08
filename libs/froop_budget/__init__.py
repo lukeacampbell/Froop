@@ -13,6 +13,7 @@ from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
 import froop_keys as keys
+from froop_logging import Logger, emit_metric
 
 
 class PriceUnknown(LookupError):
@@ -106,7 +107,8 @@ class Budget:
     A transport exception never authorizes a call, even if the write committed.
     """
 
-    def __init__(self, client, table_name, *, caps, pricing, pricing_version, region, model_id, caller):
+    def __init__(self, client, table_name, *, caps, pricing, pricing_version, region, model_id, caller,
+                 metric=emit_metric):
         if not all(isinstance(value, str) and value for value in (table_name, region, model_id, caller)):
             raise ValueError("table_name, region, model_id and caller must be nonempty strings")
         self._client = client
@@ -117,6 +119,7 @@ class Budget:
         self._region = region
         self._model_id = model_id
         self._caller = caller
+        self._metric = metric
 
     def estimate_micro_usd(self, model_id, input_tokens, output_tokens):
         if model_id != self._model_id:
@@ -162,20 +165,35 @@ class Budget:
             try:
                 # A separate reserve() call must never reuse this SDK idempotency token.
                 self._client.transact_write_items(TransactItems=operations, ClientRequestToken=uuid4().hex)
-                return {"status": "reserved"}
+                return self._noted({"status": "reserved"}, amount)
             except ClientError as error:
                 code = error.response["Error"]["Code"]
                 reasons = {reason.get("Code", "None") for reason in error.response.get("CancellationReasons", [])}
                 if code == "TransactionCanceledException" and reasons <= _RETRYABLE_CANCELLATIONS:
                     outcome = self._denial(reservation_key, windows, amount)
                     if outcome is not None:
-                        return outcome
+                        return self._noted(outcome, amount)
                     if "TransactionConflict" not in reasons:
                         raise
                 elif code != "TransactionConflictException":
                     raise
                 if attempt == _MAX_TRANSACTION_ATTEMPTS - 1:
                     raise
+
+    def _noted(self, outcome, amount):
+        """OPS-Q15: one BedrockSpendMicroUsd per newly reserved call (its upper bound, which is
+        charged whether or not the call finishes) and one DeferredWork per deferral. Metrics never
+        change a reservation's result."""
+        name, value = {"reserved": ("BedrockSpendMicroUsd", amount), "deferred": ("DeferredWork", 1)}.get(
+            outcome["status"], (None, None))
+        if name:
+            try:
+                self._metric(name, value, dimensions={"Caller": self._caller})
+            except Exception as err:  # noqa: BLE001 - a metrics failure must not block or double a reservation
+                # OPS-T08: through froop_logging, so the line carries service and environment;
+                # exc= logs only the error's type and file:line, never its message.
+                Logger(self._caller).error("metric_failed", component="budget", exc=err)
+        return outcome
 
     def _windows(self, sub, now):
         hour = now.replace(minute=0, second=0, microsecond=0)

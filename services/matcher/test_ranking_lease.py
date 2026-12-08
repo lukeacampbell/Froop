@@ -148,8 +148,10 @@ def test_record_failure_logs_only_safe_fields(db, body, capsys):
     err = ClientError({"Error": {"Code": "ThrottlingException", "Message": "private text"}}, "TransactWriteItems")
     with patch.object(db[0], "transact_write_items", side_effect=err):
         process_match_batch(*db, event, lambda _: None, clock=lambda: 100, lease_seconds=30, max_attempts=2)
-    assert json.loads(capsys.readouterr().out) == {"event": "matcher_record_failed", "messageId": "delivery",
-                                                  "errorType": "ClientError", "awsErrorCode": "ThrottlingException"}
+    out = json.loads(capsys.readouterr().out)
+    assert (out["message"], out["level"], out["service"]) == ("matcher_record_failed", "ERROR", "matcher")
+    assert (out["messageId"], out["errorType"], out["awsErrorCode"]) == ("delivery", "ClientError", "ThrottlingException")
+    assert "private text" not in json.dumps(out) and out["errorAt"]  # file:line, never the message
 
 
 @pytest.mark.parametrize("kind,fields,ident", [

@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-08
 
-**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered).
+**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08), and the test automation tasks OPS-T14 to OPS-T19 are `Planned`.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
 | Discovery & matching (Luke) | 5/14 | 6 | 0 | 3 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
-| Build & operation (shared) | 6/13 | 6 | 0 | 1 |
-| **Total** | **50/67** | **13** | **0** | **4** |
+| Build & operation (shared) | 6/19 | 6 | 6 | 1 |
+| **Total** | **50/73** | **13** | **6** | **4** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done. The dev runbook (OPS-T10) is merged in #81 and waits on a teammate following it from a fresh clone (AWS-12).
 

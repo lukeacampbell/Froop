@@ -264,8 +264,8 @@ behavior and tests; amend dev deployment configuration; then implement subscript
 backfill and per-user matching work, followed by budget/ranking/render handoff.
 The already merged implementation does not yet implement these revisions.
 
-### JDM-016: Metrics and logs through froop_logging; Matcher input bound (Proposed, 2026-12-07)
-Status: Proposed. Written by Ryan Fusco's agent while Luke Campbell is out; Luke (or Graham) should review. Not accepted by anyone.
+### JDM-016: Metrics and logs through froop_logging; Matcher input bound (Accepted, 2026-12-08)
+Status: Accepted. Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Luke Campbell (2026-12-08, reported by Ryan Fusco); built in #120, merged by Luke Campbell (180481d).
 
 What `JDM-T10` criterion 3 and `OPS-Q15` led to, and what the code taught:
 

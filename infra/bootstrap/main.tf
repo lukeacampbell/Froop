@@ -86,10 +86,14 @@ resource "aws_iam_policy" "boundary" {
       "logs:CreateLogGroup", "logs:CreateLogStream", "logs:PutLogEvents",
       "dynamodb:GetItem", "dynamodb:BatchGetItem", "dynamodb:Query", "dynamodb:PutItem", "dynamodb:UpdateItem",
       "dynamodb:DeleteItem", "dynamodb:BatchWriteItem", "dynamodb:ConditionCheckItem", "dynamodb:DescribeTable",
+      # JDM-T10: the Matcher's hourly recovery sweep pages the table with Scan (a role still grants it per table).
+      "dynamodb:Scan",
       "s3:GetObject", "s3:PutObject", "s3:DeleteObject", "s3:ListBucket",
       "sqs:SendMessage", "sqs:ReceiveMessage", "sqs:DeleteMessage", "sqs:GetQueueAttributes", "sqs:ChangeMessageVisibility",
       "lambda:InvokeFunction", "ses:SendRawEmail", "ses:SendEmail",
       "bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream",
+      # JDM-T06: the Matcher may count tokens before it reserves spend (JDM-I04); without it, it falls back to a byte bound.
+      "bedrock:CountTokens",
       "secretsmanager:GetSecretValue", "cloudwatch:PutMetricData",
     ] },
     # WEB-T05: the API reads a student's email from Cognito on first sign-in. Pool IDs are random, so any pool in this account.

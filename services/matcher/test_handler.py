@@ -508,7 +508,6 @@ def test_jdm_t14_c1_matcher_ranker_env_validation(monkeypatch):
         "MATCH_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/match",
         "RENDER_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/render",
         "BEDROCK_MODEL_MATCHER": "fixture",
-        "BEDROCK_MODEL_MATCHER_RANK": "fixture",
         "MATCHER_MAX_INPUT_TOKENS": "48000",
         "MATCHER_MAX_OUTPUT_TOKENS": "4096",
     }.items():
@@ -518,6 +517,9 @@ def test_jdm_t14_c1_matcher_ranker_env_validation(monkeypatch):
     monkeypatch.setenv("MATCHER_RANKER", "lexical")
     assert MatcherConfig.from_env(_Context()).ranker == "lexical"
     assert MatcherRanker.from_env().ranker_mode == "lexical"
+    # Only the variables Terraform sets (infra/modules/ingestion/matcher.tf): the model comes from
+    # BEDROCK_MODEL_MATCHER, the same name MatcherConfig reads.
+    assert MatcherRanker.from_env().limits.model == "fixture"
 
     for bad in ("external", "", "BM25"):
         monkeypatch.setenv("MATCHER_RANKER", bad)

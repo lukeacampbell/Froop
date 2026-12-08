@@ -140,8 +140,9 @@ variable "matcher_max_attempts" {
 }
 
 variable "matcher_max_input_tokens" {
-  type    = number
-  default = 8000
+  description = "Maximum Matcher input bound (UTF-8 JSON bytes plus overhead when CountTokens falls back)."
+  type        = number
+  default     = 48000
   validation {
     condition     = var.matcher_max_input_tokens >= 1 && floor(var.matcher_max_input_tokens) == var.matcher_max_input_tokens
     error_message = "matcher_max_input_tokens must be a positive integer."
@@ -149,8 +150,9 @@ variable "matcher_max_input_tokens" {
 }
 
 variable "matcher_max_output_tokens" {
-  type    = number
-  default = 1500
+  description = "Maximum Bedrock output tokens for Matcher structured ranking."
+  type        = number
+  default     = 4096
   validation {
     condition     = var.matcher_max_output_tokens >= 1 && floor(var.matcher_max_output_tokens) == var.matcher_max_output_tokens
     error_message = "matcher_max_output_tokens must be a positive integer."

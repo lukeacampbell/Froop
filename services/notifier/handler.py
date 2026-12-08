@@ -10,9 +10,9 @@ The Renderer invokes it asynchronously with
 5. records `sent`, or `failed` with the reason if SES rejected it. A match left in
    `sending` by a crash stays there and is never resent (DEL-022).
 Logs carry sub, postingKey, and generation only: never addresses or posting text (OPS-I04).
-Digest runs (hourly, daily) are in digest.py (DEL-T06).
+Digest runs (hourly, daily) are in digest.py (DEL-T06). Logs and the EmailsSent metric go
+through the shared helper, libs/froop_logging (OPS-T08, OPS-Q15).
 """
-import json
 import os
 from datetime import datetime, timezone
 
@@ -23,9 +23,11 @@ from botocore.exceptions import ClientError
 import froop_keys
 from digest import parse_time, run_digest
 from email_content import instant_email
+from froop_logging import Logger, emit_metric
 from signing import ResumeLinkSigner
 
 SCHEMA_VERSION = 1
+SERVICE = "notifier"
 
 
 class UnsupportedEvent(Exception):
@@ -36,15 +38,17 @@ def _now():
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def send_instant(event, *, table, s3, ses, resumes_bucket, sender, clock=_now, log=print):
-    """Send one instant email. Returns the outcome; raises on errors worth retrying."""
+def send_instant(event, *, table, s3, ses, resumes_bucket, sender, clock=_now, log=None, metric=emit_metric):
+    """Send one instant email. Returns the outcome; raises on errors worth retrying.
+
+    `log` is a froop_logging Logger; `metric(name, value)` emits OPS-T08's EmailsSent."""
     _validate(event)
     sub, posting_key, generation = event["sub"], event["postingKey"], int(event["generation"])
     key = froop_keys.match(sub, posting_key)
-    context = {"sub": sub, "postingKey": posting_key, "generation": generation}
+    log = (log or Logger(SERVICE)).bind(mode="instant", sub=sub, postingKey=posting_key, generation=generation)
 
     def done(outcome, **extra):
-        log(json.dumps({"component": "notifier", "mode": "instant", "outcome": outcome, **context, **extra}))
+        log.info(outcome, outcome=outcome, **extra)
         return outcome
 
     match = table.get_item(Key=key, ConsistentRead=True).get("Item")
@@ -66,6 +70,7 @@ def send_instant(event, *, table, s3, ses, resumes_bucket, sender, clock=_now, l
         reason = _ses_reason(err, profile["email"])
         _finish(table, key, generation, "sending", "failed", clock(), reason=reason)
         return done("failed", reason=reason)
+    metric("EmailsSent", 1)  # SES accepted it
     _finish(table, key, generation, "sending", "sent", clock())
     return done("sent")
 
@@ -73,12 +78,13 @@ def send_instant(event, *, table, s3, ses, resumes_bucket, sender, clock=_now, l
 def lambda_handler(event, context):
     """The Renderer's async invoke (instant), or a digest schedule (hourly, daily)."""
     mode = event.get("mode") if isinstance(event, dict) else None
+    log = Logger(SERVICE).for_request(context)
     if mode == "instant":
-        return {"outcome": send_instant(event, **_from_env())}
+        return {"outcome": send_instant(event, log=log, **_from_env())}
     if mode in ("hourly", "daily") and event.get("schemaVersion") == SCHEMA_VERSION:
         if not isinstance(event.get("scheduledTime"), str):
             raise UnsupportedEvent("A digest event needs scheduledTime")
-        return run_digest(mode, parse_time(event["scheduledTime"]), **_digest_from_env())
+        return run_digest(mode, parse_time(event["scheduledTime"]), log=log, **_digest_from_env())
     raise UnsupportedEvent(f"Unsupported event: mode {mode!r}")
 
 

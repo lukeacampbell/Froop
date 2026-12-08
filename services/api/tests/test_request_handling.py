@@ -392,6 +392,15 @@ class Criterion6Logs(unittest.TestCase):
         self.assertEqual(record["sub"], SUB)
         self.assertEqual(record["method"], "POST")
 
+    def test_request_lines_are_written_by_the_shared_helper(self):
+        # OPS-T08 (OPS-Q15): service, level, environment, and message come from libs/froop_logging.
+        with self.assertLogs("froop.api", level="INFO") as logs:
+            invoke(STUB_METHOD, STUB_PATH, sub=SUB, headers=STUB_HEADERS)
+        record = json.loads(logs.records[-1].getMessage())
+        self.assertEqual((record["service"], record["level"], record["message"]), ("api", "INFO", "request"))
+        self.assertIn("environment", record)
+        self.assertNotIn("component", record)
+
     def test_no_token_email_or_resume_text_in_logs(self):
         calls = [("GET", "/health", None)] + ROUTES + [("GET", "/no-such-endpoint", None)]
         for method, path, body in calls:

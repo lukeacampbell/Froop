@@ -122,7 +122,7 @@ Acceptance criteria:
 3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal. JDM-T08 fences stale generations at handoff. JDM-T09 enforces admission for regeneration against the Match renderStatus under JDM-I05.
 4. Ranking is not repeated on queue-send failure; complete work is not automatically replayed by polling.
 5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made. DEL-T05 verifies uncertain sends in services/notifier/test_instant.py (test_3_a_crash_after_claiming_leaves_sending_and_is_never_resent).
-Status: Blocked (JDM-T07; delivery tasks DEL-T04/T07 now exist; JDM-I03 agreed)
+Status: In Progress (2026-12-07). JDM-T07 merged in #105. PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the render queue in JDM-T10.
 
 ### JDM-T09: Add regeneration commands
 Depends on: JDM-T08, WEB-T10, JDM-I05, JDM-Q01/02, JDM-007/010
@@ -146,7 +146,7 @@ Acceptance criteria:
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
-Status: Blocked on predecessor implementation. The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted, and #82 supplies the checkpoint builder.
+Status: In Progress (2026-12-07; criteria 1, 2, and 5 implemented in the JDM-T10 PR; JDM-T07 #105 and JDM-T08 #117 merged, OPS-I05 scheduling amendment and DB-I04 amendment D accepted, #82 merged). Remaining for Done: full OPS-T08 metric/logging follow-up (criteria 3 and 4 under OPS-Q15) and deployed dev verification (AWS-39, AWS-40).
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).

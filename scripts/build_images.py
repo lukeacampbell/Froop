@@ -32,7 +32,7 @@ def validate_sha(sha):
 
 
 def image_names(root=ROOT):
-    """Every service that has a Dockerfile (the matcher and dispatcher get theirs with JDM-T10)."""
+    """Every service that has a Dockerfile (matcher is added with JDM-T10; no dispatcher exists per OPS-I05)."""
     return sorted(d.name for d in (Path(root) / "services").iterdir() if (d / "Dockerfile").is_file())
 
 

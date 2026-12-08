@@ -31,10 +31,12 @@ from froop_keys import (
     upload_regeneration_work_id,
     work,
 )
+from froop_logging import Logger
 
 from .errors import ApiError
 
-log = logging.getLogger(__name__)
+# OPS-T08: lines written by the shared helper, carried by this module's standard logger.
+log = Logger("api", out=logging.getLogger(__name__).warning)
 _serialize = TypeSerializer().serialize
 _deserialize = TypeDeserializer().deserialize
 ADMIT_ATTEMPTS = 3
@@ -187,8 +189,7 @@ class RegenerationStore:
             self.sqs.send_message(QueueUrl=self.queue_url,
                                   MessageBody=json.dumps({"schemaVersion": 1, "sub": sub, "workId": work_id}))
         except Exception as error:  # noqa: BLE001 - recovery picks the work up (JDM-004)
-            log.warning(json.dumps({"event": "match_queue_send_failed", "workId": work_id,
-                                    "errorType": type(error).__name__}))
+            log.warning("match_queue_send_failed", workId=work_id, errorType=type(error).__name__)
             return
         self._stamp_sent(sub, work_id)
 
@@ -211,8 +212,6 @@ class RegenerationStore:
         except ClientError as error:
             if error.response["Error"]["Code"] == "ConditionalCheckFailedException":
                 return  # already claimed, or already stamped
-            log.warning(json.dumps({"event": "match_queue_stamp_failed", "workId": work_id,
-                                    "errorType": type(error).__name__}))
+            log.warning("match_queue_stamp_failed", workId=work_id, errorType=type(error).__name__)
         except Exception as error:  # noqa: BLE001 - the request has succeeded; recovery resends
-            log.warning(json.dumps({"event": "match_queue_stamp_failed", "workId": work_id,
-                                    "errorType": type(error).__name__}))
+            log.warning("match_queue_stamp_failed", workId=work_id, errorType=type(error).__name__)

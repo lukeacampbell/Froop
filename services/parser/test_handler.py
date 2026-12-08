@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 
 import boto3
 import pytest
+from froop_logging import Logger
 from moto import mock_aws
 
 import handler
@@ -42,7 +43,7 @@ def env():
 
         def run(key, classify_fn=classify, owner="req-1"):
             return process_upload(BUCKET, key, bank=bank, s3=s3, classify=classify_fn, owner=owner,
-                                  log=logs.append, count=metrics.append)
+                                  log=Logger("parser", out=logs.append), count=metrics.append)
         yield {"bank": bank, "table": table, "s3": s3, "upload": upload, "run": run, "logs": logs,
                "metrics": metrics, "classified": classified}
 
@@ -191,7 +192,7 @@ def test_5_a_retry_after_a_finished_publication_changes_nothing(env):
 
 def test_lambda_handler_reads_s3_records(env, monkeypatch):
     key = env["upload"]("clean")
-    monkeypatch.setattr(handler, "_from_env", lambda: {"bank": env["bank"], "s3": env["s3"],
+    monkeypatch.setattr(handler, "_from_env", lambda **_: {"bank": env["bank"], "s3": env["s3"],
                                                        "classify": lambda r, s: Outcome(r)})
     event = {"Records": [{"eventSource": "aws:s3", "s3": {"bucket": {"name": BUCKET}, "object": {"key": key}}}]}
     context = type("Context", (), {"aws_request_id": "req-9"})()
@@ -248,3 +249,17 @@ def test_configured_lambda_budget_persists_reservation(env, caps, monkeypatch):
     assert amount == 7
     assert budget.reserve(ALEX, "test", amount, now)["status"] == "reserved"
     assert budget.reserve(ALEX, "test", amount, now)["status"] == "already_reserved"
+
+
+# OPS-T08 (OPS-Q15): logs and metrics go through libs/froop_logging ------------------------------------------
+
+def test_logs_and_outcome_metrics_go_through_the_shared_helper(env, capsys):
+    capsys.readouterr()
+    process_upload(BUCKET, env["upload"]("clean"), bank=env["bank"], s3=env["s3"], classify=lambda r, s: Outcome(r),
+                   owner="req-1", log=Logger("parser", out=env["logs"].append))
+    entry = json.loads(env["logs"][-1])
+    assert (entry["service"], entry["level"], entry["message"], entry["sub"], entry["docId"]) == (
+        "parser", "INFO", "parsed", ALEX, "doc1")
+    [metric] = [json.loads(line) for line in capsys.readouterr().out.splitlines() if "_aws" in line]
+    assert metric["UploadsParsed"] == 1
+    assert metric["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Parser"

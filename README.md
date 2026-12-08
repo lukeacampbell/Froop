@@ -5,19 +5,19 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher, which has no handler or image yet. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50) and enrollment backfill (JDM-T13, #51) are merged; matches, render payloads and its infrastructure (#99 to #101) are next.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50), enrollment backfill (JDM-T13, #51), match creation (JDM-T07, #105) and render payload delivery (JDM-T08, #117) are merged, and its infrastructure and render queue (JDM-T10) are in review.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
 | Area | Done | In progress | Planned | Blocked |
 |---|---|---|---|---|
 | Experience bank (Ryan) | 11/12 | 1 | 0 | 0 |
-| Delivery (Ryan) | 6/8 | 2 | 0 | 0 |
+| Delivery (Ryan) | 7/8 | 1 | 0 | 0 |
 | Web app & API (Graham) | 15/17 | 2 | 0 | 0 |
-| Discovery & matching (Luke) | 3/13 | 4 | 0 | 6 |
+| Discovery & matching (Luke) | 3/13 | 6 | 0 | 4 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
 | Build & operation (shared) | 6/13 | 6 | 0 | 1 |
-| **Total** | **44/66** | **15** | **0** | **7** |
+| **Total** | **45/66** | **16** | **0** | **5** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
 
@@ -27,19 +27,17 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 |---|---|---|---|
 | Account and manual steps | 10/12 | 2 | 0 |
 | GitHub settings | 2/5 | 2 | 0 |
-| Code merged before first apply | 5/9 | 3 | 1 |
-| Terraform applies | 9/11 | 0 | 1 |
+| Code merged before first apply | 5/9 | 4 | 0 |
+| Terraform applies | 9/11 | 1 | 0 |
 | End-to-end smoke test | 1/7 | 2 | 0 |
 | Blockers and risks resolved | 4/7 | 0 | 1 |
-| **Total** | **31/51** | **9** | **3** |
+| **Total** | **31/51** | **11** | **1** |
 
 **Blocking the demo**
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
-| Wire fenced recovery into the scheduled worker (#82 builder merged) | Luke | JDM-T10 |
-| Matcher matches and render payloads (JDM-T07, JDM-T08; ranking JDM-T06 merged in #50) | Luke | Matches and resumes in the demo |
-| Matcher infrastructure and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying the parser, Renderer and Notifier (AWS-33) |
+| Matcher infrastructure, handler, image and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying Matcher, parser, Renderer and Notifier (AWS-33) |
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 

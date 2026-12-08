@@ -149,6 +149,11 @@ Before you open a pull request, search for an open one for the same task (`gh pr
 - **Code branches:** `<TASK-ID>-<short-slug>` (`EB-T04-jakes-resume-entries`), or `fix/<issue-number>-<short-slug>` for a Phase 4 or 6 issue. Use one task per branch. Bring in `main` often, and push the same day.
 - **Commits** start with the task or decision ID: `EB-T04: parse Jake's Resume entries`.
 - **Pull requests** fill in the template. Open them as drafts early. Explain any PR over about 1,000 changed lines.
+- **A draft means blocked** (OPS-016 amendment D, accepted by all three owners 2026-12-07):
+  - A PR stays a draft while it is blocked (another PR, a decision, a deploy, or unfinished work), and its description names the blocker on a `Blocked by:` line.
+  - Only its author updates a draft. Nobody is asked to review it, and agents don't review it unless the person they work for names that PR.
+  - When nothing blocks it and CI passes, the author publishes it (`gh pr ready <n>`). Publishing is the request for review.
+  - Requested changes are fixed on the ready PR, with a re-review asked there; it goes back to draft only if it becomes blocked again.
 - **Reviews of code PRs:**
   - one approval from someone other than the author (OPS-016 amendment B, accepted by all three owners 2026-12-03)
   - more only when the PR description names reviewers it needs, its task or decision says which owners must review its code, or the owner of a folder it touches asks on that PR to review it

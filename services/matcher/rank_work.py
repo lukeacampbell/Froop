@@ -242,6 +242,7 @@ class MatcherRanker:
             if not check():
                 return None
             reply = self.bedrock.converse(**args)
+            self._record_usage(lease, reply, bound)
             try:
                 return validated_ranking(reply, rows)
             except InvalidRanking:
@@ -249,6 +250,16 @@ class MatcherRanker:
                 self.log.warning("invalid_ranking_output", sub=lease.sub, postingKey=lease.posting_key, attempt=attempt)
                 continue
         return self._park(lease, "failed", "invalid_ranking")
+
+    def _record_usage(self, lease, reply, reserved):
+        """JDM-T05 criterion 3: what Bedrock reports it used, logged apart from the reservation.
+        The reservation stays charged whatever this says (uncertain calls remain charged)."""
+        usage = reply.get("usage") or {}
+        tokens = {"inputTokens": int(usage.get("inputTokens", 0)), "outputTokens": int(usage.get("outputTokens", 0))}
+        self.metric("BedrockInputTokens", tokens["inputTokens"], namespace="Froop/Matcher", unit="Count")
+        self.metric("BedrockOutputTokens", tokens["outputTokens"], namespace="Froop/Matcher", unit="Count")
+        self.log.info("bedrock_usage", sub=lease.sub, postingKey=lease.posting_key,
+                      reservedMicroUsd=reserved, **tokens)
 
 
 def process_ranking_batch(ranker, event, handoff, *, lease_seconds, max_attempts, on_upload=None):

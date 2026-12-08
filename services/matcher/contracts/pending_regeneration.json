@@ -1,0 +1,16 @@
+{
+  "PK": "USER#sample-student",
+  "SK": "WORK#regen:10000000-0000-4000-8000-000000000001:jobicy.1",
+  "itemType": "Work",
+  "workType": "per_match_regenerate",
+  "workId": "regen:10000000-0000-4000-8000-000000000001:jobicy.1",
+  "requestId": "10000000-0000-4000-8000-000000000001",
+  "postingKey": "jobicy.1",
+  "generation": 2,
+  "reason": "regenerate",
+  "state": "pending",
+  "requestedAt": 1796688000,
+  "createdAt": 1796688000,
+  "attemptCount": 0,
+  "leaseGeneration": 0
+}

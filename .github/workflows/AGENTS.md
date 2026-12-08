@@ -1,6 +1,6 @@
 # .github/workflows
 
-The CI and deploy workflows: `ci.yml` (checks on every pull request and push to `main`), `deploy.yml` (deploys dev on every push to `main`), `api-types.yml`, and `discovery.yml`.
+The CI and deploy workflows: `ci.yml` (checks on every pull request and push to `main`), `deploy.yml` (deploys dev on every push to `main`), `api-types.yml`, `discovery.yml`, and `smoke.yml` (OPS-T15: the live smoke run on dev, by hand or after a successful Deploy; never on a pull request).
 
 - **Area:** build-and-operation (shared). `discovery.yml` is job-discovery-and-matching's (Luke Campbell, JDM-T12).
 - **Owner:** all three owners

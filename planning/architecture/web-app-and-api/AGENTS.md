@@ -13,7 +13,7 @@ Web App and API is how a student gets into Froop and uses it: signing in, upload
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
+Area state: In Implementation (15 of 17 tasks Done; WEB-T04 waits on the signed-URL PDF check, AWS-41; WEB-T16 on the required check, AWS-16)
 Last reviewed: 2026-12-07
 
 ## Files
@@ -23,7 +23,7 @@ Last reviewed: 2026-12-07
 | `AGENTS.md` | This guide | Current. Purpose and ground rules approved by the owner on 2026-11-18. |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Draft. Scope (confirmed), Initial Architecture, Architecture Review (17 findings), Decisions WEB-001 to WEB-014 (Accepted) and WEB-015 (Accepted: one fixed Jobicy feed), Interfaces (WEB-I01 Accepted; WEB-I02 Accepted), and Open Questions have content (WEB-Q01 to WEB-Q08 answered). Requests From Other Areas is empty. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Slightly out of date since 2026-12-02: the job-discovery box and its arrow still say "refresh", which WEB-015 removed. No box or arrow is added or removed. Update the two labels and re-export before the area goes to `In Review`. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | WEB-T04 and T16 are In Progress, and T17 is Planned on main with work under review in #85. The other fourteen tasks are Done. WEB-T16 has live served-version evidence; required-check enforcement remains open. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | WEB-T04 and T16 are In Progress. The other fifteen tasks are Done, including WEB-T17 (#85). WEB-T16 has live served-version evidence; required-check enforcement remains open. |
 | Code (Phase 2) | `services/api/`, `web/`, and `infra/modules/app/`. | All three are on `main`. `infra/modules/app/` is called from `infra/envs/dev` (OPS-T03) but hasn't been applied. |
 
 Where to look:

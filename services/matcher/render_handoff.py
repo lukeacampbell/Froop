@@ -7,6 +7,7 @@ from botocore.exceptions import ClientError
 
 from contracts.jdm_i03 import MAX_RENDER_PAYLOAD_BYTES, InvalidRenderPayload, RenderPayloadTooLarge, validate_render_payload
 from froop_keys import match, user_pk, work
+from froop_logging import Logger
 
 _USER_PREFIX = user_pk("u")[:-1]
 _WORK_PREFIX = work("u", "w")["SK"][:-1]
@@ -23,8 +24,10 @@ def _get_item(db, table, key_dict):
 
 
 def _emit(log, payload):
-    emit = print if log is None else log
-    emit(json.dumps(payload, sort_keys=True))
+    """One froop_logging line (OPS-I04); `log` is an optional sink for the finished JSON string."""
+    fields = dict(payload)
+    message = fields.pop("event")
+    Logger("matcher", out=log).warning(message, **fields)
 
 
 def _key_hash(raw_row):

@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
 
-**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50), enrollment backfill (JDM-T13, #51), match creation (JDM-T07, #105) and render payload delivery (JDM-T08, #117) are merged, and its infrastructure and render queue (JDM-T10) are in review.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50), enrollment backfill (JDM-T13, #51), match creation (JDM-T07, #105) and render payload delivery (JDM-T08, #117) are merged, and its infrastructure and render queue (JDM-T10, #118) are in review.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -19,7 +19,7 @@
 | Build & operation (shared) | 6/13 | 6 | 0 | 1 |
 | **Total** | **45/66** | **16** | **0** | **5** |
 
-Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done.
+Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done. The dev runbook (OPS-T10) is merged in #81 and waits on a teammate following it from a fresh clone (AWS-12).
 
 **AWS deploy** (from the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md))
 
@@ -30,8 +30,8 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Code merged before first apply | 5/9 | 4 | 0 |
 | Terraform applies | 9/11 | 1 | 0 |
 | End-to-end smoke test | 1/7 | 2 | 0 |
-| Blockers and risks resolved | 4/7 | 0 | 1 |
-| **Total** | **31/51** | **11** | **1** |
+| Blockers and risks resolved | 5/7 | 0 | 1 |
+| **Total** | **32/51** | **11** | **1** |
 
 **Blocking the demo**
 

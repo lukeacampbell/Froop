@@ -36,7 +36,7 @@ def _bank_ranking():
 
 def deployed_limits(lambda_client, function="froop-dev-matcher"):
     env = lambda_client.get_function_configuration(FunctionName=function)["Environment"]["Variables"]
-    return {"model": env.get("BEDROCK_MODEL_MATCHER_RANK", "unset"), "input": int(env["MATCHER_MAX_INPUT_TOKENS"]),
+    return {"model": env.get("BEDROCK_MODEL_MATCHER", "unset"), "input": int(env["MATCHER_MAX_INPUT_TOKENS"]),
             "output": int(env["MATCHER_MAX_OUTPUT_TOKENS"]),
             "overhead": int(env.get("MATCHER_REQUEST_OVERHEAD_TOKENS", DEFAULT_OVERHEAD)),
             "ranker": env.get("MATCHER_RANKER", "bedrock")}

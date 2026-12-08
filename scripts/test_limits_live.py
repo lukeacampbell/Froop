@@ -20,7 +20,7 @@ POSTINGS = ROOT / "services/matcher/fixtures/limits"
 def lambda_client(input_tokens, output_tokens=4096):
     client = Mock()
     client.get_function_configuration.return_value = {"Environment": {"Variables": {
-        "BEDROCK_MODEL_MATCHER_RANK": "fixture", "MATCHER_MAX_INPUT_TOKENS": str(input_tokens),
+        "BEDROCK_MODEL_MATCHER": "fixture", "MATCHER_MAX_INPUT_TOKENS": str(input_tokens),
         "MATCHER_MAX_OUTPUT_TOKENS": str(output_tokens), "MATCHER_RANKER": "lexical"}}}
     return client
 

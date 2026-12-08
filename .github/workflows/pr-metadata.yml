@@ -1,0 +1,31 @@
+# OPS-T06: checks that depend only on a pull request's title and description, kept apart from ci.yml.
+# `edited` (a new title or body) re-runs them. ci.yml doesn't run on `edited`, so an edit never creates
+# skipped lint, unit-test or Terraform check runs with the required names (AWS-16 needs unambiguous evidence).
+name: PR metadata
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  # One open PR per task: fails when another open PR starts with the same task ID, unless this PR is
+  # stacked on it or its description has a `Related PRs: #N` line. Reads PRs only; no secrets, no AWS.
+  duplicate-prs:
+    name: One pull request per task
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version-file: .python-version
+      - run: python scripts/check_duplicate_prs.py "$PR_NUMBER"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}

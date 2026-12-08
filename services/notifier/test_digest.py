@@ -9,6 +9,7 @@ from urllib.parse import parse_qs, urlsplit
 
 import boto3
 import pytest
+from froop_logging import Logger
 from botocore.exceptions import ClientError
 from cryptography.hazmat.primitives import hashes, serialization
 from cryptography.hazmat.primitives.asymmetric import padding, rsa
@@ -74,7 +75,7 @@ def env():
             signer = ResumeLinkSigner(secrets or Secrets(), "arn:secret", "K2JCJMDEHXQW5F", DOMAIN, 7 * 86400,
                                       clock=lambda: state["now"])
             counts = run_digest(mode, scheduled, table=table, ses=ses, sender=SENDER, signer=signer, link_days=7,
-                                clock=lambda: state["now"], log=state["logs"].append)
+                                clock=lambda: state["now"], log=Logger("notifier", out=state["logs"].append))
             return counts, ses
         yield {"table": table, "run": run, "state": state}
 
@@ -474,3 +475,17 @@ def test_logs_have_ids_and_counts_only(env):
     text = " ".join(env["state"]["logs"])
     assert ADDRESSES[ALEX] not in text and "Engineer 1" not in text and "Signature" not in text
     assert any(json.loads(line).get("outcome") == "digest_run" for line in env["state"]["logs"])
+
+
+# OPS-T08 (OPS-Q15): logs and the EmailsSent metric go through libs/froop_logging --------------------------
+
+def test_a_digest_counts_one_email_per_student(env, capsys):
+    add_match(env, 1)
+    add_match(env, 2)
+    capsys.readouterr()
+    env["run"]()
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
+    assert [m["EmailsSent"] for m in lines if "_aws" in m] == [1]
+    entries = [json.loads(line) for line in env["state"]["logs"]]
+    assert {e["service"] for e in entries} == {"notifier"}
+    assert [e["matches"] for e in entries if e["outcome"] == "digest_sent"] == [2]

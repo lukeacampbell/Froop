@@ -131,10 +131,44 @@ def test_sqs_batch_processes_match_to_render_queue_with_safe_logs_and_emf(db, qu
     assert len(_raw_bodies(render_queue)) == 1
 
     log_entry = json.loads(logs[0])
-    assert log_entry == {"component": "matcher", "records": 1, "failures": 0}
-    emf = json.loads(metrics[0])
-    assert emf["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Matcher"
-    assert emf["RecordsProcessed"] == 1 and "FailedRecords" not in emf
+    assert log_entry["service"] == "matcher" and log_entry["requestId"] == "req-1"
+    assert {k: log_entry[k] for k in ("component", "records", "failures", "matches")} == {
+        "component": "matcher", "records": 1, "failures": 0, "matches": 1}
+    emfs = {next(k for k in line if k != "_aws" and k != "FunctionName"): line
+            for line in map(json.loads, metrics)}
+    assert emfs["RecordsProcessed"]["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Matcher"
+    assert emfs["RecordsProcessed"]["RecordsProcessed"] == 1 and "FailedRecords" not in emfs
+
+
+def test_jdm_t10_criterion_3_matches_metric_counts_new_matches_without_dimensions(db, queue, render_queue):
+    subscribe(db, "alice", deliveryMode="daily")
+    run(db, sqs=queue[0], queue_url=queue[1])
+    ranker, bank = _ranker(db)
+    metrics = []
+    process_event(
+        {"Records": [{"messageId": "m1", "body": json.dumps(drain(queue)[0])}]}, _Context(),
+        config=_config(db[1], queue[1], render_queue[1]), dynamo=db[0], sqs=queue[0], bank=bank, ranker=ranker,
+        clock=lambda: NOW, log=lambda _: None, emit=metrics.append)
+    line, = [m for m in map(json.loads, metrics) if "Matches" in m]
+    assert line["Matches"] == 1
+    assert line["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Matcher"
+    assert line["_aws"]["CloudWatchMetrics"][0]["Dimensions"] == [[]]
+
+
+def test_jdm_t10_criterion_3_logs_use_the_shared_helper_and_drop_sensitive_fields():
+    lines = []
+    from handler import _log_json
+    _log_json(lines.append, {"component": "matcher", "event": "x", "description": "secret posting text",
+                             "note": "write to someone@example.com"}, request_id="r1")
+    out = json.loads(lines[0])
+    assert out["message"] == "x" and out["requestId"] == "r1" and out["droppedFields"] == 1
+    assert "secret" not in lines[0] and "someone@" not in lines[0]
+
+
+def test_jdm_t10_matcher_subscriber_sub_comes_from_a_canonical_key():
+    from handler import _sub_of
+    assert _sub_of("USER#alice") == "alice"
+    assert _sub_of("USER#") is None and _sub_of("POSTING#x") is None
 
 
 def test_lambda_handler_rejects_malformed_scheduled_event(monkeypatch):
@@ -287,7 +321,7 @@ def test_recovery_sweep_skips_when_lease_held_and_clears_malformed_cursor(db, qu
     )
     assert res["status"] == "complete"
     events = [json.loads(line) for line in logs]
-    assert {"component": "matcher_recovery", "event": "invalid_recovery_cursor"} in events
+    assert any(e["component"] == "matcher_recovery" and e["message"] == "invalid_recovery_cursor" for e in events)
     assert all("corrupted" not in line for line in logs)
 
 

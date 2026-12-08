@@ -1,6 +1,7 @@
 """JDM-T06: run and checkpoint a single model ranking stage under a Matcher lease."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 import hashlib
 import json
 import os
@@ -13,6 +14,7 @@ from botocore.exceptions import ClientError
 from experience_bank import ExperienceBank
 from froop_budget import PriceUnknown, budget_from_env
 from froop_keys import JOBICY_SOURCE_ID, posting, settings, subscription, work
+from froop_logging import Logger, emit_metric
 from bank_ranking import VERSION, InvalidRanking, candidates, request, validated_ranking
 from jobicy_postings import _decode, _encode, is_jobicy_posting_eligible, matches_user_filters
 from ranking_lease import process_match_batch
@@ -31,9 +33,11 @@ class Limits:
 
 
 class MatcherRanker:
-    def __init__(self, db, table, bank, budget, bedrock, limits, *, clock=time.time):
+    def __init__(self, db, table, bank, budget, bedrock, limits, *, clock=time.time, metric=emit_metric, log=None):
         self.db, self.table, self.bank = db, table, bank
         self.budget, self.bedrock, self.limits, self.clock = budget, bedrock, limits, clock
+        # OPS-T08: `metric(name, value, **kw)` is froop_logging.emit_metric; `log` is a froop_logging Logger.
+        self.metric, self.log = metric, log or Logger("matcher")
 
     @classmethod
     def from_env(cls):
@@ -50,6 +54,8 @@ class MatcherRanker:
         return _decode(raw) if raw else {}
 
     def _park(self, lease, state, reason, next_attempt=None):
+        # Codes only (state, reason): never posting or bank text.
+        self.log.info("work_parked", sub=lease.sub, postingKey=lease.posting_key, state=state, reason=reason)
         update = lease.write_guard(self.table, clock=self.clock)
         update["UpdateExpression"] = "SET #state = :state, errorCode = :reason"
         values = {":state": state, ":reason": reason}
@@ -105,6 +111,10 @@ class MatcherRanker:
         if not doc:
             return self._park(lease, "waiting_bank", "missing_bank")
         saved = self._read(work(lease.sub, lease.work_id))
+        created = saved.get("createdAt")
+        if isinstance(created, (int, float, Decimal)) and not isinstance(created, bool):
+            # Work age at ranking time (JDM-T10 criterion 3), in seconds since admission.
+            self.metric("WorkAgeSeconds", max(0, int(self.clock() - created)), namespace="Froop/Matcher", unit="Seconds")
         check = lambda: self._commit(lease, doc, {"ConditionCheck": lease.write_guard(self.table, clock=self.clock)})
         if saved.get("docId") == doc and saved.get("rankingVersion") == VERSION and saved.get("renderPayload"):
             return json.loads(saved["renderPayload"]) if check() else None
@@ -169,6 +179,8 @@ class MatcherRanker:
             try:
                 return validated_ranking(reply, rows)
             except InvalidRanking:
+                self.metric("InvalidRankingOutput", 1)  # OPS-T08: every rejected model output
+                self.log.warning("invalid_ranking_output", sub=lease.sub, postingKey=lease.posting_key, attempt=attempt)
                 continue
         return self._park(lease, "failed", "invalid_ranking")
 

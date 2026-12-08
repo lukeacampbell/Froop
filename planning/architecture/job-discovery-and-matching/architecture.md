@@ -264,6 +264,18 @@ behavior and tests; amend dev deployment configuration; then implement subscript
 backfill and per-user matching work, followed by budget/ranking/render handoff.
 The already merged implementation does not yet implement these revisions.
 
+### JDM-016: Metrics and logs through froop_logging; Matcher input bound (Proposed, 2026-12-07)
+Status: Proposed. Written by Ryan Fusco's agent while Luke Campbell is out; Luke (or Graham) should review. Not accepted by anyone.
+
+What `JDM-T10` criterion 3 and `OPS-Q15` led to, and what the code taught:
+
+- **Who emits what.** The reservation package (`libs/froop_budget`) emits `BedrockSpendMicroUsd` once per newly reserved call (the reserved upper bound, in micro-USD, never on `already_reserved`) and `DeferredWork` once per deferral, both with a `Caller` dimension. A metric failure is logged and never changes a reservation's result. The parser therefore also emits spend now. The Matcher emits `Matches` (one per committed match) and `InvalidRankingOutput` (one per rejected model output), the scraper emits `PostingsFound`; all are standard metrics with no dimensions, as `OPS-T08` and the dashboard expect.
+- **Not standard, still emitted.** `FailedRecords` (scraper and Matcher) keeps its `FunctionName` dimension because the `froop-dev-*` error alarms read it. `RecordsProcessed`, `RecoveryPages`, `RecoverySweepSeconds`, `WorkAgeSeconds` (age of the work when ranking starts) and `ExpiredPostings` are custom `Froop/Matcher` metrics. `ExpiredPostings` lost its `sourceId` dimension: `emit_metric` refuses identity keys as dimensions, and `sourceId` stays a log field.
+- **Spend is an upper bound.** `BedrockSpendMicroUsd` is the reserved bound (OPS-002 conservative accounting), not billed cost, so the alarms at 80 percent of the caps trip early by design.
+- **Still on plain `print`.** `ranking_lease.py` (record failures), `match_dispatch.py` and `render_handoff.py` write their own small JSON lines of codes and hashed keys, with no resume or job text. They are safe but do not carry `service`, `environment` or `requestId`; moving them needs their exact-output tests rewritten. Left for a follow-up.
+- **Criterion 4 (operating instructions)** is not written by this change.
+- **Matcher input bound (lesson from #119).** `MATCHER_MAX_INPUT_TOKENS` is sized for the UTF-8 byte fallback, because Nova Micro rejects `CountTokens`, so the Matcher reserves with `len(json bytes) + MATCHER_REQUEST_OVERHEAD_TOKENS` instead of a real token count. That over-counts, so a real posting plus bank can exceed a bound that a true token count would pass. Revisit the bound, and switch back to `CountTokens`, if the model changes.
+
 ## Interfaces
 
 ### Provides

@@ -13,6 +13,7 @@ from discovery_fanout import fanout_pending_page
 from enrollment_backfill import backfill_subscription
 from experience_bank import ExperienceBank
 from froop_budget import budget_from_env
+from froop_logging import Logger, emit_metric
 from froop_keys import (
     JOBICY_SOURCE_ID,
     MATCHER_RECOVERY_SWEEP,
@@ -108,25 +109,29 @@ class MatcherConfig:
 
 
 def _emit_emf(metrics, *, function_name, emit=print):
-    payload = {
-        "_aws": {
-            "Timestamp": time.time_ns() // 1_000_000,
-            "CloudWatchMetrics": [
-                {
-                    "Namespace": "Froop/Matcher",
-                    "Dimensions": [["FunctionName"]],
-                    "Metrics": [{"Name": name, "Unit": unit} for name, (_, unit) in metrics.items()],
-                }
-            ],
-        },
-        "FunctionName": function_name,
-        **{name: value for name, (value, _) in metrics.items()},
-    }
-    emit(json.dumps(payload, sort_keys=True))
+    """OPS-T08 metrics through the shared helper; `emit` receives each EMF line.
+
+    FailedRecords keeps its FunctionName dimension because the Matcher's alarm reads it.
+    """
+    for name, (value, unit) in metrics.items():
+        emit_metric(name, value, namespace="Froop/Matcher", unit=unit,
+                    dimensions={"FunctionName": function_name}, out=emit)
 
 
-def _log_json(emit, payload):
-    emit(json.dumps(payload, sort_keys=True))
+def _log_json(emit, payload, request_id=None):
+    """One froop_logging line (OPS-I04): drops sensitive names, scrubs strings, never raw text."""
+    fields = dict(payload)
+    message = str(fields.pop("event", None) or fields.pop("status", None) or fields.get("component", "matcher"))
+    Logger("matcher", out=emit).for_request(request_id=request_id).info(message, **fields)
+
+
+def _sub_of(pk):
+    """The student's sub from a USER# key, or None unless the key is exactly froop_keys' own."""
+    sub = pk.removeprefix(_USER_PREFIX)
+    try:
+        return sub if sub and user_pk(sub) == pk else None
+    except ValueError:
+        return None
 
 
 def _remaining_ms_fn(context, default=120_000):
@@ -265,9 +270,7 @@ def _run_enrollment_backfill(
             if remaining_ms() <= reserve_ms:
                 return processed
             sub_pk = raw.get("GSI1SK", {}).get("S") or raw.get("PK", {}).get("S", "")
-            if not sub_pk.startswith(_USER_PREFIX):
-                continue
-            sub = sub_pk[len(_USER_PREFIX):]
+            sub = _sub_of(sub_pk)
             if not sub:
                 continue
             receipt = db.get_item(
@@ -365,7 +368,7 @@ def run_recovery_sweep(
         lease_seconds=lease_seconds,
     )
     if checkpoint is None:
-        _log_json(log, {"component": "matcher_recovery", "status": "lease_held"})
+        _log_json(log, {"component": "matcher_recovery", "status": "lease_held"}, request_id=owner)
         return {"status": "lease_held"}
 
     lease_gen = int(checkpoint["leaseGeneration"])
@@ -378,7 +381,7 @@ def run_recovery_sweep(
         try:
             cursor = _parse_plain_cursor(checkpoint.get("lastEvaluatedKey"))
         except ValueError:
-            _log_json(log, {"component": "matcher_recovery", "event": "invalid_recovery_cursor"})
+            _log_json(log, {"component": "matcher_recovery", "event": "invalid_recovery_cursor"}, request_id=owner)
             _clear_recovery_cursor(
                 db,
                 table,
@@ -405,7 +408,7 @@ def run_recovery_sweep(
             except ClientError as exc:
                 err_code = exc.response.get("Error", {}).get("Code")
                 if err_code == "ValidationException" and cursor is not None:
-                    _log_json(log, {"component": "matcher_recovery", "event": "invalid_recovery_cursor"})
+                    _log_json(log, {"component": "matcher_recovery", "event": "invalid_recovery_cursor"}, request_id=owner)
                     _clear_recovery_cursor(
                         db,
                         table,
@@ -444,7 +447,7 @@ def run_recovery_sweep(
             except ClientError as exc:
                 if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
                     fence_lost = True
-                    _log_json(log, {"component": "matcher_recovery", "status": "fence_lost", "pages": pages})
+                    _log_json(log, {"component": "matcher_recovery", "status": "fence_lost", "pages": pages}, request_id=owner)
                     return {"status": "fence_lost", "pages": pages}
                 raise
             cursor = next_cursor
@@ -483,7 +486,7 @@ def run_recovery_sweep(
             "component": "matcher_recovery",
             "status": "complete" if sweep_completed else "partial",
             "pages": pages,
-        })
+        }, request_id=owner)
         return {"status": "complete" if sweep_completed else "partial", "pages": pages}
     finally:
         if not fence_lost:
@@ -545,7 +548,9 @@ def process_event(
     function_name = getattr(context, "function_name", "matcher")
 
     if "Records" in event:
-        handoff = make_render_handoff(dynamo, config.table_name, sqs, config.render_queue_url, clock=clock, log=log)
+        created = []
+        handoff = make_render_handoff(dynamo, config.table_name, sqs, config.render_queue_url, clock=clock, log=log,
+                                      on_created=lambda: created.append(1))
         result = process_ranking_batch(
             ranker,
             event,
@@ -559,7 +564,10 @@ def process_event(
         if failures:
             metrics["FailedRecords"] = (len(failures), "Count")
         _emit_emf(metrics, function_name=function_name, emit=emit)
-        _log_json(log, {"component": "matcher", "records": records_count, "failures": len(failures)})
+        if created:
+            emit_metric("Matches", len(created), out=emit)  # OPS-T08: standard metric, no dimensions
+        _log_json(log, {"component": "matcher", "records": records_count, "failures": len(failures),
+                        "matches": len(created)}, request_id=getattr(context, "aws_request_id", None))
         return result
 
     if event != {"schemaVersion": 1, "task": "matcher_recovery"}:

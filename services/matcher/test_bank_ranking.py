@@ -12,6 +12,7 @@ from experience_bank import ExperienceBank
 from froop_budget import Budget, Caps, ModelPrice, Pricing
 from experience_bank.testing import seed_bank
 from froop_keys import work
+from froop_logging import Logger
 from rank_work import Limits, MatcherRanker
 from test_discovery_fanout import db, read, subscribe
 from test_jobicy_postings import NOW
@@ -122,6 +123,34 @@ def test_rejected_output_gets_one_fresh_reservation(db, setup):
     assert read(db, work(lease.sub, lease.work_id))["errorCode"] == "invalid_ranking"
     ids = [call.args[1] for call in ranker.budget.reserve.call_args_list]
     assert len(set(ids)) == ranker.bedrock.converse.call_count == 2
+
+
+def test_jdm_t10_criterion_3_invalid_output_and_work_age_metrics_and_safe_log(db, setup):
+    ranker, lease = setup
+    ranker.metric, lines = Mock(), []
+    ranker.log = Logger("matcher", out=lines.append)
+    ranker.bedrock.converse.side_effect = lambda **args: response([])
+    assert ranker.rank(lease) is None
+    names = [call.args[0] for call in ranker.metric.call_args_list]
+    assert names.count("InvalidRankingOutput") == 2 and names.count("WorkAgeSeconds") == 1
+    age = next(c for c in ranker.metric.call_args_list if c.args[0] == "WorkAgeSeconds")
+    assert age.args[1] >= 0 and age.kwargs == {"namespace": "Froop/Matcher", "unit": "Seconds"}
+    logged = [json.loads(line) for line in lines]
+    assert any(e["message"] == "invalid_ranking_output" for e in logged)
+    assert any(e["message"] == "work_parked" and e["reason"] == "invalid_ranking" for e in logged)
+    assert not any("alice@" in line or "description" in line for line in lines)
+
+
+def test_jdm_t10_criterion_3_deferred_budget_logs_the_wait_and_spend_comes_from_the_budget(db, setup):
+    ranker, lease = setup
+    ranker.metric, lines = Mock(), []
+    ranker.log = Logger("matcher", out=lines.append)
+    ranker.budget.reserve.side_effect = None
+    ranker.budget.reserve.return_value = {"status": "deferred", "nextAttemptAt": "2030-01-01T00:00:00Z"}
+    assert ranker.rank(lease) is None
+    parked = [json.loads(line) for line in lines if '"work_parked"' in line]
+    assert parked and parked[-1]["state"] == "deferred_budget" and parked[-1]["reason"] == "spend_cap"
+    assert "InvalidRankingOutput" not in [c.args[0] for c in ranker.metric.call_args_list]
 
 
 @pytest.mark.parametrize("case,reason", [

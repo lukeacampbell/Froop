@@ -107,7 +107,7 @@ def test_1_validates_jdm_i03_contract_and_200kib_utf8_limit(db, queue, render_qu
     row = read(db, work_key)
     assert row["state"] == "failed" and row["errorCode"] == "render_payload_too_large"
     assert "renderPayload" not in row
-    logged = json.loads(capsys.readouterr().out.strip())
+    logged = json.loads(capsys.readouterr().out.strip().splitlines()[-1])  # earlier lines: spend metric
     assert logged == {"event": "matcher_render_payload_invalid", "errorCode": "render_payload_too_large"}
 
     # Exact 200 KiB payload succeeds.

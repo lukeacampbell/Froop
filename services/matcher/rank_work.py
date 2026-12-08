@@ -13,9 +13,14 @@ from botocore.exceptions import ClientError
 from experience_bank import ExperienceBank
 from froop_budget import PriceUnknown, budget_from_env
 from froop_keys import JOBICY_SOURCE_ID, posting, settings, subscription, work
+from froop_logging import Logger, emit_metric
 from bank_ranking import VERSION, InvalidRanking, candidates, request, validated_ranking
 from jobicy_postings import _decode, _encode, is_jobicy_posting_eligible, matches_user_filters
+from lexical_ranking import LEXICAL_VERSION, lexical_rank
 from ranking_lease import process_match_batch
+
+DEFAULT_RANKER = "bedrock"
+VALID_RANKERS = frozenset({"bedrock", "lexical"})
 
 
 @dataclass(frozen=True)
@@ -31,19 +36,34 @@ class Limits:
 
 
 class MatcherRanker:
-    def __init__(self, db, table, bank, budget, bedrock, limits, *, clock=time.time):
+    def __init__(self, db, table, bank, budget, bedrock, limits, *, clock=time.time,
+                 ranker_mode=DEFAULT_RANKER, metric=emit_metric, log=None):
+        if ranker_mode not in VALID_RANKERS:
+            raise ValueError(f"MATCHER_RANKER must be one of {sorted(VALID_RANKERS)}, got {ranker_mode!r}")
         self.db, self.table, self.bank = db, table, bank
         self.budget, self.bedrock, self.limits, self.clock = budget, bedrock, limits, clock
+        self.ranker_mode = ranker_mode
+        self.metric = metric
+        self.log = log or Logger("matcher")
+
+    @property
+    def ranking_version(self):
+        return LEXICAL_VERSION if self.ranker_mode == "lexical" else VERSION
 
     @classmethod
     def from_env(cls):
+        ranker_mode = os.environ.get("MATCHER_RANKER", DEFAULT_RANKER)
+        if ranker_mode not in VALID_RANKERS:
+            raise ValueError(f"MATCHER_RANKER must be one of {sorted(VALID_RANKERS)}, got {ranker_mode!r}")
         limits = Limits(os.environ["BEDROCK_MODEL_MATCHER_RANK"], int(os.environ["MATCHER_MAX_INPUT_TOKENS"]),
                         int(os.environ["MATCHER_MAX_OUTPUT_TOKENS"]),
                         int(os.environ.get("MATCHER_REQUEST_OVERHEAD_TOKENS", "1000")))
         db = boto3.client("dynamodb")
-        runtime = boto3.client("bedrock-runtime", config=Config(retries={"total_max_attempts": 1}))
-        return cls(db, os.environ["TABLE_NAME"], ExperienceBank.from_env(),
-                   budget_from_env(db, "matcher", limits.model), runtime, limits)
+        runtime = (boto3.client("bedrock-runtime", config=Config(retries={"total_max_attempts": 1}))
+                   if ranker_mode == "bedrock" else None)
+        budget = budget_from_env(db, "matcher", limits.model) if ranker_mode == "bedrock" else None
+        return cls(db, os.environ["TABLE_NAME"], ExperienceBank.from_env(), budget, runtime, limits,
+                   ranker_mode=ranker_mode)
 
     def _read(self, key):
         raw = self.db.get_item(TableName=self.table, Key=_encode(key), ConsistentRead=True).get("Item")
@@ -105,39 +125,21 @@ class MatcherRanker:
         if not doc:
             return self._park(lease, "waiting_bank", "missing_bank")
         saved = self._read(work(lease.sub, lease.work_id))
+        version = self.ranking_version
         check = lambda: self._commit(lease, doc, {"ConditionCheck": lease.write_guard(self.table, clock=self.clock)})
-        if saved.get("docId") == doc and saved.get("rankingVersion") == VERSION and saved.get("renderPayload"):
+        if saved.get("docId") == doc and saved.get("rankingVersion") == version and saved.get("renderPayload"):
             return json.loads(saved["renderPayload"]) if check() else None
 
         rows = candidates(current)
-        args = request(self.limits.model, self.limits.output_tokens, post, rows)
-        # Bedrock counts the full Converse input for the selected model, including tool configuration.
-        model_input = {k: args[k] for k in ("system", "messages", "toolConfig")}
         if rows:
-            if not check():
-                return None
-            try:
-                self.budget.estimate_micro_usd(self.limits.model, 0, self.limits.output_tokens)
-            except PriceUnknown:
-                return self._park(lease, "blocked_configuration", "unknown_price")
-            try:
-                count = self.bedrock.count_tokens(modelId=self.limits.model, input={"converse": model_input})["inputTokens"]
-            except ClientError as exc:
-                if exc.response["Error"]["Code"] not in ("ValidationException", "AccessDeniedException"):
-                    raise
-                # CountTokens can be unsupported by the model or denied to the caller.
-                # Include the tool schema, system prompt, messages and framing allowance in the reservation.
-                count = len(json.dumps(model_input, ensure_ascii=False).encode("utf-8"))
-                count += self.limits.request_overhead_tokens
-            if count > self.limits.input_tokens:
-                return self._park(lease, "failed", "ranking_input_too_large")
-            try:
-                bound = self.budget.estimate_micro_usd(self.limits.model, count, self.limits.output_tokens)
-            except PriceUnknown:
-                return self._park(lease, "blocked_configuration", "unknown_price")
-            result = self._invoke(lease, args, rows, bound, check)
-            if result is None:
-                return None
+            if self.ranker_mode == "lexical":
+                if not check():
+                    return None
+                result = lexical_rank(post, rows)
+            else:
+                result = self._rank_with_bedrock(lease, post, rows, check)
+                if result is None:
+                    return None
         else:
             result = {"rankedExperiences": [], "rankedProjects": [], "skills": []}
         payload = dict(result, schemaVersion=1, sub=lease.sub, postingKey=lease.posting_key, docId=doc,
@@ -147,8 +149,40 @@ class MatcherRanker:
             return self._park(lease, "failed", "ranking_result_too_large")
         update = lease.write_guard(self.table, clock=self.clock)
         update.update(UpdateExpression="SET docId=:doc, rankingVersion=:version, renderPayload=:result")
-        update["ExpressionAttributeValues"].update(_encode({":doc": doc, ":version": VERSION, ":result": encoded}))
-        return payload if self._commit(lease, doc, {"Update": update}) else None
+        update["ExpressionAttributeValues"].update(_encode({":doc": doc, ":version": version, ":result": encoded}))
+        if not self._commit(lease, doc, {"Update": update}):
+            return None
+        if self.ranker_mode == "lexical":
+            self.metric("LexicalRankings", 1, namespace="Froop/Matcher", unit="Count")
+            self.log.info("matcher_ranked", sub=lease.sub, postingKey=lease.posting_key, rankerMode=self.ranker_mode)
+        return payload
+
+    def _rank_with_bedrock(self, lease, post, rows, check):
+        args = request(self.limits.model, self.limits.output_tokens, post, rows)
+        # Bedrock counts the full Converse input for the selected model, including tool configuration.
+        model_input = {k: args[k] for k in ("system", "messages", "toolConfig")}
+        if not check():
+            return None
+        try:
+            self.budget.estimate_micro_usd(self.limits.model, 0, self.limits.output_tokens)
+        except PriceUnknown:
+            return self._park(lease, "blocked_configuration", "unknown_price")
+        try:
+            count = self.bedrock.count_tokens(modelId=self.limits.model, input={"converse": model_input})["inputTokens"]
+        except ClientError as exc:
+            if exc.response["Error"]["Code"] not in ("ValidationException", "AccessDeniedException"):
+                raise
+            # CountTokens can be unsupported by the model or denied to the caller.
+            # Include the tool schema, system prompt, messages and framing allowance in the reservation.
+            count = len(json.dumps(model_input, ensure_ascii=False).encode("utf-8"))
+            count += self.limits.request_overhead_tokens
+        if count > self.limits.input_tokens:
+            return self._park(lease, "failed", "ranking_input_too_large")
+        try:
+            bound = self.budget.estimate_micro_usd(self.limits.model, count, self.limits.output_tokens)
+        except PriceUnknown:
+            return self._park(lease, "blocked_configuration", "unknown_price")
+        return self._invoke(lease, args, rows, bound, check)
 
     def _invoke(self, lease, args, rows, bound, check):
         for attempt in range(2):

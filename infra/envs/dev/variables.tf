@@ -240,6 +240,16 @@ variable "matcher_image_uri" {
   default     = null
 }
 
+variable "matcher_ranker" {
+  description = "Matcher ranking backend: bedrock (default) or lexical fallback when Bedrock quota is unavailable (JDM-017)."
+  type        = string
+  default     = "bedrock"
+  validation {
+    condition     = contains(["bedrock", "lexical"], var.matcher_ranker)
+    error_message = "matcher_ranker must be \"bedrock\" or \"lexical\"."
+  }
+}
+
 variable "matcher_lease_seconds" {
   type    = number
   default = 180

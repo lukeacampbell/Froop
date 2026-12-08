@@ -110,6 +110,10 @@ run "matcher_and_render_queue_safe_defaults" {
     condition     = aws_lambda_function.matcher[0].environment[0].variables.MATCHER_MAX_INPUT_TOKENS == "48000" && aws_lambda_function.matcher[0].environment[0].variables.MATCHER_MAX_OUTPUT_TOKENS == "4096"
     error_message = "Matcher input/output limits must cover conservative UTF-8 byte-fallback sizing on realistic postings and full-page banks."
   }
+  assert {
+    condition     = aws_lambda_function.matcher[0].environment[0].variables.MATCHER_RANKER == "bedrock"
+    error_message = "MATCHER_RANKER must default to bedrock (JDM-T14 criterion 1)."
+  }
 }
 
 run "matcher_least_privilege_iam_and_dlq_alarms" {
@@ -142,4 +146,24 @@ run "matcher_least_privilege_iam_and_dlq_alarms" {
     ])
     error_message = "Matcher budget caps and pricing version must match OPS-I05 amendment A."
   }
+}
+
+run "matcher_ranker_accepts_lexical_and_rejects_unknown" {
+  command = plan
+  variables {
+    matcher_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-matcher@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+    matcher_ranker    = "lexical"
+  }
+  assert {
+    condition     = aws_lambda_function.matcher[0].environment[0].variables.MATCHER_RANKER == "lexical"
+    error_message = "matcher_ranker = lexical must propagate to MATCHER_RANKER on the Matcher Lambda."
+  }
+}
+
+run "reject_invalid_matcher_ranker" {
+  command = plan
+  variables {
+    matcher_ranker = "external"
+  }
+  expect_failures = [var.matcher_ranker]
 }

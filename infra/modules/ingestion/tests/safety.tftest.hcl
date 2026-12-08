@@ -106,6 +106,10 @@ run "matcher_and_render_queue_safe_defaults" {
     condition     = one(aws_lambda_event_source_mapping.match[0].scaling_config).maximum_concurrency == 2 && aws_lambda_event_source_mapping.match[0].batch_size == 1 && contains(aws_lambda_event_source_mapping.match[0].function_response_types, "ReportBatchItemFailures")
     error_message = "Matcher ESM must bound concurrency, keep batch size 1, and report batch item failures."
   }
+  assert {
+    condition     = aws_lambda_function.matcher[0].environment[0].variables.MATCHER_MAX_INPUT_TOKENS == "48000" && aws_lambda_function.matcher[0].environment[0].variables.MATCHER_MAX_OUTPUT_TOKENS == "4096"
+    error_message = "Matcher input/output limits must cover conservative UTF-8 byte-fallback sizing on realistic postings and full-page banks."
+  }
 }
 
 run "matcher_least_privilege_iam_and_dlq_alarms" {

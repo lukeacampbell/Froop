@@ -310,3 +310,7 @@ def test_ops_q15_standard_emf_line_and_a_failing_metric_never_blocks(db, capsys)
     def boom(*_a, **_k):
         raise RuntimeError("private text")
     assert budget(db, metric=boom).reserve("alice", "p:2", 7, NOW) == {"status": "reserved"}
+    line = json.loads(capsys.readouterr().out.strip().splitlines()[-1])
+    assert line["message"] == "metric_failed" and line["level"] == "ERROR" and line["component"] == "budget"
+    assert "service" in line and "environment" in line
+    assert "private text" not in json.dumps(line)

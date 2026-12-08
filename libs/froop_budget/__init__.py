@@ -13,7 +13,7 @@ from boto3.dynamodb.types import TypeDeserializer, TypeSerializer
 from botocore.exceptions import ClientError
 
 import froop_keys as keys
-from froop_logging import emit_metric
+from froop_logging import Logger, emit_metric
 
 
 class PriceUnknown(LookupError):
@@ -190,8 +190,9 @@ class Budget:
             try:
                 self._metric(name, value, dimensions={"Caller": self._caller})
             except Exception as err:  # noqa: BLE001 - a metrics failure must not block or double a reservation
-                _LOGGER.error(json.dumps({"component": "budget", "event": "metric_failed",
-                                          "errorType": type(err).__name__}))
+                # OPS-T08: through froop_logging, so the line carries service and environment;
+                # exc= logs only the error's type and file:line, never its message.
+                Logger(self._caller).error("metric_failed", component="budget", exc=err)
         return outcome
 
     def _windows(self, sub, now):

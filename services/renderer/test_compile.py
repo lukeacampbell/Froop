@@ -141,6 +141,28 @@ def test_t01_5_a_compile_works_with_every_tex_write_directory_empty_and_elsewher
 
 # Criterion 2: hardened settings, a temporary directory, a time limit -------------------------------------
 
+def test_2_pdflatex_is_run_with_no_shell_escape_and_paranoid_file_access(monkeypatch, tmp_path):
+    """The command line and environment pdflatex really gets, with no TeX needed."""
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 1, "", "")
+
+    monkeypatch.setattr(compile_module.subprocess, "run", fake_run)
+    monkeypatch.setenv("RENDER_COMPILE_TIMEOUT_SECONDS", "7")
+    with pytest.raises(CompileFailed):
+        compile_pdf(latex_doc("Hello"), workdir_parent=str(tmp_path))
+    (command, kwargs), = calls
+    assert command[0] == "pdflatex"
+    assert "-no-shell-escape" in command and "-shell-escape" not in command
+    assert "-shell-restricted" not in command
+    assert kwargs["env"]["openin_any"] == "p"
+    assert kwargs["env"]["openout_any"] == "p"
+    assert kwargs["env"]["shell_escape"] == "f"
+    assert kwargs["timeout"] == 7.0
+    assert os.path.dirname(kwargs["cwd"]) == str(tmp_path)  # inside a temporary directory
+
 def test_2_time_limit_defaults_to_20_seconds(monkeypatch):
     monkeypatch.delenv("RENDER_COMPILE_TIMEOUT_SECONDS", raising=False)
     assert timeout_from_env() == 20.0

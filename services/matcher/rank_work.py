@@ -57,7 +57,7 @@ class MatcherRanker:
         ranker_mode = os.environ.get("MATCHER_RANKER", DEFAULT_RANKER)
         if ranker_mode not in VALID_RANKERS:
             raise ValueError(f"MATCHER_RANKER must be one of {sorted(VALID_RANKERS)}, got {ranker_mode!r}")
-        limits = Limits(os.environ["BEDROCK_MODEL_MATCHER_RANK"], int(os.environ["MATCHER_MAX_INPUT_TOKENS"]),
+        limits = Limits(os.environ["BEDROCK_MODEL_MATCHER"], int(os.environ["MATCHER_MAX_INPUT_TOKENS"]),
                         int(os.environ["MATCHER_MAX_OUTPUT_TOKENS"]),
                         int(os.environ.get("MATCHER_REQUEST_OVERHEAD_TOKENS", "1000")))
         db = boto3.client("dynamodb")

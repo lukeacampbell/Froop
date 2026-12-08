@@ -5,6 +5,7 @@ ARG BASE_IMAGE=froop-base:local
 FROM ${BASE_IMAGE}
 COPY services/matcher/requirements.txt /tmp/requirements.txt
 RUN pip install --no-cache-dir -r /tmp/requirements.txt --target "${LAMBDA_TASK_ROOT}"
+COPY services/matcher/contracts/ ${LAMBDA_TASK_ROOT}/contracts/
 COPY services/matcher/*.py ${LAMBDA_TASK_ROOT}/
 RUN rm -f ${LAMBDA_TASK_ROOT}/test_*.py ${LAMBDA_TASK_ROOT}/conftest.py
 # OPS-T05 criterion 3: the function fails at start-up when one of these is missing.

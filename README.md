@@ -3,9 +3,9 @@
 <!-- project-status:start -->
 ## Project status
 
-**Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07
+**Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07 (night)
 
-**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). Not yet deployed: the parser, Renderer and Notifier, which wait on the render queue, and the Matcher. The Matcher is the critical path to an end-to-end demo: its ranking (JDM-T06, #50), enrollment backfill (JDM-T13, #51), match creation (JDM-T07, #105) and render payload delivery (JDM-T08, #117) are merged, and its infrastructure and render queue (JDM-T10, #118) are in review.
+**Where we are:** Dev is deployed through `deploy.yml`, and sign-in through the hosted UI with a call to `GET /me` works end to end; sign-in and the API (WEB-T02, WEB-T03), the bootstrap (OPS-T02), the Terraform modules (OPS-T03) and the IAM roles and signing-key secret (OPS-T07) are checked Done against dev. Also live: the dashboard at its CloudFront URL, the data and ops resources, and the Jobicy scraper, whose first pass has seeded the catalog (its hourly schedule stays off). The parser, Renderer, Notifier and Matcher are now deployed (Deploy run 47964049293, JDM-T10 #118; all schedules still off). The live smoke test ran on 2026-12-07: sign-in, upload and parse, subscription and deletion passed (AWS-37, AWS-38), but the Matcher made no match because Bedrock throttled its Nova Micro calls (the account's Nova Micro quotas read 0; a quota increase is the likely fix, AWS-40), so the Renderer, PDF link and email steps (AWS-41, AWS-42) are untested. The Matcher was the critical path to an end-to-end demo: its ranking (JDM-T06, #50), enrollment backfill (JDM-T13, #51), match creation (JDM-T07, #105) and render payload delivery (JDM-T08, #117) are merged, and its infrastructure and render queue (JDM-T10, #118) are in review.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -27,17 +27,17 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 |---|---|---|---|
 | Account and manual steps | 10/12 | 2 | 0 |
 | GitHub settings | 2/5 | 2 | 0 |
-| Code merged before first apply | 5/9 | 4 | 0 |
-| Terraform applies | 9/11 | 1 | 0 |
-| End-to-end smoke test | 1/7 | 2 | 0 |
+| Code merged before first apply | 6/9 | 3 | 0 |
+| Terraform applies | 10/11 | 0 | 0 |
+| End-to-end smoke test | 2/7 | 3 | 0 |
 | Blockers and risks resolved | 5/7 | 0 | 1 |
-| **Total** | **32/51** | **11** | **1** |
+| **Total** | **35/51** | **10** | **1** |
 
 **Blocking the demo**
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
-| Matcher infrastructure, handler, image and render queue outputs (JDM-T10, OPS-Q14) | Luke | Deploying Matcher, parser, Renderer and Notifier (AWS-33) |
+| Bedrock Nova Micro quotas read 0 on the account (the Matcher gets ThrottlingException) | Ryan | AWS-40 to AWS-42, the demo |
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 

@@ -14,10 +14,10 @@
 | Experience bank (Ryan) | 12/12 | 0 | 0 | 0 |
 | Delivery (Ryan) | 8/8 | 0 | 0 | 0 |
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
-| Discovery & matching (Luke) | 10/13 | 2 | 1 | 0 |
+| Discovery & matching (Luke) | 11/13 | 2 | 0 | 0 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
 | Build & operation (shared) | 10/19 | 3 | 5 | 1 |
-| **Total** | **59/72** | **6** | **6** | **1** |
+| **Total** | **60/72** | **6** | **5** | **1** |
 
 The active task totals exclude the superseded dispatcher (JDM-T04) and the declined external provider (JDM-T15).
 

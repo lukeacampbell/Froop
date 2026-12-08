@@ -14,10 +14,10 @@
 | Experience bank (Ryan) | 11/12 | 1 | 0 | 0 |
 | Delivery (Ryan) | 7/8 | 1 | 0 | 0 |
 | Web app & API (Graham) | 15/17 | 2 | 0 | 0 |
-| Discovery & matching (Luke) | 3/13 | 6 | 0 | 4 |
+| Discovery & matching (Luke) | 4/13 | 6 | 0 | 3 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
 | Build & operation (shared) | 6/13 | 6 | 0 | 1 |
-| **Total** | **45/66** | **16** | **0** | **5** |
+| **Total** | **46/66** | **16** | **0** | **4** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done. The dev runbook (OPS-T10) is merged in #81 and waits on a teammate following it from a fresh clone (AWS-12).
 

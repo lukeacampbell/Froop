@@ -146,7 +146,7 @@ Decision:
 - **DB-Q05/08:** preserve an immutable bounded posting snapshot on each match; retain PDF history in the S3 match folder per DEL-009, with only the current pdfKey on the match. No growing history array or extra history item type.
 Reasoning: These choices align with the consumers’ existing work, eliminate a dictionary dependency and duplicate history storage, and settle a single key spelling before code exists. Dots simplify URL handling; this is a naming convention, not a claim that colons are forbidden in S3. URL construction/signing must remain consistent for every field.
 Alternatives: Fuzzy identity, dictionary normalization now, and a second PDF history store add work without helping the current Greenhouse demo.
-Consequences: JDM-I03/I04 are agreed at the producer/consumer boundary. Shared DB/OPS proposals retain their required group approval. JDM-002/005 remain Proposed for their other behavior. The implementation plan and current RFC carry these resolved details.
+Consequences: JDM-I03/I04 are agreed at the producer/consumer boundary. Shared DB/OPS proposals retain their required group approval. JDM-005 is Accepted and JDM-002 is marked Historical. The implementation plan and current RFC carry these resolved details.
 
 ### JDM-009: Settle source IDs and filter matching for the API
 Status: Accepted (Luke Campbell, delegated urgent-question answers, 2026-11-18)
@@ -215,12 +215,11 @@ acceptance is claimed.
   notification send. DB-I04 amendment B defines the concrete proposed fields.
 
 ### JDM-015: Luke's decisions on the Jobicy follow-ups (2026-12-02)
-Status: Proposed shared contracts; Accepted by: Luke Campbell (2026-12-02).
+Status: Accepted (`JDM-Q12` scope agreed 2026-12-02; cross-area contracts `DB-I04 amendment B revision 2`, `DB-I05 amendment A`, `JDM-I01 amendment A`, `DEL-028`, and `OPS-I05 amendment B` subsequently accepted by all named owners). Accepted by: Luke Campbell (2026-12-02).
 
-Luke Campbell authorized making these decisions using best judgment. His agreement
-is recorded here; no additional acceptance is attributed to another owner. JDM-Q12
-scope agreement is already recorded below. The exact database/operations revisions
-remain Proposed until their other owners confirm them.
+Luke Campbell authorized making these decisions using best judgment. His 2026-12-02 agreement
+is recorded here, and the subsequent shared database (`DB-I04` revision 2/C/D) and operations
+(`OPS-I05`) acceptances are recorded in their authoritative areas.
 
 - **JDM-Q08 / WEB-015:** accept one fixed catalog feed and explicit opt-in through
   subscriptions. No private-board or refresh endpoints. Accept a new subscriber's
@@ -243,9 +242,8 @@ remain Proposed until their other owners confirm them.
   feed's Source META seed and 30-day rolling posting retention; preserve no TTL
   for pending work. Expiry is retention, never evidence of employer closure.
   Explicit provider-aware eligibility replaces the old active-field assumption.
-  DB-I04 amendment B revision 2 in database/architecture.md is the proposed contract. Ryan must
-  confirm the publication-time choice; Graham must confirm the eligibility rule.
-  *Ryan Fusco (2026-12-06): the publication-time choice is confirmed, as accepted in his 2026-12-02 answer to revision 2 in database/architecture.md; only Graham's eligibility rule is open.*
+  DB-I04 amendment B revision 2 in `database/architecture.md` was accepted by all three owners on 2026-12-02 (PR `#6`), including publication-time ordering (Ryan Fusco) and provider-aware eligibility (Graham Cohick).
+  *Note (2026-12-07): earlier 2026-12-02 review notes about Graham/Ryan confirmations are now overtaken by `DB-I04 amendment B revision 2` and `DB-I04` amendments C and D acceptance.*
 - **JDM-Q10:** use one shared dev state key, `froop/dev/terraform.tfstate`; remove
   reserved concurrency while retaining event-source maximum 2 and fenced leases;
   require Ryan's approval on the protected froop-dev environment before deployment.
@@ -348,35 +346,27 @@ Accepted by: Luke Campbell (2026-11-18, JDM side), Ryan Fusco (2026-11-19, uploa
 
 ## Open Questions
 
-- **JDM-Q07: Agree the Jobicy production contract amendments.** Owners: Luke, Graham (API), Ryan (delivery), and all database/operations owners. Blocks production JDM-T02/T03/T04/T10 source migration; does not block local JDM-T11.
-  - Proposed source ID `jobicy.engineering`, posting key `jobicy.{id}`, one shared engineering feed with user title/location/experience preferences applied locally. Preserve provider/attribution and Jobicy listing URL in snapshots and delivery.
-  - Persist baseline state, cursor traversal and discovered IDs; create durable matching work before enqueue. Production must not use the local SQLite harness. Source/setting UI replaces the private Greenhouse-board entry flow after Graham accepts the amendment.
-  - Never mark missing feed IDs closed or expire active jobs simply because seven days elapsed. Add separate provider status checks before relying on stored availability; unknown is not closed.
-  - Hourly scheduled fresh passes, bounded page work with continuation, and an operational cursor-expiry restart. No 7,363-board schedule. Agree bounded retention independently of discovery history.
-  - Preserve existing budget, experience-bank, generation, and renderer contracts. Review reliable notification handoff with Ryan separately; source migration alone does not fix delivery failures.
-  - Luke approves discovery direction only; Graham/Ryan/shared-schema acceptance is pending. Shared Summary/Goals/Demo and old diagrams need their contract-dependent wording reconciled when accepted.
+- **JDM-Q07 (Resolved 2026-12-07): Agree the Jobicy production contract amendments.** Owners: Luke, Graham (API), Ryan (delivery), and all database/operations owners. Resolved by `DB-I04 amendment B revision 2` (Accepted by all three owners in PR `#6`), `DB-I04` amendments C and D (Accepted), `JDM-T11` and `JDM-T12` Done (`#98`), `OPS-I05` amendment B (Accepted), and the `OPS-Q07` JDM row acceptance (`#98`).
+  - Uses source ID `jobicy.engineering`, posting key `jobicy.{id}`, one shared engineering feed with user title/location/experience preferences applied locally. Preserves provider/attribution and Jobicy listing URL in snapshots and delivery (`DEL-025`).
+  - Persists baseline state, cursor traversal and discovered IDs; creates durable matching work before enqueue. Production does not use the local SQLite harness; `WEB-015` / `JDM-I01 amendment A` replaces private Greenhouse-board entry in this version.
+  - Never marks missing feed IDs closed or expires active jobs simply because seven days elapsed; readers enforce `availability=advertised` and `expiresAt > now` (`DB-I04 amendment B revision 2`).
+  - Hourly scheduled fresh passes, bounded page work with continuation, and cursor-expiry restart. No 7,363-board schedule. Uses 30-day rolling TTL retention independently of discovery history.
+  - Preserves existing budget, experience-bank, generation, and renderer contracts.
 
 
-### Jobicy change requests (2026-12-01)
+### Jobicy change requests (2026-12-01, Resolved)
 
-These are concrete amendments under JDM-Q07, **Proposed for cross-owner review**.
-Luke requested recording them so teammates can assess the implemented discovery
-slice. Implementation on a feature branch is not shared approval or permission to
-deploy. Reply at the individual request below; after agreement, update the named
-consumer plan/interface and diagram. No approvals are attributed to others.
+Historical 2026-12-01 amendment requests under `JDM-Q07`, preserved for auditability. Cross-owner acceptance was subsequently recorded in `JDM-015`, `DB-I04 amendment B revision 2` (PR `#6`), `DB-I04` amendments C and D, `DB-I05 amendment A`, `JDM-I01 amendment A` (`WEB-015`), `DEL-025`/`DEL-028`, `OPS-I05 amendment B`, and `JDM-T11`/`JDM-T12` (`#98`).
 
-Branch scope: `feature/JDM-T12-jobicy-discovery` contains only Jobicy discovery;
-`feature/JDM-T01-greenhouse-local` preserves local Greenhouse code/catalog/tests
-independently from current main. No company catalog is packaged or scheduled in
-Jobicy. The shared text converter has no provider dependency.
+Branch scope: `services/scraper/` implements Jobicy discovery cleanly (`#98`); `feature/JDM-T01-greenhouse-local` preserves the earlier local Greenhouse work separately from `main`.
 
 | Request | Owner / reviewer | Existing contract affected | Concrete requested change | Blocks / status |
 |---|---|---|---|---|
-| JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | Source/API integration; awaiting Graham |
-| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the actual checkpoint/posting/pending-index schema and availability/retention semantics described below. | Shared-table deployment and matching consumer; Ryan accepts with conditions and Graham's subsequent in-person agreement was reported by Luke (2026-12-03); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
-| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | Deployment; Ryan accepts with conditions and Graham's subsequent in-person agreement was reported by Luke (2026-12-03); Luke proposed the response in JDM-015; shared confirmation and corrective implementation remain pending |
-| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | Answered by Ryan (confirmed again 2026-12-06: `jobicy.{id}` is compatible, and the email wording is DEL-025); Luke included attribution in proposed DB-I04 amendment B revision 2; implementation pending |
-| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04; instructor discussion MQ-2026-11-19-02 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo; distinguish this from the earlier Greenhouse/private-board demo and EC2/browser alternative. | Scope agreed; Luke updated JDM-001/JDM-013, SYS-Q04 and the revised RFC (2026-12-02); shared implementation contracts remain pending |
+| JDM-Q08 | Graham (web/API) | JDM-I01, JDM-009, WEB-T07 and source/settings screens | Review one shared `jobicy.engineering` feed replacing the deployed Greenhouse board catalog/private-board flow; agree enrollment, user filters and fresh-user baseline behavior. | **Resolved (2026-12-02):** `JDM-I01 amendment A` / `WEB-015` & `DB-I05 amendment A` Accepted (`#51`, `#41`, `WEB-T07`) |
+| JDM-Q09 | Ryan, Graham, Luke (database) | DB-I04 amendment B; DB-T02/T03 | Review the checkpoint/posting/pending-index schema and availability/retention semantics. | **Resolved (2026-12-02 / 2026-12-07):** `DB-I04 amendment B revision 2` Accepted in PR `#6`; amendments C & D Accepted (`#42`–`#45`, `#51`, `#82`) |
+| JDM-Q10 | Ryan, Graham, Luke (operations) | OPS-I01/I05, OPS-005/T06/T11, infra/envs/dev and shared CI | Review hourly Scheduler -> SQS -> container worker, existing-table composition, OIDC and separate dev state/manual rollout. | **Resolved (2026-12-06 / 2026-12-07):** `OPS-I05 amendment B` Accepted; deployed on `froop-dev` (`JDM-T12` Done in `#98`) |
+| JDM-Q11 | Ryan (delivery) | JDM-I03, DEL-I01, posting snapshots and email links | Confirm `jobicy.{id}` compatibility and retain Jobicy attribution/listing link in snapshots and messages. | **Resolved (2026-12-06 / 2026-12-07):** `DEL-025` & `DEL-028` Accepted; `WEB-T17` merged (`#85`); snapshot attribution implemented in `JDM-T07` (`#105`) |
+| JDM-Q12 | All three owners | Shared Summary/Goals/Demo; SYS-Q04 | Agree remote-only, delayed, seven-day discovery coverage and a Jobicy-based demo. | **Resolved (2026-12-02):** Accepted by all three owners below and reconciled in `JDM-013`, `SYS-Q04`, and RFC |
 
 **JDM-Q08 - API, settings and enrollment.** Graham: the deployed source proposal
 changes from many `gh.{boardToken}` or private sources to `jobicy.engineering`.
@@ -406,7 +396,7 @@ delivery backfill routing confirmed (2026-12-06, DEL-028). Luke accepts the
 default-title amendment at DB-I05 amendment A.
 *Ryan Fusco (2026-12-06): backfill routing is answered above (dashboard and next digest, no instant burst, Settings unchanged; DEL-028). Publication-time ordering was accepted by him on 2026-12-02 (DB-I04 amendment B revision 2).*
 
-**JDM-Q09 - Shared schema and recovery.** All owners: review DB-I04 amendment B
+**JDM-Q09 (Resolved 2026-12-02 / 2026-12-07) - Shared schema and recovery.** Superseded by accepted `DB-I04 amendment B revision 2` (accepted by Graham Cohick in PR `#6`, Ryan Fusco, and Luke Campbell) and `DB-I04` amendments C and D. Historical review text below: All owners: review DB-I04 amendment B
 against `libs/froop_keys` and `services/scraper/dynamo_discovery.py`. It adds
 `SOURCE#jobicy.engineering` / `DISCOVERY` separately from Source META; keeps
 `POSTING#jobicy.{id}` / META; uses string jobPostId, sourceId, attribution and
@@ -543,11 +533,13 @@ pending separately. Luke accepts Ryan's attribution-in-snapshot requirement.
 **Luke's reconciliation (2026-11-21):** JDM-Q01 has producer agreement; WEB-Q08 has Luke's answer in JDM-011 and waits on Ryan *(Ryan Fusco, 2026-12-06: no longer waiting; he accepted JDM-I05 and the WEB-Q08 clarification, EB-I03, 2026-11-19 to 2026-11-23)*. JDM-Q02 has its design answers and provider task IDs now exist (EB-T01/T02; DEL-T04 to DEL-T07). JDM-Q03: Luke accepts DB-I04 base and OPS-I05; regeneration amendments and OPS-I01 to I04 provider approval remain separate. JDM-Q04 is answered by JDM-012: retain safeguards and review on November 30.
 
 
-- **JDM-Q01:** Graham: agree JDM-I01, settings (`titleIncludes`, `titleExcludes`, `locationIncludes`, `deliveryMode`), and durable regeneration command producer contract. Upload regeneration must wait for successful bank replacement; per-match commands must authorize `sub` and use an idempotent request ID. Blocks JDM-T03/T07/T09; API task IDs now exist: WEB-T07 and WEB-T10.
+- **JDM-Q01 (Resolved):** Answered by `JDM-009`, `DB-I05` (Accepted 2026-11-19), `JDM-I01`, `JDM-I05`, and `WEB-013` (`WEB-T07` and `WEB-T10` merged). Historical intake text below:
+  - Graham: agree JDM-I01, settings (`titleIncludes`, `titleExcludes`, `locationIncludes`, `deliveryMode`), and durable regeneration command producer contract. Upload regeneration must wait for successful bank replacement; per-match commands must authorize `sub` and use an idempotent request ID. Blocks JDM-T03/T07/T09; API task IDs now exist: WEB-T07 and WEB-T10.
   - **Luke’s answers (2026-11-18 restoration):** WEB-Q04/06 are answered by JDM-009; DB-I05 has Luke’s acceptance; WEB-Q03 has a concrete proposed contract in JDM-010/I05, awaiting Graham/Ryan.
   - **Graham Cohick's final answer (2026-11-19):** he accepts JDM-I01 with the JDM-009 IDs, and JDM-I05 as the command producer (WEB-013). The settings are Accepted in DB-I05. Nothing in JDM-Q01 still waits on him, apart from WEB-Q08.
   - **Graham Cohick's answers so far (2026-11-18):** the four settings, their limits, and their defaults are proposed in DB-I05. The endpoints are decided in WEB-001. Still open on his side: JDM-I01 (waiting on source ID format, WEB-Q04) and the regeneration producer contract (WEB-Q03).
-- **JDM-Q02:** Ryan: agree JDM-I03 generation/deduplication contract, EB-I02/03 usage, and JDM-I04 parser cost reservations. Confirm how SES send/record failures are reconciled: an SQS/digest conditional write alone cannot guarantee exactly-once external email. Blocks JDM-T06/T08/T09 and full duplicate-email demo signoff. Provider implementation task IDs do not exist yet.
+- **JDM-Q02 (Resolved):** Answered by `JDM-I03` (Accepted), `JDM-I04` (`#28` parser + `#50` Matcher), `EB-I03` (Accepted), `DEL-017`/`DEL-018`/`DEL-020`, and provider tasks `EB-T01`–`T07`, `DEL-T04`–`T07`. Historical question text below:
+  - Ryan: agree JDM-I03 generation/deduplication contract, EB-I02/03 usage, and JDM-I04 parser cost reservations. Confirm how SES send/record failures are reconciled: an SQS/digest conditional write alone cannot guarantee exactly-once external email. Blocks JDM-T06/T08/T09 and full duplicate-email demo signoff. Provider implementation task IDs do not exist yet.
   - **Ryan Fusco's answers (2026-11-18):**
     - JDM-I03 accepted, including `requestId` and `generation` (DEL-017).
     - Resume keys use the generation (DEL-009).
@@ -557,8 +549,8 @@ pending separately. Luke accepts Ryan's attribution-in-snapshot requirement.
     - Separately, Ryan recommends a URL-safe `postingKey` separator (DEL-Q15).
     - Digest index keys are now supplied by DEL-020; Luke agrees under JDM-007. Shared DB approval remains pending.
   - **Luke’s answer (2026-11-18):** JDM-I03/I04 and DEL-Q13/15 resolved by JDM-006/007/008. EB-I03 accepted as consumer; EB-I02 deferred. JDM-Q02 no longer waits for Luke’s design answer. Provider implementation task IDs and overall EB/DB contract signoff remain outstanding.
-- **JDM-Q03:** Group: accept DB-I04 and OPS-I05, including GSI instead of LSI1 and dispatcher scan tradeoff; attach DB/OPS task IDs when written. Blocks integration/deploy, not completion of this planning draft.
-- **JDM-Q04 (risk, raised by Ryan Fusco as contributor, 2026-11-18): Is there a simpler fallback if time runs short?** No action is needed now. This is a watch item.
+- **JDM-Q03 (Resolved):** Answered by `DB-I04` base (Accepted 2026-11-21) and `OPS-I05` (Accepted 2026-11-21; amendments Accepted 2026-12-06); DB/OPS task IDs (`DB-T01`–`T03`, `OPS-T01`–`T13`) exist and are implemented/merged.
+- **JDM-Q04 (Resolved):** Answered by `JDM-012` (review date 2026-11-30; safeguards retained through `#50`, `#72`, and `#82`). Original risk note: *Is there a simpler fallback if time runs short?*
   - **The concern:** the project is due in about a month. This design includes:
     - an 8-state work machine
     - leases with fencing generations
@@ -571,12 +563,12 @@ pending separately. Luke accepts Ryan's attribution-in-snapshot requirement.
     - Use SQS visibility timeouts plus conditional status changes instead of leases and fencing. Keep only the match `generation` (DEL-017).
     - Cut the work states down to about four: pending, deferred, done, and failed.
   - Owner: Luke Campbell
-  - Blocks: nothing yet
+  - Status: Resolved by JDM-012
 - **SYS-Q04 (defined in architecture/AGENTS.md):** all three owners now agree; shared RFC wording updated in this restoration.
 
 ### Planning exit check (2026-11-18)
 - Scope and review drafted; frozen baseline preserved.
-- JDM-001/006/007/008/009 are Accepted; JDM-I03/I04 have producer/consumer agreement. JDM-010/I05 regeneration intake and remaining shared approvals are explicitly Proposed.
+- `JDM-001` (superseded for deployed feed by Accepted `JDM-013`), `JDM-005`–`JDM-010`, `JDM-I01`, `JDM-I03`–`I05`, and `DB-I04 amendment A` are Accepted. (Historical 2026-11-18 note: JDM-010/I05 regeneration intake and shared approvals were Proposed before their 2026-11-21/2026-12-06 acceptances.)
 - Interfaces drafted on provider side with requests to consumers; shared acceptances outstanding.
 - Ordered implementation plan exists; blocked tasks name unresolved contracts.
 - Current diagram includes proposals with dashed borders.

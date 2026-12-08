@@ -93,6 +93,13 @@ def test_t10_3_runbook_says_how_to_delete_a_students_data():
     assert positions == sorted(positions)
     assert "does not delete" in step and "log_retention_days" in step
     assert "NOT inside the clone" in step
+    # The parser has no queue: the proof is a time bound (token, presigned link, async retry and age) plus quiet metrics.
+    assert "not** behind an SQS queue" in step and "maximum_event_age_in_seconds" in step
+    assert "UPLOAD_LINK_SECONDS" in step and "ConcurrentExecutions" in step and "Invocations" in step
+    assert "froop-dev-parser-dlq" in step and "T + 2 h 20 min" in step
+    assert "ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible" in step
+    assert "--queue-url" in step and "froop-dev-parser`" in step
+    assert step.index("ConcurrentExecutions") < step.index("delete-item")
     # More than 1,000 versions: paginate, delete in bounded batches, and fail on per-key errors.
     assert "get_paginator(\"list_object_versions\")" in step and "len(batch) == 1000" in step
     assert "1,000" in step and 'resp.get("Errors")' in step and "sys.exit" in step

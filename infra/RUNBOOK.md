@@ -242,9 +242,14 @@ UP="froop-dev-$ACCT-uploads"; RS="froop-dev-$ACCT-resumes"
 
 1. **Find the `sub`:** Cognito, the user pool, Users, the user's `sub`. (CLI: `aws cognito-idp list-users --user-pool-id "$POOL" --filter 'email = "<address>"' --region us-east-1`.)
 2. **Stop the student writing:** `aws cognito-idp admin-disable-user --user-pool-id "$POOL" --username "$SUB" --region us-east-1`, then `aws cognito-idp admin-user-global-sign-out --user-pool-id "$POOL" --username "$SUB" --region us-east-1`. This blocks new sign-ins and refresh tokens. It does **not** cancel an access token already issued: that token works until it expires (about an hour). Note the time; the last possible API write is one hour after it.
-3. **Wait out the last writers.** Wait until both are over, whichever is later:
-   - the access-token lifetime (about an hour after step 2);
-   - in-flight queue work for this student: parses on `froop-dev-parser` and renders on `froop-dev-render`. Check `aws sqs get-queue-attributes --queue-url <queue URL> --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region us-east-1` is 0 and 0 for each (a message not visible is being processed; the Renderer's timeout and the visibility timeout are the upper bound, `render_queue.visibility_timeout_seconds` in step 6). Also check the dead-letter queues are empty, or a redrive could write later.
+3. **Wait out the last writers.** Note the time you finished step 2 as T. Don't verify before the deadline below. Nothing here is a queue you can count for uploads, so the proof is a time bound plus quiet metrics.
+   - **API writes:** an access token issued before step 2 works until it expires, about an hour (T + 60 min).
+   - **Presigned uploads:** a presigned POST issued just before step 2 stays valid for 15 minutes (`UPLOAD_LINK_SECONDS`, EB-018) after it was issued, so the last possible upload lands by T + 75 min.
+   - **Parser (no queue):** `froop-dev-parser` is **not** behind an SQS queue. The uploads bucket invokes the Lambda asynchronously (`infra/modules/resumes/parser.tf`). An async event is retried once and kept for at most 3,600 seconds (`maximum_event_age_in_seconds`), then goes to `froop-dev-parser-dlq`; a run lasts at most the parser timeout (120 seconds). So the last possible parser write is the last upload plus 3,600 + 120 seconds: **T + 75 min + 62 min, about T + 2 h 20 min.** An empty DLQ alone does not prove the parser is idle, so also check the metrics below.
+   - **Renderer:** renders on `froop-dev-render` are SQS. Check `aws sqs get-queue-attributes --queue-url <queue URL> --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region us-east-1` is 0 and 0 (a message not visible is being processed; `render_queue.visibility_timeout_seconds` in step 6 is the upper bound).
+   - **Dead-letter queues** `froop-dev-parser-dlq` and `froop-dev-render-dlq` are empty (the same command), or a redrive could write later.
+
+   After the deadline (T + 2 h 20 min), confirm the parser is idle: in CloudWatch, for the function `froop-dev-parser` over the last 15 minutes, `Invocations` is 0 and `ConcurrentExecutions` (Maximum) is 0, and `AsyncEventAge` shows no new data points. Also list the student's upload prefix twice, 5 minutes apart, and confirm no object has a newer `LastModified`: `aws s3api list-objects-v2 --bucket "$UP" --prefix "uploads/$SUB/" --query 'max_by(Contents,&LastModified).LastModified' --region us-east-1`. If any check fails, wait and repeat; don't continue. If the Lambda was busy for other students, `Invocations` may be above 0: then check that the parser's log group has no new `START` lines for this student's uploads since the deadline, or wait for a quiet window.
 4. **DynamoDB items.** Table `froop-dev`; the student's partition is `PK = USER#<sub>` (profile, settings, bank documents and items, subscriptions, matches, work, regeneration requests, digest sends, cost reservations and counter). The index entries are attributes on those items, so deleting the items removes them. Keep the keys file **outside the clone**, and delete it at the end:
 
 ```sh
@@ -289,7 +294,7 @@ EOF
 
    The script pages through `list-object-versions`, collects Versions plus DeleteMarkers, deletes them in batches of at most 1,000 (the `DeleteObjects` limit), and checks every `delete-objects` response for an `Errors` array, stopping on the first error. Fix the cause and rerun before moving on; step 6 then verifies the prefixes are empty.
 
-6. **Verify after the last possible writer** (the later of step 3's waits), never before:
+6. **Verify after the last possible writer** (step 3's deadline and quiet checks), never before:
 
 ```sh
 aws dynamodb query --table-name froop-dev --region us-east-1 --consistent-read --select COUNT \

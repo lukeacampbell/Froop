@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "sub": "sample-student",
+  "postingKey": "jobicy.1",
+  "docId": "sample-doc",
+  "requestId": "new:jobicy.1",
+  "generation": 1,
+  "reason": "new_match",
+  "rankedExperiences": [{"roleId": "role-1", "score": 0.9, "rankedBullets": [{"bulletId": "bullet-1", "score": 0.8}]}],
+  "rankedProjects": [{"projectId": "project-1", "score": 0.7, "rankedBullets": []}],
+  "skills": [{"category": "category-1", "score": 0.8, "rankedSkills": ["skill-1"]}],
+  "rankedSectionBullets": [{"bulletId": "section-bullet-1", "score": 0.6}]
+}

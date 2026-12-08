@@ -1,5 +1,6 @@
 """JDM-T08: JDM-I03 payload validation, SQS render handoff, recovery, and fencing tests."""
 import json
+from pathlib import Path
 from unittest.mock import patch
 
 import boto3
@@ -303,3 +304,9 @@ def test_recovery_skips_invalid_work_rows_with_safe_hashed_log(db, render_queue,
     event = json.loads(capsys.readouterr().out.strip())
     assert event["event"] == "matcher_render_recovery_invalid_row"
     assert set(event) == {"event", "keyHash"}
+
+
+def test_shared_render_contract_example():
+    raw = (Path(__file__).parent / "contracts" / "new_match.json").read_text(encoding="utf-8")
+    parsed = validate_render_payload(raw)
+    assert parsed["rankedSectionBullets"] == [{"bulletId": "section-bullet-1", "score": 0.6}]

@@ -98,6 +98,23 @@ Shared packages whose folder name isn't fixed above get their name from the task
 - **Count from the source:** the `Status:` lines in each area's `implementation-plan.md` (Done / In Progress / Planned / Blocked) and the Status column of `aws-deploy-tracker.md`. Don't estimate.
 - It is planning, so it may go straight to `main`. Never put secrets, emails or account IDs in it.
 
+## Every copy of a status moves together
+
+*Added 2026-12-07 after a reconcile found task statuses, tracker rows, and PR numbers that had drifted apart (DEL-T08's file summary, AWS-40, OPS-Q14's PR reference). Agreed by: Ryan Fusco and Graham Cohick (2026-12-07). Luke Campbell's agreement was reported by Ryan Fusco (2026-12-07); Luke confirms it by adding his name here.*
+
+A task's `Status:` line is the source. Every other place that repeats it is a copy, and copies are updated in the **same commit or PR** as the source, never later.
+
+- **When a `Status:` line changes,** search for the task ID (`git grep -n <TASK-ID> -- planning README.md`) and update every copy that states its status or its PR:
+  - the area's `AGENTS.md` file summary (the `implementation-plan.md` row);
+  - each `aws-deploy-tracker.md` row that names the task, and the tracker's "Last updated" line;
+  - the README Project status view (counts, "Where we are", "Blocking the demo").
+- **When a decision becomes Accepted** and it changes what the system does, update `planning/architecture/revised-rfc/Froop_revised_architecture.md` and its "Last updated" date in the same change.
+- **When a PR merges, closes, or is replaced,** update the planning lines that cite its number. A replacement PR names the one it replaces on its `Related PRs:` line.
+- **A conditional note** ("stays Blocked until X") gets a dated *Superseded* or *Resolved* note when X happens.
+- **Stacked PRs:** before merging a PR with `--delete-branch`, run `gh pr list --base <its branch>`. Retarget each one to `main` first (`gh pr edit <n> --base main`). Deleting a base branch makes GitHub close every PR stacked on it, and a closed PR whose base is gone can't be reopened.
+- **Reviewers check it:** a PR that moves a `Status:` line but leaves a stale copy has a blocking finding.
+- **Session-end reconcile** (below) includes running the `git grep` above for each task touched.
+
 ## Agent roles
 
 Two role files in `.claude/agents/templates/` apply to every agent, whatever tool it runs in (Claude Code, Codex, Antigravity, or another). Each one adds to this file and never overrides it.
@@ -120,7 +137,7 @@ Planning, code, PRs and ideas drift apart. Check that they agree at the start an
   - Find the task's `Status:` line. Check that it matches the code and PRs: merged code still marked by its branch, a `Planned` task with an open PR, or a `Done` task with open work.
   - Search for an open PR for your task ID (`gh pr list --search <TASK-ID>`). If one exists, continue or review it; don't open a second one.
 - **At session end**, before you stop:
-  - Update the `Status:` line of every task you touched.
+  - Update the `Status:` line of every task you touched. Then update every copy of it ("Every copy of a status moves together").
   - Update the deploy tracker rows you changed, and the README Project status view.
   - Record anything the code taught you as a `Proposed` decision or an Open Question.
   - Note any idea, follow-up, or contradiction you found in the area that owns it, rather than leaving it in chat.
@@ -168,7 +185,7 @@ Before you open a pull request, search for an open one for the same task (`gh pr
 - **Acceptance** is written on the item as `Accepted by: <name> (<date>)`, by that owner or at their instruction. Add `PR #<n>` when the acceptance is a PR approval. Never record anyone else's acceptance.
 - **Contract changes are agreed first,** in planning, before the code that depends on them merges.
 - **Phase changes and early starts** are an edit to the phase table in `planning/AGENTS.md`, made only after all three owners record their agreement there.
-- **Squash-merge** once the approvals are in and checks pass. Delete the branch afterward.
+- **Squash-merge** once the approvals are in and checks pass. Delete the branch afterward, after retargeting any PR stacked on it to `main` (see "Every copy of a status moves together").
 - **Keep out of git:** generated data, catalogs, and files over 1 MB.
 - **Agents:**
   - Put code on a branch and open a draft PR.

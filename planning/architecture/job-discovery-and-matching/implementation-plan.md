@@ -43,7 +43,7 @@ Acceptance criteria:
 4. Recover due deferred_budget work after its reset, waiting_bank when a bank is current, and abandoned ranking after lease expiry. Bound pages and attempts, and retain replayable state after interruption. Recovery must work with the deployed Jobicy schedule under JDM-014.
 5. JDM-T07 owns atomic match creation and immutable snapshots, including the 128 KiB snapshot and 300 KiB item bounds. JDM-T02 replay must preserve progress for existing work.
 Scope of #46 to #48: fan-out, unsent pending dispatch and fenced claims. Criterion 4 remains open after those slices. The deployed worker reads its page budget from environment configuration, uses the Lambda region and clears matchQueueSentAt on return to pending.
-Status: In Progress. The Matcher recovery page handles the four new-match states in criterion 4. JDM-T10 still needs to wire the hourly worker, time budget, and durable checkpoint under OPS-I05.
+Status: In Progress. The Matcher recovery page handles the four new-match states in criterion 4. JDM-T10 still needs to wire the hourly worker, time budget, and durable checkpoint under OPS-I05. 2026-12-08 live note: two manual `matcher_recovery` invokes on dev (5 pages, complete) recovered and dispatched a subscribed student's work (AWS-39, AWS-40). The hourly schedule is still off pending AWS-36.
 
 New-discovery fan-out is implemented in `services/matcher/discovery_fanout.py`. Call
 `fanout_pending_page(client, table, posting_key)` per pending posting and continue
@@ -102,7 +102,7 @@ Acceptance criteria:
 4. Job content cannot alter instructions, call tools or execute markup; stored bank text stays unchanged.
 5. Persists validated ranking once; retries after persistence reuse it. Bank replacement before commit prevents stale output and triggers reranking against the current bank.
 6. A small versioned sample set includes relevant, unrelated and misleading job descriptions for judging ranking quality before model selection; no unstated precision guarantee is assumed.
-Status: In Progress. Ranking code merged in #50; verification in the deployed Matcher remains outstanding. JDM-T02 recovery code merged in #72. Scheduled recovery and deployed verification remain with JDM-T10.
+Status: In Progress. Ranking code merged in #50; verification in the deployed Matcher remains outstanding. JDM-T02 recovery code merged in #72. Scheduled recovery and deployed verification remain with JDM-T10. 2026-12-08 live note: the Bedrock ranking path cannot be verified on dev because the account has 0 Bedrock quota; the live path is lexical (JDM-T14), so Bedrock-only checks stay unit-test only.
 
 ### JDM-T07: Apply settings and create matches
 Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
@@ -122,7 +122,7 @@ Acceptance criteria:
 3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal. JDM-T08 fences stale generations at handoff. JDM-T09 enforces admission for regeneration against the Match renderStatus under JDM-I05.
 4. Ranking is not repeated on queue-send failure; complete work is not automatically replayed by polling.
 5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made. DEL-T05 verifies uncertain sends in services/notifier/test_instant.py (test_3_a_crash_after_claiming_leaves_sending_and_is_never_resent).
-Status: In Progress (2026-12-07). JDM-T07 merged in #105. Merged PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the JDM-T10 render queue.
+Status: In Progress (2026-12-07). JDM-T07 merged in #105. Merged PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the JDM-T10 render queue. 2026-12-08 live note: the render handoff is proven on dev (AWS-40: the Matcher queued render requests and the Renderer set each of 3 matches to `rendered`; render queue and DLQ 0).
 
 ### JDM-T09: Add regeneration commands
 Depends on: JDM-T08, WEB-T10, JDM-I05, JDM-Q01/02, JDM-007/010
@@ -190,7 +190,7 @@ no new user subscription/matching or delivery implementation is claimed.
 
 ### JDM-T13: Reconcile Jobicy with the reviewed shared contracts
 Depends on: JDM-I01 amendment A, DB-I04 amendment B revision 2, JDM-Q10
-Status: In Progress (2026-12-07). The reviewed schema, enrollment (`#51`), and delivery (`DEL-028`) contracts are Accepted. PR `#42` removes reserved concurrency, PR `#43` adds transactional PendingDiscovery items, `#44`/`#45` align Source META, UTC `pubDate` / GSI1 indexing, 30-day retention, and eligibility queries, and `#51` adds first-subscription backfill. Deployed verification of scheduled post-baseline passes (`AWS-36`) and backfill execution remains open under JDM-T10.
+Status: In Progress (2026-12-07). The reviewed schema, enrollment (`#51`), and delivery (`DEL-028`) contracts are Accepted. PR `#42` removes reserved concurrency, PR `#43` adds transactional PendingDiscovery items, `#44`/`#45` align Source META, UTC `pubDate` / GSI1 indexing, 30-day retention, and eligibility queries, and `#51` adds first-subscription backfill. Deployed verification of scheduled post-baseline passes (`AWS-36`) and backfill execution remains open under JDM-T10. 2026-12-08 live note: backfill executed live on dev (AWS-39, AWS-40: a subscribed student's enrollment work produced 3 matches via manual recovery invokes); scheduled post-baseline passes still wait on AWS-36.
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.
 2. Enforce retention/eligibility and at-most-daily sighting refresh; queries paginate and filter before the 25-match enrollment limit.
@@ -204,7 +204,7 @@ DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discov
 
 ### JDM-T14: Lexical ranking fallback for when Bedrock is unavailable (JDM-017)
 Depends on: JDM-017 (Option A Accepted), JDM-I03, OPS-I01, OPS-I04
-Status: In Progress (2026-12-07; branch `JDM-T14-lexical-ranking-fallback`).
+Status: Done (2026-12-08). All eight criteria are met by PR #122 (squash commit 4b036b6): `services/matcher/test_lexical_ranking.py` has one test per criterion 2 to 7, the Terraform tests in `infra/envs/dev/tests/composition.tftest.hcl` and `infra/modules/ingestion/tests/safety.tftest.hcl` pin criterion 1, and `infra/RUNBOOK.md` documents criterion 8. CI on `main` is green, it is deployed to dev (`MATCHER_RANKER=lexical`, deploy run 48084492399 attempt 2), and AWS-40 proves it live (3 matches ranked `lexical_v1`, rendered).
 Acceptance criteria:
 1. `MATCHER_RANKER` selects `bedrock` (default) or `lexical`. Any other value fails at start-up with a clear message. A Terraform variable `matcher_ranker` (ingestion module and `envs/dev`, default `bedrock`, validated) sets it, and a Terraform test pins the default.
 2. In lexical mode, every candidate from `candidates()` gets exactly one score in [0, 1], with its parent unchanged. Scores are deterministic for the same bank and posting, and the result passes the published JDM-I03 validator.

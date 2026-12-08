@@ -81,6 +81,7 @@ def test_config_requires_lease_outlasting_timeout_and_bounded_recovery(monkeypat
         monkeypatch.setenv(k, v)
 
     cfg = MatcherConfig.from_env(_Context(remaining_ms=120_000))
+    assert cfg.ranker == "bedrock"
     assert cfg.recovery_page_size == 100 and cfg.recovery_reserve_ms == 15_000
     assert cfg.max_input_tokens == 48_000 and cfg.max_output_tokens == 4_096
 
@@ -133,8 +134,8 @@ def test_sqs_batch_processes_match_to_render_queue_with_safe_logs_and_emf(db, qu
 
     log_entry = json.loads(logs[0])
     assert log_entry["service"] == "matcher" and log_entry["requestId"] == "req-1"
-    assert {k: log_entry[k] for k in ("component", "records", "failures", "matches")} == {
-        "component": "matcher", "records": 1, "failures": 0, "matches": 1}
+    assert {k: log_entry[k] for k in ("component", "records", "failures", "matches", "rankerMode")} == {
+        "component": "matcher", "records": 1, "failures": 0, "matches": 1, "rankerMode": "bedrock"}
     emfs = {next(k for k in line if k != "_aws" and k != "FunctionName"): line
             for line in map(json.loads, metrics)}
     assert emfs["RecordsProcessed"]["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Matcher"
@@ -498,3 +499,29 @@ def test_default_token_limits_accept_realistic_byte_fallback_jobicy_payload(db, 
     assert read(db, match("alice", JOB))["docId"] == BANK["docId"]
     assert read(db, work("alice", "new:" + JOB))["state"] == "complete"
     assert len(_raw_bodies(render_queue)) == 1
+
+
+def test_jdm_t14_c1_matcher_ranker_env_validation(monkeypatch):
+    for k, v in {
+        "TABLE_NAME": "froop-dev",
+        "UPLOADS_BUCKET": "unused",
+        "MATCH_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/match",
+        "RENDER_QUEUE_URL": "https://sqs.us-east-1.amazonaws.com/123456789012/render",
+        "BEDROCK_MODEL_MATCHER": "fixture",
+        "BEDROCK_MODEL_MATCHER_RANK": "fixture",
+        "MATCHER_MAX_INPUT_TOKENS": "48000",
+        "MATCHER_MAX_OUTPUT_TOKENS": "4096",
+    }.items():
+        monkeypatch.setenv(k, v)
+
+    assert MatcherConfig.from_env(_Context()).ranker == "bedrock"
+    monkeypatch.setenv("MATCHER_RANKER", "lexical")
+    assert MatcherConfig.from_env(_Context()).ranker == "lexical"
+    assert MatcherRanker.from_env().ranker_mode == "lexical"
+
+    for bad in ("external", "", "BM25"):
+        monkeypatch.setenv("MATCHER_RANKER", bad)
+        with pytest.raises(ValueError, match="MATCHER_RANKER"):
+            MatcherConfig.from_env(_Context())
+        with pytest.raises(ValueError, match="MATCHER_RANKER"):
+            MatcherRanker.from_env()

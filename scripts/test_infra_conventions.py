@@ -74,11 +74,19 @@ def test_t10_1_runbook_lists_every_manual_step_in_order():
     headings = [h.lower() for h in re.findall(r"^## \d+\. (.+)$", text, re.M)]
     order = ["tools and sign-in", "bootstrap", "bedrock model access", "ses sender", "cloudfront signing key, first half", "credits",
              "github environment", "deploy through ci", "cloudfront signing key, second half", "seed the jobicy catalog",
-             "turn on schedules", "redrive a dead-letter queue", "delete a student's data", "teardown"]
+             "turn on schedules", "redrive a dead-letter queue", "delete a student's data", "teardown", "matcher:"]
     assert len(headings) == len(order)
     assert all(h.startswith(o) for h, o in zip(headings, order)), headings
     assert "aws secretsmanager put-secret-value" in text and "AWS_PLAN_ROLE_ARN" in text and "TF_VARS_JSON" in text
     assert "aws-deploy-tracker.md" in text
+
+
+def test_jdm_t14_8_runbook_step_14_documents_lexical_switch_and_rollback():
+    text = RUNBOOK.read_text(encoding="utf-8")
+    step = text.split("## 14.", 1)[1]
+    assert '"matcher_ranker": "lexical"' in step and "TF_VARS_JSON" in step
+    assert "PARSER_MAX_LEFTOVER_SECTIONS=0" in step and '"max_leftover_sections": 0' in step
+    assert "Switch back" in step and "remove both" in step
 
 
 def test_t10_3_runbook_says_how_to_delete_a_students_data():

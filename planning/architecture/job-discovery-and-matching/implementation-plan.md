@@ -201,3 +201,29 @@ Acceptance criteria:
 **Matcher enrollment backfill (merged in `#51`, 2026-12-07).** Call `backfill_subscription(client, table, sub, created_at)` with the stored subscription creation timestamp. It returns up to 25 posting keys in publication order. A retry returns the committed selection even after a lost response or a change in the feed. Unsubscribing and subscribing again requires the new timestamp.
 
 DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discoveryOrigin`. DEL-028 routes backfilled matches to the dashboard and next digest. JDM-T10 schedules the worker alongside recovery.
+
+### JDM-T14: Lexical ranking fallback for when Bedrock is unavailable (JDM-017)
+Depends on: JDM-017 (Option A Accepted), JDM-I03, OPS-I01, OPS-I04
+Status: In Progress (2026-12-07; branch `JDM-T14-lexical-ranking-fallback`).
+Acceptance criteria:
+1. `MATCHER_RANKER` selects `bedrock` (default) or `lexical`. Any other value fails at start-up with a clear message. A Terraform variable `matcher_ranker` (ingestion module and `envs/dev`, default `bedrock`, validated) sets it, and a Terraform test pins the default.
+2. In lexical mode, every candidate from `candidates()` gets exactly one score in [0, 1], with its parent unchanged. Scores are deterministic for the same bank and posting, and the result passes the published JDM-I03 validator.
+3. In lexical mode, the Matcher makes no Bedrock call (`count_tokens` or `converse`) and no budget reservation. A test asserts both clients are never called.
+4. The lexical ranking version (`lexical_v1`) differs from `ranking_v1`, so a saved payload from the other mode is never reused. A test switches modes and sees a re-rank.
+5. Scoring follows JDM-017: title weight, BM25, normalization, roles and projects take their best bullet, categories their best skill, ties by ID. A test with a small bank and posting checks that a matching bullet outranks an unrelated one.
+6. Realistic sizes: a posting the size of a live Jobicy description (about 15 KB) and the `long.tex` sample bank rank within 1 second, with no size parking.
+7. Logs carry `rankerMode` and no job or resume text. The metric `LexicalRankings` counts lexical rankings (OPS-I04).
+8. The runbook (step 14) documents the switch, the parser's `PARSER_MAX_LEFTOVER_SECTIONS=0` setting, and how to switch back.
+
+### JDM-T15: External LLM API ranking option (JDM-017 Option B)
+Depends on: JDM-017 Option B (Proposed), an OPS-I03 amendment for a second secret (all three owners), the group's acceptance that resume and job text go to an outside provider, JDM-I03, JDM-I04
+Status: Proposed (2026-12-07, Ryan Fusco, for Luke Campbell and all three owners). Not Planned until those three agreements are recorded.
+Acceptance criteria:
+1. `MATCHER_RANKER=external` sends the existing ranking request (system prompt, job, candidates, forced `record_scores` tool) to the configured endpoint and model. The endpoint, model and secret ARN come from Terraform variables, and a missing one fails at start-up with a clear message.
+2. An adapter maps the provider's reply to the Converse reply shape, and `validated_ranking` checks it unchanged. Tests cover a valid reply, a reply with prose instead of the tool, a missing or extra ID, a wrong parent, and an out-of-range score; each invalid reply parks as `invalid_ranking`.
+3. Every call reserves budget through `froop_budget` first, using the external model's entry in the versioned price table. A missing price parks as `unknown_price`. Tests use a fake HTTP client: no network.
+4. The API key is read from Secrets Manager at run time, only the Matcher's role can read that secret, and the key never appears in logs (a test checks the log lines).
+5. A provider 429 or 5xx raises, so the record goes back to the queue (partial-batch failure) and a later delivery retries it; repeated failures reach the match DLQ.
+6. The ranking version for this mode is `external_v1`, so payloads from other modes are never reused.
+7. The runbook explains creating the secret by hand, setting the provider's spending limit, switching modes, and switching back.
+

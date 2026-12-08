@@ -189,6 +189,7 @@ resource "aws_lambda_function" "matcher" {
       MATCH_QUEUE_URL                 = aws_sqs_queue.match.url
       RENDER_QUEUE_URL                = aws_sqs_queue.render.url
       BEDROCK_MODEL_MATCHER           = var.bedrock_model_matcher
+      MATCHER_RANKER                  = var.matcher_ranker
       COST_CAP_USER_PER_HOUR          = tostring(local.caps_micro_usd.user_hour)
       COST_CAP_PLATFORM_PER_HOUR      = tostring(local.caps_micro_usd.platform_hour)
       COST_CAP_PLATFORM_PER_DAY       = tostring(local.caps_micro_usd.platform_day)

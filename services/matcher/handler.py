@@ -26,7 +26,7 @@ from froop_keys import (
 )
 from jobicy_postings import _decode, _encode, list_pending_discoveries
 from match_dispatch import recover_pending_page
-from rank_work import Limits, MatcherRanker, process_ranking_batch
+from rank_work import DEFAULT_RANKER, VALID_RANKERS, Limits, MatcherRanker, process_ranking_batch
 from render_handoff import make_render_handoff, recover_render_pending_page
 
 DEFAULT_LAMBDA_TIMEOUT_SECONDS = 120
@@ -50,6 +50,7 @@ class MatcherConfig:
     match_queue_url: str
     render_queue_url: str
     model_id: str
+    ranker: str = DEFAULT_RANKER
     lease_seconds: int = DEFAULT_LEASE_SECONDS
     max_attempts: int = DEFAULT_MAX_ATTEMPTS
     max_input_tokens: int = DEFAULT_MAX_INPUT_TOKENS
@@ -68,6 +69,7 @@ class MatcherConfig:
             match_queue_url=os.environ["MATCH_QUEUE_URL"],
             render_queue_url=os.environ["RENDER_QUEUE_URL"],
             model_id=os.environ["BEDROCK_MODEL_MATCHER"],
+            ranker=env("MATCHER_RANKER", DEFAULT_RANKER),
             lease_seconds=int(env("MATCHER_LEASE_SECONDS", DEFAULT_LEASE_SECONDS)),
             max_attempts=int(env("MATCHER_MAX_ATTEMPTS", DEFAULT_MAX_ATTEMPTS)),
             max_input_tokens=int(env("MATCHER_MAX_INPUT_TOKENS", DEFAULT_MAX_INPUT_TOKENS)),
@@ -82,6 +84,8 @@ class MatcherConfig:
         return cfg
 
     def validate(self, context=None):
+        if self.ranker not in VALID_RANKERS:
+            raise ValueError(f"MATCHER_RANKER must be one of {sorted(VALID_RANKERS)}, got {self.ranker!r}")
         if self.lease_seconds < DEFAULT_LAMBDA_TIMEOUT_SECONDS + 1:
             raise ValueError("MATCHER_LEASE_SECONDS must outlast the 120s Lambda timeout")
         if not 1 <= self.max_attempts <= 10:
@@ -507,12 +511,16 @@ def _from_env(config):
     table_res = boto3.resource("dynamodb", config=dynamo_cfg).Table(config.table_name)
     sqs = boto3.client("sqs", config=dynamo_cfg)
     # Disable SDK retries so every Bedrock invocation receives its own JDM-I04 reservation.
-    bedrock = boto3.client(
-        "bedrock-runtime",
-        config=Config(connect_timeout=5, read_timeout=config.bedrock_timeout_seconds, retries={"total_max_attempts": 1}),
+    bedrock = (
+        boto3.client(
+            "bedrock-runtime",
+            config=Config(connect_timeout=5, read_timeout=config.bedrock_timeout_seconds, retries={"total_max_attempts": 1}),
+        )
+        if config.ranker == "bedrock"
+        else None
     )
     bank = ExperienceBank(table_res, None, None)
-    budget = budget_from_env(dynamo, "matcher", config.model_id)
+    budget = budget_from_env(dynamo, "matcher", config.model_id) if config.ranker == "bedrock" else None
     ranker = MatcherRanker(
         dynamo,
         config.table_name,
@@ -520,6 +528,7 @@ def _from_env(config):
         budget,
         bedrock,
         Limits(config.model_id, config.max_input_tokens, config.max_output_tokens),
+        ranker_mode=config.ranker,
     )
     return {
         "dynamo": dynamo,
@@ -568,7 +577,8 @@ def process_event(
         if created:
             emit_metric("Matches", len(created), out=emit)  # OPS-T08: standard metric, no dimensions
         _log_json(log, {"component": "matcher", "records": records_count, "failures": len(failures),
-                        "matches": len(created)}, request_id=getattr(context, "aws_request_id", None))
+                        "matches": len(created),
+                        "rankerMode": getattr(ranker, "ranker_mode", config.ranker)}, request_id=getattr(context, "aws_request_id", None))
         return result
 
     if event != {"schemaVersion": 1, "task": "matcher_recovery"}:

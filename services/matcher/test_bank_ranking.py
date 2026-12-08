@@ -189,3 +189,15 @@ def test_profile_without_token_count_reserves_for_complete_request(setup, error_
     tokens = len(json.dumps(payload, ensure_ascii=False).encode("utf-8")) + 1000
     expected = ranker.budget.estimate_micro_usd("fixture", tokens, 500)
     assert ranker.budget.reserve.call_args.args[2] == expected
+
+
+def test_jdm_t10_criterion_3_work_age_handles_a_float_clock_and_a_decimal_created_at(db, setup):
+    # Live Lambda uses time.time() (a float), and DynamoDB returns createdAt as a Decimal.
+    from decimal import Decimal
+    ranker, lease = setup
+    assert isinstance(ranker._read(work(lease.sub, lease.work_id))["createdAt"], Decimal)
+    ranker.clock = lambda: float(NOW) + 0.75  # a float, still inside the lease
+    ranker.metric = Mock()
+    ranker.rank(lease)
+    age = next(c for c in ranker.metric.call_args_list if c.args[0] == "WorkAgeSeconds")
+    assert isinstance(age.args[1], int) and age.args[1] >= 0

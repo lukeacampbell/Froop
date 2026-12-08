@@ -248,6 +248,7 @@ Context: Answers EB-Q11.
 Decision: If the hourly cost cap is reached while the parser has leftover sections, the upload still succeeds:
 - Sections parsed without the LLM are banked as usual and replace the old bank (EB-002).
 - Leftover sections are stored, marked `unclassified`, and retried after the cap resets. *(The retry is superseded by EB-020: no automatic retry in v1.)*
+- *Note (Ryan Fusco, 2026-12-07): this is also the parser's contingency while the account has no Bedrock quota (JDM-017). A failed call leaves the section `unclassified`, and the upload still reaches `parsed_with_unclassified`. No code change is needed. Set `PARSER_MAX_LEFTOVER_SECTIONS` to 0 while Bedrock is unavailable, so no budget is reserved for calls that can't succeed. Accepted by: Ryan Fusco (2026-12-07), as experience-bank owner.*
 - The upload status becomes "parsed, with unclassified sections", and the dashboard shows it.
 Alternatives:
 - Fail the upload and keep the old bank. Rejected: the deterministic sections are usually most of the resume.

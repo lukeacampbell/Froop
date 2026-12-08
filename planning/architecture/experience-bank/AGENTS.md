@@ -13,7 +13,7 @@ The experience bank holds everything a student has done, in the student's own wo
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: In Implementation (EB-T01 to EB-T06 and EB-T08 to EB-T12 Done; EB-T07 waits on its deployed check, AWS-38)
+Area state: In Implementation (EB-T01 to EB-T06 and EB-T08 to EB-T12 Done; EB-T07 Done 2026-12-07 after AWS-38 passed on dev)
 Last reviewed: 2026-12-07
 
 ## Files
@@ -23,7 +23,7 @@ Last reviewed: 2026-12-07
 | `AGENTS.md` | This guide | Current |
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions | Draft. All sections are drafted. EB-001 to EB-003, EB-005, EB-006, EB-008 to EB-010, and EB-012 to EB-027 are Accepted. EB-004 and EB-011 are superseded, and EB-007 is deferred. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. EB-T01 to EB-T12. EB-T01 to EB-T06 and EB-T08 to EB-T12 are Done. EB-T07 is In Progress, pending its deployed check. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | Draft. EB-T01 to EB-T12. All twelve are Done (EB-T07 on 2026-12-07, after AWS-38 passed on dev). |
 | Code (Phase 2) | `services/parser/`, `libs/experience_bank/`, and the parser's part of `infra/modules/resumes/`. These folders are created by OPS-T01. | On `main`. The parser isn't deployed yet. |
 
 Where to look:

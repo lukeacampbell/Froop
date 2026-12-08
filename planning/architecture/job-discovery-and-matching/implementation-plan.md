@@ -122,7 +122,7 @@ Acceptance criteria:
 3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal. JDM-T08 fences stale generations at handoff. JDM-T09 enforces admission for regeneration against the Match renderStatus under JDM-I05.
 4. Ranking is not repeated on queue-send failure; complete work is not automatically replayed by polling.
 5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made. DEL-T05 verifies uncertain sends in services/notifier/test_instant.py (test_3_a_crash_after_claiming_leaves_sending_and_is_never_resent).
-Status: Blocked (JDM-T07; delivery tasks DEL-T04/T07 now exist; JDM-I03 agreed)
+Status: In Progress (2026-12-07). JDM-T07 merged in #105. PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the render queue in #101.
 
 ### JDM-T09: Add regeneration commands
 Depends on: JDM-T08, WEB-T10, JDM-I05, JDM-Q01/02, JDM-007/010

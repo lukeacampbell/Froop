@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-08
 
-**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The one gap is matching: the account has no Bedrock quota (0 tokens per day for every model), so the Matcher can't rank (AWS-40). The downstream checks used a contract-fixture render request in its place. JDM-017 Option A (keyword ranking, `JDM-T14`, #122) is merged and switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`); a live keyword-ranked match (AWS-40) is the next check.
+**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered).
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -29,15 +29,14 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | GitHub settings | 2/5 | 2 | 0 |
 | Code merged before first apply | 8/9 | 1 | 0 |
 | Terraform applies | 10/11 | 0 | 0 |
-| End-to-end smoke test | 3/7 | 4 | 0 |
+| End-to-end smoke test | 4/7 | 3 | 0 |
 | Blockers and risks resolved | 5/7 | 0 | 1 |
-| **Total** | **38/51** | **9** | **1** |
+| **Total** | **39/51** | **8** | **1** |
 
 **Blocking the demo**
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
-| Bedrock quota is 0 tokens per day for every model on the account (support case unanswered); keyword ranking (JDM-T14) is on in dev but no live match has been checked yet | Ryan (quota), Luke and Ryan (live match check) | AWS-40, matches in the demo |
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 

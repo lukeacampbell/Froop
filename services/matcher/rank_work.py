@@ -123,10 +123,10 @@ class MatcherRanker:
             try:
                 count = self.bedrock.count_tokens(modelId=self.limits.model, input={"converse": model_input})["inputTokens"]
             except ClientError as exc:
-                if exc.response["Error"]["Code"] != "ValidationException":
+                if exc.response["Error"]["Code"] not in ("ValidationException", "AccessDeniedException"):
                     raise
-                # Some model profiles reject CountTokens. Include the tool schema,
-                # system prompt, messages and framing allowance in the reservation.
+                # CountTokens can be unsupported by the model or denied to the caller.
+                # Include the tool schema, system prompt, messages and framing allowance in the reservation.
                 count = len(json.dumps(model_input, ensure_ascii=False).encode("utf-8"))
                 count += self.limits.request_overhead_tokens
             if count > self.limits.input_tokens:

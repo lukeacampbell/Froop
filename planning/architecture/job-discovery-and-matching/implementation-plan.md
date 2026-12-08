@@ -65,7 +65,7 @@ The batch adapter leaves contested leases and uncommitted outcomes retryable.
 Ranking, delivery, scheduled recovery, IAM, and live deployment are later steps.
 
 ### JDM-T03: Integrate sources, subscriptions and manual refresh
-Depends on: JDM-T02, JDM-003, JDM-I01, JDM-009, WEB-T07, JDM-Q01
+Depends on: JDM-T02, JDM-013, JDM-I01, JDM-009, WEB-T07, JDM-Q01
 Acceptance criteria:
 1. Seed operation is idempotent for catalog boards; API owns user-added source and subscription writes under the agreed schema.
 2. Two users cannot read/modify each other's private source records; public posting reuse reveals no private source membership.
@@ -81,7 +81,7 @@ Acceptance criteria:
 3. Every successful poll reconciles current subscribers against active postings, including posts seen before subscription and work missed by failed queue sends.
 4. Due budget work and expired worker leases resume; terminal failures stop automatic retries and expose an operator redrive path.
 5. One broken board does not stop other boards; metrics distinguish poll failure, queue failure and no new postings.
-Status: Blocked (JDM-003 remains Proposed; DB-I04 base and OPS-I05 Accepted)
+Status: Superseded (2026-12-08). JDM-013 and OPS-I05 replaced the separate dispatcher with Jobicy discovery and Matcher recovery schedules. AWS-36 verifies both on dev.
 
 ### JDM-T05: Build shared cost reservation package
 Depends on: JDM-006, JDM-I04 (agreed), DB-I04, OPS-002/010
@@ -105,7 +105,7 @@ Acceptance criteria:
 Status: In Progress. Ranking code merged in #50; verification in the deployed Matcher remains outstanding. JDM-T02 recovery code merged in #72. Scheduled recovery and deployed verification remain with JDM-T10. 2026-12-08 live note: the Bedrock ranking path cannot be verified on dev because the account has 0 Bedrock quota; the live path is lexical (JDM-T14), so Bedrock-only checks stay unit-test only.
 
 ### JDM-T07: Apply settings and create matches
-Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
+Depends on: JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
 Acceptance criteria:
 1. Per JDM-009, normalized literal substrings apply: intern matches Internship and Internal; missing Settings skips the user. Empty filters include all subscribed jobs; OR within include dimensions, AND across dimensions, exclusions win, and missing location never implies remote eligibility.
 2. Rechecks authoritative ownership/subscription before new-match creation; filtered jobs incur no ranking calls.
@@ -122,7 +122,7 @@ Acceptance criteria:
 3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal. JDM-T08 fences stale generations at handoff. JDM-T09 enforces admission for regeneration against the Match renderStatus under JDM-I05.
 4. Ranking is not repeated on queue-send failure; complete work is not automatically replayed by polling.
 5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made. DEL-T05 verifies uncertain sends in services/notifier/test_instant.py (test_3_a_crash_after_claiming_leaves_sending_and_is_never_resent).
-Status: In Progress (2026-12-07). JDM-T07 merged in #105. Merged PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the JDM-T10 render queue. 2026-12-08 live note: the render handoff is proven on dev (AWS-40: the Matcher queued render requests and the Renderer set each of 3 matches to `rendered`; render queue and DLQ 0).
+Status: Done (2026-12-08). #117 tested render handoff, recovery and replay. AWS-40 verified three rendered matches and an empty render queue and DLQ on dev.
 
 ### JDM-T09: Add regeneration commands
 Depends on: JDM-T08, WEB-T10, JDM-I05, JDM-Q01/02, JDM-007/010
@@ -132,21 +132,21 @@ Acceptance criteria:
 3. Command retries with the same request ID do not create a second operation; new requests receive monotonically increasing generations.
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
 JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. The DB-I04 shared send-marker extension is accepted and the API writer merged in #76. The JDM-T09 consumer clears the marker under the lease on redispatch. Test both an API send failure and a lost acknowledgement against the same command identity.
-Status: Blocked on predecessor tasks. DB-I04 regeneration amendment A is accepted and WEB-T10 is merged.
+Status: Planned (2026-12-08). The render handoff (#117), API intake (WEB-T10) and DB-I04 amendment A are available. JDM-T09 owns consuming and retrying the pending regeneration commands.
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
 
 JDM-T10 deployment check: set the ranking lease below the match queue visibility timeout and verify the configured values together.
 JDM-T10 runbook: inspect the failed record and repair the cause before an operator redrives match references from the DLQ. Existing Work and request IDs must be preserved on redrive.
 A live ranking lease causes a duplicate reference to retry: on redelivery that reference may be the only one left after a worker crash. Repeated duplicates may reach the DLQ. Inspect the durable state and fence before redriving. A deliberate return to pending clears the queue stamp; recovery or a retry must claim it again.
-Depends on: JDM-T04/T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
+Depends on: JDM-T05/T08/T09, OPS-I05, JDM-Q03, SYS-Q04
 Acceptance criteria:
 1. Wire Jobicy scraping, Matcher and the scheduled recovery/enrollment worker under OPS-I05. Configure its bounded page budget, durable cursor and least-privilege role. Scraper has no Bedrock permission or browser dependency.
 2. Queue visibility/worker timeouts, partial-batch failures, bounded receives, DLQs and alarms match OPS-I05; missing config fails clearly.
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
-Status: In Progress (2026-12-07; criteria 1, 2, and 5 implemented in PR #118, superseding closed #101; JDM-T07 #105 and JDM-T08 #117 merged, OPS-I05 scheduling amendment and DB-I04 amendment D accepted, #82 merged). Remaining for Done: full OPS-T08 metric/logging follow-up (criteria 3 and 4 under OPS-Q15) and deployed dev verification (AWS-39, AWS-40).
+Status: Done (2026-12-08). #118 provided the worker and recovery infrastructure, #120 the metrics and #121 the operating instructions. AWS-39 and AWS-40 verified enrollment, match creation and render handoff on dev.
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).
@@ -216,8 +216,8 @@ Acceptance criteria:
 8. The runbook (step 14) documents the switch, the parser's `PARSER_MAX_LEFTOVER_SECTIONS=0` setting, and how to switch back.
 
 ### JDM-T15: External LLM API ranking option (JDM-017 Option B)
-Depends on: JDM-017 Option B (Proposed), an OPS-I03 amendment for a second secret (all three owners), the group's acceptance that resume and job text go to an outside provider, JDM-I03, JDM-I04
-Status: Proposed (2026-12-07, Ryan Fusco, for Luke Campbell and all three owners). Not Planned until those three agreements are recorded.
+Original dependencies: JDM-017 Option B, an OPS-I03 amendment for a second secret (all three owners), the group's acceptance that resume and job text go to an outside provider, JDM-I03, JDM-I04
+Status: Declined for the course (2026-12-08). Lexical ranking is live under JDM-T14. Reopening this proposal would require the external-provider privacy and secret approvals.
 Acceptance criteria:
 1. `MATCHER_RANKER=external` sends the existing ranking request (system prompt, job, candidates, forced `record_scores` tool) to the configured endpoint and model. The endpoint, model and secret ARN come from Terraform variables, and a missing one fails at start-up with a clear message.
 2. An adapter maps the provider's reply to the Converse reply shape, and `validated_ranking` checks it unchanged. Tests cover a valid reply, a reply with prose instead of the tool, a missing or extra ID, a wrong parent, and an out-of-range score; each invalid reply parks as `invalid_ranking`.

@@ -20,13 +20,13 @@ module codes against JDM-I04 and EB-Q14's answer through two methods:
 import json
 import os
 import secrets
-import time
 import uuid
 from dataclasses import dataclass, replace
 from datetime import datetime, timezone
 from pathlib import Path
 
 from froop_budget import Budget, PriceUnknown
+from froop_logging import Logger, emit_metric
 from structure import HEADINGS, Entry, ParsedResume, Section, Span
 
 PROMPT_VERSION = "leftover_v1"
@@ -81,9 +81,13 @@ class Outcome:
 
 
 def _emf(name_values):
-    print(json.dumps({"_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [
-        {"Namespace": "Froop/Parser", "Dimensions": [[]],
-         "Metrics": [{"Name": name, "Unit": "Count"} for name in name_values]}]}, **name_values}))
+    """Per-call token, cost, and span counts as Froop/Parser metrics, through froop_logging (OPS-T08).
+
+    EstimatedCostMicroUsd is the reserved upper bound, not the spend, so it is not OPS-T08's
+    BedrockSpendMicroUsd: who emits that is OPS-Q15's open question.
+    """
+    for name, value in name_values.items():
+        emit_metric(name, value, namespace="Froop/Parser", unit="Count")
 
 
 def _now():
@@ -91,16 +95,18 @@ def _now():
 
 
 def classify_leftovers(resume, *, sub, bedrock, budget: Budget, settings, clock=_now, token=lambda: secrets.token_hex(8),
-                       attempt_id=lambda: str(uuid.uuid4()), log=print, emit_metrics=_emf):
-    """Return the resume with classifiable leftovers turned into Sections, and why any weren't."""
+                       attempt_id=lambda: str(uuid.uuid4()), log=None, emit_metrics=_emf):
+    """Return the resume with classifiable leftovers turned into Sections, and why any weren't.
+
+    `log` is a froop_logging Logger."""
     if not resume.leftovers:
         return Outcome(resume)
     sections, remaining, reason = list(resume.sections), [], None
+    log = (log or Logger("parser")).bind(sub=sub, promptVersion=PROMPT_VERSION)
     stop = None  # once the budget says no, nothing else is sent (EB-020)
 
     def note(event, **fields):
-        log(json.dumps({"component": "parser", "event": event, "sub": sub, "promptVersion": PROMPT_VERSION,
-                        **fields}))
+        log.info(event, **fields)
 
     for index, left in enumerate(resume.leftovers):
         if stop or index >= settings.max_sections or len(left.source.source) > settings.max_section_chars:

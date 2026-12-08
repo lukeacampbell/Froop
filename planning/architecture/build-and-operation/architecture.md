@@ -315,6 +315,15 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 - Forced merge: if the person tells an agent to merge without that agreement, the agent warns them that it skips another owner's agreement, then merges.
 - *(Changed 2026-12-07 by Ryan Fusco, in the same way as the Agents bullets below, to unblock PRs whose reviewers had agreed in comments.)*
 
+
+**Amendment D (Accepted 2026-12-07 by Ryan Fusco, Graham Cohick, and Luke Campbell): a draft means blocked.** Draft PRs were asking for reviews, while agents review drafts only when told to. Those PRs sat unreviewed, ready PRs queued behind them, and progress stalled. The change:
+- **A PR stays a draft while it is blocked:** it waits on another PR, a decision or acceptance, a deploy, or its author's unfinished work. Its description says what blocks it, on a `Blocked by:` line.
+- **Only the author updates a draft.** Nobody is asked to review it, and an agent doesn't review it unless the person it works for names that PR.
+- **The author publishes it when nothing blocks it** and CI passes (`gh pr ready <n>`). Publishing is the request for review.
+- **Requested changes don't send a PR back to draft.** The author fixes them on the ready PR and asks for a re-review there. It goes back to draft only if it becomes blocked again.
+- **A draft that asks for a review is a mistake.** An agent that finds one tells its author: publish it if nothing blocks it, or name the blocker.
+Accepted by: Ryan Fusco (2026-12-07), Graham Cohick (2026-12-07), Luke Campbell (2026-12-07, relayed by Ryan Fusco).
+
 Decision:
 - **Start from the latest, every time.** Before starting any work, including each new agent session, fetch and compare with `origin/main`. Bring in new commits before writing anything, and reread any that touch the task, interface, or files you're about to change. This rule exists because the JDM-T12 branch was built on a stale `main` (see Context). `.githooks/check-latest.sh` automates it: Claude Code runs it at session start and on prompts, other agents run it first, and the git hooks (`git config core.hooksPath .githooks`, once per clone) block a commit on a stale `main`.
 - **What counts as code:** anything under `services/`, `libs/`, `web/`, `infra/`, `.github/`, `.githooks/`, or `.claude/`, and any test, Dockerfile, or dependency file wherever it is. Everything else is planning and docs: `planning/`, the root `AGENTS.md` and `CLAUDE.md`, and the root `README.md`.
@@ -507,6 +516,7 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
 - **OPS-Q15: Who emits OPS-T08's metrics, and when do services move to the logging helper?** (Proposed 2026-12-06, Ryan Fusco's agent, for all three owners.) OPS-T08 adds `libs/froop_logging` (JSON logs that drop tokens, email addresses, resume text, job descriptions, and prompts; EMF metrics) and a dashboard and Bedrock cap alarms that read its standard metrics, published without dimensions: `Froop/Discovery PostingsFound`, `Froop/Matcher Matches` and `InvalidRankingOutput`, `Froop/Delivery PdfsRendered` and `EmailsSent`, `Froop/Bedrock BedrockSpendMicroUsd` and `DeferredWork`. Today services print their own JSON and EMF (the scraper's `PostingsFound` has only a `FunctionName` dimension), and nothing emits Bedrock spend yet, so the cap alarms stay quiet until a caller does.
   - Proposed answer: each owner switches their services' logs and these metrics to `froop_logging` under their own tasks (no change to OPS-I04's contract). Bedrock spend is emitted once per reserved call, in micro-USD, by the reservation package (JDM-T05) or by each caller after it reserves. Luke Campbell says which.
   - Owner: Luke Campbell (Bedrock spend, discovery and Matcher metrics), Ryan Fusco (parser and delivery), Graham Cohick (API)
+  - *Progress (2026-12-06, Ryan Fusco's agent, on top of OPS-T08's helper, merged in PR #88): the parser, Renderer, Notifier, and API now log through `froop_logging`; the Renderer emits `PdfsRendered` and the Notifier `EmailsSent`. The parser emits no standard metric: its reserved cost is an upper bound, not spend, so `BedrockSpendMicroUsd` waits on this question. Still to move: the dispatcher, scraper, and Matcher (Luke Campbell).*
   - Blocks: nothing; the dashboard and alarms work as soon as the metrics appear
 - **OPS-Q07: Are the RFC-derived Requirements Intake rows right?** Luke Campbell and Graham Cohick need to confirm the rows for their areas.
   - *Graham Cohick confirms the `web-app-and-api` row (2026-11-18), as revised from WEB-001 to WEB-011. Its regeneration queue is pending WEB-Q03. Luke confirms his amended row in OPS-I05 (2026-11-21).*

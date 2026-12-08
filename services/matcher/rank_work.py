@@ -125,7 +125,7 @@ class MatcherRanker:
             except ClientError as exc:
                 if exc.response["Error"]["Code"] not in ("ValidationException", "AccessDeniedException"):
                     raise
-                # Some model profiles reject CountTokens and froop-boundary denies bedrock:CountTokens.
+                # CountTokens can be unsupported by the model or denied to the caller.
                 # Include the tool schema, system prompt, messages and framing allowance in the reservation.
                 count = len(json.dumps(model_input, ensure_ascii=False).encode("utf-8"))
                 count += self.limits.request_overhead_tokens

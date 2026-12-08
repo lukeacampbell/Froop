@@ -253,7 +253,7 @@ Acceptance criteria:
 1. For each Lambda handler, an offline test feeds canary text (resume phrase, posting phrase, email address, token-shaped string) through success and failure paths and fails if a canary appears in any log line (`EB-TC-14`, `DEL-TC-11`, `WEB-TC-14`).
 2. A live check scans each Lambda's log group for a smoke run's time window for the same canaries (`SYS-TC-14`) and reports only counts and log group names.
 3. The scan's own output holds no canary and no real address.
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Status: In Progress (2026-12-08; branch `OPS-T17-log-privacy`, built by Ryan Fusco's agent). Criterion 1: a canary test per Lambda (`test_log_privacy*.py` in `services/parser`, `notifier`, `renderer`, `scraper` and `matcher`; the API's is WEB-TC-14's existing `test_request_handling.py::test_no_token_email_or_resume_text_in_logs`), using the canaries in `libs/froop_logging/testing.py`, with success and failure paths; no leak found. Criteria 2 and 3: `scripts/log_privacy_scan.py` and `scripts/test_log_privacy_scan.py`. Run live read-only over the 24 hours to 2026-12-08 23:00 UTC: 6 log groups, 2,664 events, 0 hits. Done once CI passes on `main`; the smoke-run window scan (SYS-TC-14) runs with OPS-T14. Originally: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T18: Test-plan coverage check
 Depends on: none

@@ -148,11 +148,12 @@ def test_no_inference(db, setup, case, reason):
     ranker.bedrock.converse.assert_not_called()
 
 
-def test_profile_without_token_count_reserves_for_complete_request(setup):
+@pytest.mark.parametrize("error_code", ["ValidationException", "AccessDeniedException"])
+def test_profile_without_token_count_reserves_for_complete_request(setup, error_code):
     ranker, lease = setup
     ranker.limits = Limits("fixture", 100_000, 500)
     ranker.bedrock.count_tokens.side_effect = ClientError(
-        {"Error": {"Code": "ValidationException"}}, "CountTokens")
+        {"Error": {"Code": error_code}}, "CountTokens")
     assert ranker.rank(lease)["docId"] == BANK["docId"]
     sent = ranker.bedrock.converse.call_args.kwargs
     payload = {key: sent[key] for key in ("system", "messages", "toolConfig")}

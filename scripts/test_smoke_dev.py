@@ -187,14 +187,17 @@ class Sqs:
         return self.client.get_queue_url(QueueName=arn.rsplit(":", 1)[1])["QueueUrl"]
 
     def start_message_move_task(self, SourceArn, DestinationArn):
+        moved = 0
         for msg in self.client.receive_message(QueueUrl=self._url(SourceArn), MaxNumberOfMessages=10).get("Messages", []):
             self.moved.append((DestinationArn.rsplit(":", 1)[1], json.loads(msg["Body"])))
             self.client.delete_message(QueueUrl=self._url(SourceArn), ReceiptHandle=msg["ReceiptHandle"])
-        self.tasks.append({"Status": "COMPLETED"})
-        return {"TaskHandle": "t"}
+            moved += 1
+        handle = f"t{len(self.tasks)}"
+        self.tasks.insert(0, {"Status": "COMPLETED", "TaskHandle": handle, "ApproximateNumberOfMessagesMoved": moved})
+        return {"TaskHandle": handle}
 
     def list_message_move_tasks(self, SourceArn, MaxResults):
-        return {"Results": self.tasks[-1:]}
+        return {"Results": self.tasks[:MaxResults]}
 
 
 class Clock:
@@ -278,6 +281,24 @@ def test_ops_t14_criterion_4_the_redrive_never_moves_someone_elses_dead_letter(w
     with pytest.raises(sd.StepSkipped):
         smoke.redrive()
     assert aws["sqs"].moved == []
+
+
+def test_ops_t14_criterion_4_a_move_task_that_moved_nothing_fails_the_redrive(world):
+    # Live lesson (2026-12-08): a task started before SQS counted the message completed with 0 moved.
+    aws, dev, fake = world
+    smoke = sd.Smoke(aws, fake, dev, out=lambda line: None)
+    fake.create_match()
+    smoke.sub, smoke.posting_key = SUB, "jobicy.42"
+    sqs = aws["sqs"]
+    original = sqs.start_message_move_task
+
+    def empty_move(SourceArn, DestinationArn):
+        sqs.tasks.insert(0, {"Status": "COMPLETED", "TaskHandle": "empty", "ApproximateNumberOfMessagesMoved": 0})
+        return {"TaskHandle": "empty"}
+    sqs.start_message_move_task = empty_move
+    with pytest.raises(sd.StepFailed, match="the move task moved no message"):
+        smoke.redrive()
+    sqs.start_message_move_task = original
 
 
 def test_ops_t14_criteria_1_and_2_output_holds_no_email_token_or_password(world):

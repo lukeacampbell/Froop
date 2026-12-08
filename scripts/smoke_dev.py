@@ -436,13 +436,19 @@ class Smoke:
         sqs.send_message(QueueUrl=dlq, MessageBody=json.dumps(
             {"schemaVersion": 1, "sub": self.sub, "workId": works[0]["workId"]["S"]}))
         arn = lambda url: sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]  # noqa: E731
-        sqs.start_message_move_task(SourceArn=arn(dlq), DestinationArn=arn(source))
+        # SQS counts lag: a move task started before the message is counted moves nothing.
+        self.wait("the dead letter to be counted", lambda: self._depth(dlq) >= 1, "drain")
+        handle = sqs.start_message_move_task(SourceArn=arn(dlq), DestinationArn=arn(source))["TaskHandle"]
 
         def moved():
-            tasks = sqs.list_message_move_tasks(SourceArn=arn(dlq), MaxResults=1).get("Results", [])
-            if tasks and tasks[0]["Status"] in ("FAILED", "CANCELLED"):
-                raise StepFailed(f"the move task ended {tasks[0]['Status']}")
-            return tasks and tasks[0]["Status"] == "COMPLETED" and not self._depth(dlq) and not self._depth(source)
+            tasks = [t for t in sqs.list_message_move_tasks(SourceArn=arn(dlq), MaxResults=10).get("Results", [])
+                     if t.get("TaskHandle", handle) == handle]
+            task = tasks[0] if tasks else {}
+            if task.get("Status") in ("FAILED", "CANCELLED"):
+                raise StepFailed(f"the move task ended {task['Status']}")
+            if task.get("Status") == "COMPLETED" and int(task.get("ApproximateNumberOfMessagesMoved", 0)) < 1:
+                raise StepFailed("the move task moved no message")
+            return task.get("Status") == "COMPLETED" and not self._depth(dlq) and not self._depth(source)
         self.wait("the redrive", moved, "drain")
         after = self._match_item()
         if (after.get("generation"), after.get("renderStatus")) != (before.get("generation"), before.get("renderStatus")):

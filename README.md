@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-08
 
-**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08). A scripted smoke run (OPS-T14, `scripts/smoke_dev.py`) passed live on dev on 2026-12-08, including regeneration (JDM-T09 Done) and a DLQ redrive; the log privacy scan (OPS-T17) found nothing; the limits check (OPS-T16) shows typical postings fit. The hourly discovery, Matcher recovery and digest schedules are on (AWS-36, 2026-12-08).
+**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08). A scripted smoke run (OPS-T14, `scripts/smoke_dev.py`) passed live on dev on 2026-12-08, including regeneration (JDM-T09 Done) and a DLQ redrive; the log privacy scan (OPS-T17) found nothing; the limits check (OPS-T16, Done) runs inside the smoke run and shows every stored posting fits (0 of 362 over the bound). The hourly discovery, Matcher recovery and digest schedules are on (AWS-36, 2026-12-08).
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
 | Discovery & matching (Luke) | 12/13 | 1 | 0 | 0 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
-| Build & operation (shared) | 12/19 | 5 | 1 | 1 |
-| **Total** | **63/72** | **7** | **1** | **1** |
+| Build & operation (shared) | 13/19 | 4 | 1 | 1 |
+| **Total** | **64/72** | **6** | **1** | **1** |
 
 The active task totals exclude the superseded dispatcher (JDM-T04) and the declined external provider (JDM-T15).
 

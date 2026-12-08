@@ -122,8 +122,8 @@ Covers: OPS-T16 (criteria 1 to 4)
 Type: unit, plus a live variant
 Preconditions: the synthetic posting and resume fixtures (`JDM-TC-17`, `EB-TC-12`); limits read from the Lambdas' configuration
 Steps: run the fixtures through the Matcher's input builder and the parser with CountTokens working and denied; live, run `SYS-TC-12` inside OPS-T14
-Expected: typical postings are not rejected for size; oversize postings are rejected for the documented reason with nothing truncated; the live rejection rate for typical postings stays under the configured threshold.
-Status: Not Run
+Expected: typical postings are not rejected for size; oversize postings are rejected for the documented reason with nothing truncated; the live rejection rate for typical postings stays under the configured threshold. Passed 2026-12-08: the offline tests pass in CI, and the live check (run by OPS-T14's smoke step) found 0 of 362 dev postings over the bound.
+Status: Pass
 
 ### OPS-TC-16: Log privacy scan
 Covers: OPS-T17 (criteria 1 to 3)

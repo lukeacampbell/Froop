@@ -82,6 +82,7 @@ def test_config_requires_lease_outlasting_timeout_and_bounded_recovery(monkeypat
 
     cfg = MatcherConfig.from_env(_Context(remaining_ms=120_000))
     assert cfg.recovery_page_size == 100 and cfg.recovery_reserve_ms == 15_000
+    assert cfg.max_input_tokens == 48_000 and cfg.max_output_tokens == 4_096
 
     monkeypatch.setenv("MATCHER_LEASE_SECONDS", "120")
     with pytest.raises(ValueError, match="outlast"):
@@ -408,3 +409,58 @@ def test_recovery_sweep_stops_when_fence_is_lost(db, queue, render_queue):
             clock=lambda: 300,
         )
     assert res == {"status": "fence_lost", "pages": 1}
+
+
+def test_default_token_limits_accept_realistic_byte_fallback_jobicy_payload(db, queue, render_queue, monkeypatch):
+    from froop_keys import posting
+
+    for k, v in {
+        "TABLE_NAME": db[1],
+        "MATCH_QUEUE_URL": queue[1],
+        "RENDER_QUEUE_URL": render_queue[1],
+        "BEDROCK_MODEL_MATCHER": "fixture",
+    }.items():
+        monkeypatch.setenv(k, v)
+    cfg = MatcherConfig.from_env(_Context())
+
+    subscribe(db, "alice", deliveryMode="daily")
+    db[0].update_item(
+        TableName=db[1],
+        Key=_encode(posting(JOB)),
+        UpdateExpression="SET description = :d",
+        ExpressionAttributeValues=_encode({":d": "Distributed systems engineering " * 400}),
+    )
+    run(db, sqs=queue[0], queue_url=queue[1])
+    msg_body = json.dumps(drain(queue)[0])
+
+    ranker, bank = _ranker(db)
+    ranker.limits = Limits("fixture", cfg.max_input_tokens, cfg.max_output_tokens)
+    ranker.budget = Budget(
+        db[0],
+        db[1],
+        caps=Caps(1_000_000, 5_000_000, 1_500_000),
+        region="us-east-1",
+        model_id="fixture",
+        caller="matcher",
+        pricing_version="v1",
+        pricing=Pricing("v1", {("us-east-1", "fixture"): ModelPrice(35, 140)}),
+    )
+    ranker.bedrock.count_tokens.side_effect = ClientError(
+        {"Error": {"Code": "ValidationException"}},
+        "CountTokens",
+    )
+
+    result = process_event(
+        {"Records": [{"messageId": "m1", "body": msg_body}]},
+        _Context(),
+        config=cfg,
+        dynamo=db[0],
+        sqs=queue[0],
+        bank=bank,
+        ranker=ranker,
+        clock=lambda: NOW,
+    )
+    assert result == {"batchItemFailures": []}
+    assert read(db, match("alice", JOB))["docId"] == BANK["docId"]
+    assert read(db, work("alice", "new:" + JOB))["state"] == "complete"
+    assert len(_raw_bodies(render_queue)) == 1

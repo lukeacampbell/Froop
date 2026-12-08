@@ -252,12 +252,12 @@ variable "matcher_max_attempts" {
 
 variable "matcher_max_input_tokens" {
   type    = number
-  default = 8000
+  default = 48000
 }
 
 variable "matcher_max_output_tokens" {
   type    = number
-  default = 1500
+  default = 4096
 }
 
 variable "matcher_bedrock_timeout_seconds" {

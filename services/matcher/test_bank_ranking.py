@@ -201,3 +201,30 @@ def test_jdm_t10_criterion_3_work_age_handles_a_float_clock_and_a_decimal_create
     ranker.rank(lease)
     age = next(c for c in ranker.metric.call_args_list if c.args[0] == "WorkAgeSeconds")
     assert isinstance(age.args[1], int) and age.args[1] >= 0
+
+
+def test_jdm_t05_criterion_3_actual_usage_is_logged_apart_from_the_reservation(db, setup):
+    ranker, lease = setup
+    ranker.metric, lines = Mock(), []
+    ranker.log = Logger("matcher", out=lines.append)
+
+    def with_usage(**args):
+        return {**reply(**args), "usage": {"inputTokens": 87, "outputTokens": 42, "totalTokens": 129}}
+    ranker.bedrock.converse.side_effect = with_usage
+    assert ranker.rank(lease)["docId"] == BANK["docId"]
+    metrics = {c.args[0]: (c.args[1], c.kwargs) for c in ranker.metric.call_args_list}
+    assert metrics["BedrockInputTokens"] == (87, {"namespace": "Froop/Matcher", "unit": "Count"})
+    assert metrics["BedrockOutputTokens"] == (42, {"namespace": "Froop/Matcher", "unit": "Count"})
+    usage, = [json.loads(line) for line in lines if '"bedrock_usage"' in line]
+    reserved = ranker.budget.reserve.call_args.args[2]
+    assert (usage["inputTokens"], usage["outputTokens"], usage["reservedMicroUsd"]) == (87, 42, reserved)
+    assert not any("alex@example.com" in line or "description" in line for line in lines)
+
+
+def test_jdm_t05_criterion_3_a_reply_without_usage_still_ranks_and_reports_zero(setup):
+    ranker, lease = setup
+    ranker.metric = Mock()
+    assert ranker.rank(lease)["docId"] == BANK["docId"]
+    metrics = {c.args[0]: c.args[1] for c in ranker.metric.call_args_list}
+    assert metrics["BedrockInputTokens"] == metrics["BedrockOutputTokens"] == 0
+    assert ranker.budget.reserve.call_count == 1  # the reservation stays charged; usage never refunds it

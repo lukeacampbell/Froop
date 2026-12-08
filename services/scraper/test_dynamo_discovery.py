@@ -53,6 +53,25 @@ class DynamoTests(unittest.TestCase):
     def pending(self, job_id):
         return self.item(pending_discovery_item(SOURCE_ID, f"jobicy.{job_id}"))
 
+    def test_jdm_t03_criterion_1_seeding_the_feed_source_is_idempotent(self):
+        """The one catalog source (JDM-I01 amendment A) is seeded by the worker, once."""
+        for _ in range(3):
+            self.worker().ensure_source_meta()
+            self.store.ensure_source_meta()
+        meta = self.item(source_meta(SOURCE_ID))
+        self.assertEqual((meta["itemType"], meta["visibility"], meta["provider"], meta["enabled"]),
+                         ("Source", "catalog", "jobicy", True))
+        sources = self.db.scan(TableName=self.table, FilterExpression="itemType = :s",
+                               ExpressionAttributeValues={":s": {"S": "Source"}})["Items"]
+        self.assertEqual(len(sources), 1)
+        # A reseed after the worker recorded health or an operator changed config overwrites nothing.
+        self.db.update_item(TableName=self.table, Key=encode({"PK": meta["PK"], "SK": meta["SK"]}),
+                            UpdateExpression="SET displayName = :n, lastErrorCode = :e",
+                            ExpressionAttributeValues=encode({":n": "Renamed", ":e": "FeedError"}))
+        self.worker().ensure_source_meta()
+        again = self.item(source_meta(SOURCE_ID))
+        self.assertEqual((again["displayName"], again["lastErrorCode"]), ("Renamed", "FeedError"))
+
     def test_baseline_new_id_and_repeated_pass(self):
         self.store.run(FakeClient(page()))
         first = self.item(jobicy_posting(1))

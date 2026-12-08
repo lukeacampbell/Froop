@@ -201,3 +201,17 @@ Acceptance criteria:
 **Matcher enrollment backfill (merged in `#51`, 2026-12-07).** Call `backfill_subscription(client, table, sub, created_at)` with the stored subscription creation timestamp. It returns up to 25 posting keys in publication order. A retry returns the committed selection even after a lost response or a change in the feed. Unsubscribing and subscribing again requires the new timestamp.
 
 DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discoveryOrigin`. DEL-028 routes backfilled matches to the dashboard and next digest. JDM-T10 schedules the worker alongside recovery.
+
+### JDM-T14: Lexical ranking fallback for when Bedrock is unavailable (JDM-017)
+Depends on: JDM-017 (Proposed), JDM-I03, OPS-I01, OPS-I04
+Status: Proposed (2026-12-07, Ryan Fusco, for Luke Campbell). Not Planned until Luke accepts JDM-017.
+Acceptance criteria:
+1. `MATCHER_RANKER` selects `bedrock` (default) or `lexical`. Any other value fails at start-up with a clear message. A Terraform variable `matcher_ranker` (ingestion module and `envs/dev`, default `bedrock`, validated) sets it, and a Terraform test pins the default.
+2. In lexical mode, every candidate from `candidates()` gets exactly one score in [0, 1], with its parent unchanged. Scores are deterministic for the same bank and posting, and the result passes the published JDM-I03 validator.
+3. In lexical mode, the Matcher makes no Bedrock call (`count_tokens` or `converse`) and no budget reservation. A test asserts both clients are never called.
+4. The lexical ranking version (`lexical_v1`) differs from `ranking_v1`, so a saved payload from the other mode is never reused. A test switches modes and sees a re-rank.
+5. Scoring follows JDM-017: title weight, BM25, normalization, roles and projects take their best bullet, categories their best skill, ties by ID. A test with a small bank and posting checks that a matching bullet outranks an unrelated one.
+6. Realistic sizes: a posting the size of a live Jobicy description (about 15 KB) and the `long.tex` sample bank rank within 1 second, with no size parking.
+7. Logs carry `rankerMode` and no job or resume text. The metric `LexicalRankings` counts lexical rankings (OPS-I04).
+8. The runbook (step 14) documents the switch, the parser's `PARSER_MAX_LEFTOVER_SECTIONS=0` setting, and how to switch back.
+

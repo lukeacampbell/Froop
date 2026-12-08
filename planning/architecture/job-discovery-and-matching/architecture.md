@@ -264,6 +264,34 @@ behavior and tests; amend dev deployment configuration; then implement subscript
 backfill and per-user matching work, followed by budget/ranking/render handoff.
 The already merged implementation does not yet implement these revisions.
 
+### JDM-017: Contingency: rank without Bedrock when the account has no Bedrock quota (Proposed, 2026-12-07)
+Status: Proposed by Ryan Fusco (2026-12-07), for Luke Campbell as JDM owner. Not agreed; don't build on it until Luke accepts it, or until the person working for him under OPS-016 records his agreement.
+
+**Why.** The 2026-12-07 live smoke test (tracker AWS-40) parked every ranking with `ThrottlingException`. Service Quotas shows the Froop account at 0 on-demand and cross-region requests per minute, tokens per minute and **tokens per day** for Amazon Nova Micro, and for every other Bedrock model. AI21 Jamba 1.5 has 1 request per minute but 0 tokens per day too. A direct 5-token `converse` call to Nova Micro and to Jamba 1.5 Mini both returned "Too many tokens per day". AWS hasn't answered the support case. Without Bedrock, no Match is created and nothing downstream runs.
+
+**Decision.** Add a second ranker behind configuration, used only while Bedrock can't serve:
+- `MATCHER_RANKER` = `bedrock` (default) | `lexical`. It is set by a Terraform variable `matcher_ranker` (ingestion module and `envs/dev`, default `bedrock`), so dev switches through `TF_VARS_JSON` with no code change (OPS-I01).
+- The lexical ranker returns the same thing the model does: one score in [0, 1] for every candidate from `bank_ranking.candidates()`, with its parent unchanged. The existing shaping code turns those scores into the JDM-I03 payload, so the Renderer, the Notifier and the dashboard don't change.
+- **Scoring:** the job's title (weighted 2×) and description are tokenized (lowercase, alphanumeric, a short stop-word list, `+`, `#` and `.` kept for terms such as `c++`, `c#` and `node.js`). Each candidate's own text is scored with BM25 against the job's terms, and scores are divided by the job's best candidate score so they fall in [0, 1]. A role or project scores the larger of its own fields and its best bullet. A skill category scores its best skill. Ties order by ID, as now.
+- **No Bedrock call, no reservation, no spend** in lexical mode. The CountTokens and input-size checks are skipped, since nothing is sent anywhere.
+- **The student's words are never changed:** the ranker only scores and orders existing bank items, as the model does (RFC non-goal "no AI-written resume text").
+- **The ranking version** is `lexical_v1`, not `ranking_v1`. A saved payload from one ranker is therefore never reused by the other, and switching back to Bedrock re-ranks.
+- Each lexical ranking emits a `RankerMode` log field and a `LexicalRankings` metric (OPS-I04), so it's visible which ranker produced a match.
+
+**The parser needs no change.** When Bedrock fails, a leftover section stays `unclassified` and the upload still reaches `parsed_with_unclassified` (EB-020, `services/parser/classify.py`). Set `PARSER_MAX_LEFTOVER_SECTIONS` to 0 while Bedrock is unavailable, so the parser doesn't reserve budget for calls that can't succeed. Jake's-template resumes, which the demo uses, have no leftovers.
+
+**When to switch.** If Bedrock still fails the 5-token test on the morning of 2026-12-08, set `matcher_ranker` to `"lexical"` in `TF_VARS_JSON`. Also add a `parser` object there that copies the defaults in `infra/envs/dev/variables.tf` with `max_leftover_sections` set to 0; Terraform needs every field of the object. Then deploy and re-run the smoke test (AWS-39 to AWS-42). Switch back by removing both keys once the quota arrives.
+
+**Alternatives considered:**
+- **Another Bedrock model.** Rejected: every model on the account has 0 tokens per day.
+- **Cross-account Bedrock in a teammate's account.** Kept as a fallback only: it reverses OPS-Q13, needs an assumed role and new IAM in two accounts, and only works if that account has quota.
+- **An embedding model inside the Matcher image** (for example a small sentence-transformer). Rejected for now: a larger image, slower cold starts, and no time before the demo. Lexical ranking can be replaced by it later behind the same switch.
+- **An outside LLM API.** Rejected: it needs an API key, while the only allowed secret is the CloudFront signing key (OPS-I03, OPS-014), and it would send resumes outside AWS.
+
+**Consequences:**
+- Ranking quality is keyword overlap, not semantic. A bullet that describes the right skill in other words scores low. The demo should say plainly that ranking ran in keyword mode because the Bedrock quota was still pending.
+- JDM-T06's acceptance (structured Bedrock ranking) is unchanged. JDM-T14 adds a mode beside it and removes nothing.
+
 ## Interfaces
 
 ### Provides

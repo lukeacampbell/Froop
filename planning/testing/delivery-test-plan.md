@@ -95,9 +95,9 @@ Status: Not Run
 Covers: DEL-T05, DEL-T06
 Type: unit
 Preconditions: captured logs; a canary address and canary bullet
-Steps: send instant and digest paths, with a failure
+Steps: send instant and digest paths, with a failure (`services/notifier/test_log_privacy.py` and `test_log_privacy_digest.py`; the Renderer's is `services/renderer/test_log_privacy.py`, OPS-T17)
 Expected: neither canary appears in logs. Part of OPS-T17.
-Status: Not Run
+Status: Pass
 
 ### DEL-TC-12: SES sandbox refusal is handled
 Covers: DEL-T05 (criteria 1 to 6)

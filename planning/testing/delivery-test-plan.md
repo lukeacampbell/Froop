@@ -1,6 +1,6 @@
 # Delivery Test Plan
 
-Owner: Ryan Fusco. Phase 3 draft, 2026-12-07. Approved by: _none yet_ (Ryan Fusco to review).
+Owner: Ryan Fusco. Phase 3 draft, 2026-12-07. Approved by: Ryan Fusco (2026-12-08), as owner of this area.
 Covers `delivery/implementation-plan.md` (DEL-T01 to DEL-T08) and DEL-I01. Layers and statuses are explained in `AGENTS.md` in this folder.
 
 Unit tests live in `services/renderer/` and `services/notifier/`. The TeX tests need `pdflatex`, so CI runs them inside the renderer image (`Renderer TeX tests (in the renderer image)`). Locally without TeX they skip or fail; don't count a local run.

@@ -112,7 +112,7 @@ Acceptance criteria:
 3. Transaction creates the match, immutable snapshot, DB-I03 digest keys for the next strictly future hourly boundary or daily 13:00 UTC (including exact-boundary cases), and render-pending work consistently. The same conditional write copies `title`, `company`, and `location` from the snapshot to top-level match attributes. The JDM-T07 producer test must call match creation, reread the stored match, and assert all three equal their snapshot values, including after replay (DB-Q11).
 4. Duplicate poll/queue execution creates no second match and does not reset delivery state or resend completed work.
 5. Reject immutable snapshots above 128 KiB UTF-8 and serialized items above 300 KiB before the transaction. For subscription_backfill set the match deliveryMode to daily regardless of current Settings.
-Status: Blocked (predecessor JDM-T06 and JDM-004/005; settings and delivery contracts agreed)
+Status: Done (2026-12-07). #105 merged conditional Match creation, digest indexing, filters, replay guards and size-limit tests. AWS-40 tracks the live pipeline check.
 
 ### JDM-T08: Deliver stored render payloads safely
 Depends on: JDM-T07, JDM-I03, JDM-Q02
@@ -122,7 +122,7 @@ Acceptance criteria:
 3. Old generations cannot overwrite a newer render; only one render-changing operation per match is active until delivery is terminal. JDM-T08 fences stale generations at handoff. JDM-T09 enforces admission for regeneration against the Match renderStatus under JDM-I05.
 4. Ranking is not repeated on queue-send failure; complete work is not automatically replayed by polling.
 5. Follows DEL-018 at-most-once email: uncertain sends are not automatically retried; dashboard availability remains and no exactly-once email claim is made. DEL-T05 verifies uncertain sends in services/notifier/test_instant.py (test_3_a_crash_after_claiming_leaves_sending_and_is_never_resent).
-Status: In Progress (2026-12-07). JDM-T07 merged in #105. PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the render queue in #101.
+Status: In Progress (2026-12-07). JDM-T07 merged in #105. Merged PR #117 implements the render handoff and publishes the shared JDM-I03 sample and validator. Live delivery verification depends on the JDM-T10 render queue.
 
 ### JDM-T09: Add regeneration commands
 Depends on: JDM-T08, WEB-T10, JDM-I05, JDM-Q01/02, JDM-007/010
@@ -146,7 +146,7 @@ Acceptance criteria:
 3. JSON logs and metrics cover poll success/failure, matches, work age, deferred budget, invalid ranking and spend without resume/job bodies or sensitive fields.
 4. Operating instructions explain seed, refresh, investigate failure, fix cause and redrive without duplicate matches; documented limitations include scan scaling, conservative budget accounting and email uncertainty.
 5. Verify recovery resumes from a saved cursor and first enrollment sends committed references without duplicate matches.
-Status: Blocked on predecessor implementation. The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted, and #82 supplies the checkpoint builder.
+Status: In Progress (2026-12-07). JDM-T08 merged in #117. The JDM-T10 infrastructure branch still needs to land; #101 closed without merging. The OPS-I05 scheduling amendment and DB-I04 amendment D are accepted, and #82 supplies the checkpoint builder.
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).
@@ -190,7 +190,7 @@ no new user subscription/matching or delivery implementation is claimed.
 
 ### JDM-T13: Reconcile Jobicy with the reviewed shared contracts
 Depends on: JDM-I01 amendment A, DB-I04 amendment B revision 2, JDM-Q10
-Status: In Progress (2026-12-04). The reviewed schema and enrollment contracts are accepted. PR #42 removes reserved concurrency; PR #43 adds transactional PendingDiscovery items; this slice adds Source META conditional seeding/health, UTC pubDate normalization and GSI1 recent-postings indexing, 30-day posting retention with daily refresh, handler lease/metric checks, and Matcher recent/pending eligibility queries. End-to-end subscription backfill and downstream ranking/delivery consumer wiring remain open.
+Status: In Progress (2026-12-07). The reviewed schema, enrollment (`#51`), and delivery (`DEL-028`) contracts are Accepted. PR `#42` removes reserved concurrency, PR `#43` adds transactional PendingDiscovery items, `#44`/`#45` align Source META, UTC `pubDate` / GSI1 indexing, 30-day retention, and eligibility queries, and `#51` adds first-subscription backfill. Deployed verification of scheduled post-baseline passes (`AWS-36`) and backfill execution remains open under JDM-T10.
 Acceptance criteria:
 1. Seed Source META, persist transactional pending items, and index baseline and new postings by the agreed publication timestamp; existing replay/fencing behavior remains safe.
 2. Enforce retention/eligibility and at-most-daily sighting refresh; queries paginate and filter before the 25-match enrollment limit.
@@ -198,6 +198,6 @@ Acceptance criteria:
 4. Exercise index queries, transactional rollback, retries, expiry and source health in the existing test suite; document migration of revision 1 data before deployment.
 5. Track subscription/backfill consumer work with Graham and Ryan; do not mark the email/PDF product complete when discovery alone passes.
 
-**Matcher enrollment backfill (in review).** Call `backfill_subscription(client, table, sub, created_at)` with the stored subscription creation timestamp. It returns up to 25 posting keys in publication order. A retry returns the committed selection even after a lost response or a change in the feed. Unsubscribing and subscribing again requires the new timestamp.
+**Matcher enrollment backfill (merged in `#51`, 2026-12-07).** Call `backfill_subscription(client, table, sub, created_at)` with the stored subscription creation timestamp. It returns up to 25 posting keys in publication order. A retry returns the committed selection even after a lost response or a change in the feed. Unsubscribing and subscribing again requires the new timestamp.
 
 DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discoveryOrigin`. DEL-028 routes backfilled matches to the dashboard and next digest. JDM-T10 schedules the worker alongside recovery.

@@ -315,6 +315,15 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 - Forced merge: if the person tells an agent to merge without that agreement, the agent warns them that it skips another owner's agreement, then merges.
 - *(Changed 2026-12-07 by Ryan Fusco, in the same way as the Agents bullets below, to unblock PRs whose reviewers had agreed in comments.)*
 
+
+**Amendment D (Proposed 2026-12-07 by Ryan Fusco; needs Graham Cohick and Luke Campbell): a draft means blocked.** Draft PRs were asking for reviews, while agents review drafts only when told to. Those PRs sat unreviewed, ready PRs queued behind them, and progress stalled. The change:
+- **A PR stays a draft while it is blocked:** it waits on another PR, a decision or acceptance, a deploy, or its author's unfinished work. Its description says what blocks it, on a `Blocked by:` line.
+- **Only the author updates a draft.** Nobody is asked to review it, and an agent doesn't review it unless the person it works for names that PR.
+- **The author publishes it when nothing blocks it** and CI passes (`gh pr ready <n>`). Publishing is the request for review.
+- **Requested changes don't send a PR back to draft.** The author fixes them on the ready PR and asks for a re-review there. It goes back to draft only if it becomes blocked again.
+- **A draft that asks for a review is a mistake.** An agent that finds one tells its author: publish it if nothing blocks it, or name the blocker.
+Accepted by: Ryan Fusco (2026-12-07).
+
 Decision:
 - **Start from the latest, every time.** Before starting any work, including each new agent session, fetch and compare with `origin/main`. Bring in new commits before writing anything, and reread any that touch the task, interface, or files you're about to change. This rule exists because the JDM-T12 branch was built on a stale `main` (see Context). `.githooks/check-latest.sh` automates it: Claude Code runs it at session start and on prompts, other agents run it first, and the git hooks (`git config core.hooksPath .githooks`, once per clone) block a commit on a stale `main`.
 - **What counts as code:** anything under `services/`, `libs/`, `web/`, `infra/`, `.github/`, `.githooks/`, or `.claude/`, and any test, Dockerfile, or dependency file wherever it is. Everything else is planning and docs: `planning/`, the root `AGENTS.md` and `CLAUDE.md`, and the root `README.md`.

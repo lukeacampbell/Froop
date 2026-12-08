@@ -5,6 +5,7 @@ from email import policy
 
 import boto3
 import pytest
+from froop_logging import Logger
 from botocore.exceptions import ClientError
 from moto import mock_aws
 
@@ -52,7 +53,7 @@ def env():
         def run(event=None, ses=None, **overrides):
             ses = ses or RecordingSes(ses_client)
             outcome = send_instant(event or invoke(), table=table, s3=s3, ses=ses, resumes_bucket=BUCKET,
-                                   sender=SENDER, clock=lambda: "2027-01-15T08:00:00Z", log=logs.append, **overrides)
+                                   sender=SENDER, clock=lambda: "2027-01-15T08:00:00Z", log=Logger("notifier", out=logs.append), **overrides)
             return outcome, ses
         yield {"table": table, "s3": s3, "ses_client": ses_client, "run": run, "logs": logs}
 
@@ -300,3 +301,22 @@ def test_the_lambda_uses_the_single_attempt_client(monkeypatch):
     for name, value in (("TABLE_NAME", "t"), ("RESUMES_BUCKET", "b"), ("SES_SENDER_ADDRESS", "froop@example.com")):
         monkeypatch.setenv(name, value)
     assert handler._from_env()["ses"].meta.config.retries["total_max_attempts"] == 1
+
+
+# OPS-T08 (OPS-Q15): logs and the EmailsSent metric go through libs/froop_logging --------------------------
+
+def _metrics(capsys):
+    lines = [json.loads(line) for line in capsys.readouterr().out.splitlines() if line.strip()]
+    return [line for line in lines if "_aws" in line]
+
+
+def test_a_sent_email_emits_emails_sent_once(env, capsys):
+    add_match(env)
+    capsys.readouterr()
+    env["run"]()
+    env["run"]()  # a repeated invoke sends nothing and counts nothing
+    metrics = _metrics(capsys)
+    assert [m.get("EmailsSent") for m in metrics] == [1]
+    assert metrics[0]["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Delivery"
+    entry = json.loads(env["logs"][0])
+    assert (entry["service"], entry["level"], entry["mode"], entry["outcome"]) == ("notifier", "INFO", "instant", "sent")

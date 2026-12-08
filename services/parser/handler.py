@@ -10,10 +10,9 @@ For each record:
    store the bank (EB-T05). A rejected upload is marked `failed` with its reason.
 Any other error is raised, so Lambda retries once and then sends the event to the
 parser's DLQ (EB-021, EB-025). Logs carry sub and docId only, never resume text (OPS-I04).
+Logs and metrics go through the shared helper, libs/froop_logging (OPS-T08, OPS-Q15).
 """
-import json
 import re
-import time
 from urllib.parse import unquote_plus
 
 import boto3
@@ -23,6 +22,7 @@ from bank_items import to_bank_items
 from classify import Settings, classify_leftovers
 from experience_bank import ExperienceBank
 from froop_budget import budget_from_env
+from froop_logging import Logger, emit_metric
 from reader import MAX_UPLOAD_BYTES, Deadline, UploadRejected, read_upload
 from structure import parse_resume
 
@@ -37,22 +37,27 @@ def parse_key(key):
     return match.group(1), match.group(2)
 
 
-def _emf(name):
-    print(json.dumps({"_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [
-        {"Namespace": "Froop/Parser", "Dimensions": [[]], "Metrics": [{"Name": name, "Unit": "Count"}]}]}, name: 1}))
+SERVICE = "parser"
 
 
-def process_upload(bucket, key, *, bank, s3, classify, owner=None, deadline=Deadline.from_env, log=print,
-                   count=_emf):
-    """Parse one uploaded file into the student's bank. Returns the outcome."""
+def _count(name):
+    """One upload outcome, as a Froop/Parser count (not one of OPS-T08's standard metrics)."""
+    emit_metric(name, 1, namespace="Froop/Parser", unit="Count")
+
+
+def process_upload(bucket, key, *, bank, s3, classify, owner=None, deadline=Deadline.from_env, log=None,
+                   count=_count):
+    """Parse one uploaded file into the student's bank. Returns the outcome. `log` is a froop_logging Logger."""
+    log = log or Logger(SERVICE)
     parsed_key = parse_key(key)
     if parsed_key is None:
-        log(json.dumps({"component": "parser", "outcome": "rejected_key"}))
+        log.info("rejected_key", outcome="rejected_key")
         return "rejected_key"
     sub, doc_id = parsed_key
+    log = log.bind(sub=sub, docId=doc_id)
 
     def done(outcome, metric=None, **extra):
-        log(json.dumps({"component": "parser", "outcome": outcome, "sub": sub, "docId": doc_id, **extra}))
+        log.info(outcome, outcome=outcome, **extra)
         if metric:
             count(metric)
         return outcome
@@ -90,14 +95,15 @@ def _parse(bucket, key, sub, doc_id, claim, bank, s3, classify, deadline, done):
 
 def lambda_handler(event, context):
     """S3 invokes this asynchronously. An error fails the whole event, so Lambda retries it once."""
-    dependencies = _from_env()
+    log = Logger(SERVICE).for_request(context)
+    dependencies = _from_env(log=log)
     owner = getattr(context, "aws_request_id", None)
-    return [process_upload(record["s3"]["bucket"]["name"], record["s3"]["object"]["key"], owner=owner,
+    return [process_upload(record["s3"]["bucket"]["name"], record["s3"]["object"]["key"], owner=owner, log=log,
                            **dependencies)
             for record in event.get("Records", [])]
 
 
-def _from_env():
+def _from_env(log=None):
     settings = Settings.from_env()
     # No SDK retries: every Bedrock call needs its own reservation (JDM-I04).
     bedrock = boto3.client("bedrock-runtime", config=Config(
@@ -105,7 +111,7 @@ def _from_env():
     budget = budget_from_env(boto3.client("dynamodb"), "parser", settings.model_id)
 
     def classify(resume, sub):
-        return classify_leftovers(resume, sub=sub, bedrock=bedrock, budget=budget, settings=settings)
+        return classify_leftovers(resume, sub=sub, bedrock=bedrock, budget=budget, settings=settings, log=log)
 
     bank = ExperienceBank.from_env()
     return {"bank": bank, "s3": bank.s3, "classify": classify}

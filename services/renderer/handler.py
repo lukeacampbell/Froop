@@ -10,7 +10,8 @@ For each SQS message:
    request not having finished already: the first finishing write wins.
 5. For an instant-mode new match, invoke the Notifier asynchronously (DEL-021), only
    from the delivery whose `rendered` write won.
-Logs carry sub, postingKey, and generation only: never resume text (OPS-I04).
+Logs carry sub, postingKey, and generation only: never resume text (OPS-I04). Logs and the
+PdfsRendered metric go through the shared helper, libs/froop_logging (OPS-T08, OPS-Q15).
 """
 import json
 import os
@@ -19,6 +20,9 @@ import boto3
 
 import froop_keys
 from experience_bank import ExperienceBank
+from froop_logging import Logger, emit_metric
+
+SERVICE = "renderer"
 
 SCHEMA_VERSION = 1
 FINISHED = ("rendered", "skipped", "failed")
@@ -34,15 +38,18 @@ def pdf_key(sub, posting_key, generation):
     return f"resume/{sub}/{posting_key}/g{int(generation)}.pdf"
 
 
-def process_message(message, *, bank, table, s3, resumes_bucket, notifier, notifier_function, render_fn, log=print):
-    """Handle one render request. Returns the outcome; raises UnsupportedMessage or on retryable errors."""
+def process_message(message, *, bank, table, s3, resumes_bucket, notifier, notifier_function, render_fn, log=None,
+                    metric=emit_metric):
+    """Handle one render request. Returns the outcome; raises UnsupportedMessage or on retryable errors.
+
+    `log` is a froop_logging Logger; `metric(name, value)` emits OPS-T08's PdfsRendered."""
     _validate(message)
     sub, posting_key = message["sub"], message["postingKey"]
     generation, request_id = int(message["generation"]), message["requestId"]
-    context = {"sub": sub, "postingKey": posting_key, "generation": generation}
+    log = (log or Logger(SERVICE)).bind(sub=sub, postingKey=posting_key, generation=generation)
 
     def done(outcome, **extra):
-        log(json.dumps({"component": "renderer", "outcome": outcome, **context, **extra}))
+        log.info(outcome, outcome=outcome, **extra)
         return outcome
 
     match = table.get_item(Key=froop_keys.match(sub, posting_key), ConsistentRead=True).get("Item")
@@ -86,21 +93,22 @@ def process_message(message, *, bank, table, s3, resumes_bucket, notifier, notif
                 {"schemaVersion": 1, "mode": "instant", "sub": sub, "postingKey": posting_key,
                  "generation": generation}).encode())
         except Exception as err:  # DEL-021: logged, and the render still counts
-            log(json.dumps({"component": "renderer", "outcome": "notifier_invoke_failed", **context,
-                            "errorType": type(err).__name__}))
+            log.warning("notifier_invoke_failed", outcome="notifier_invoke_failed", errorType=type(err).__name__)
+    metric("PdfsRendered", 1)  # only the delivery whose `rendered` write won counts the PDF
     return done("rendered", pdfKey=key)
 
 
 def lambda_handler(event, context):
     """SQS batch handler. A failed record is reported back, so SQS retries it and then sends it to the DLQ."""
     dependencies = _from_env()
+    log = Logger(SERVICE).for_request(context)
     failures = []
     for record in event.get("Records", []):
         try:
-            process_message(json.loads(record["body"]), **dependencies)
+            process_message(json.loads(record["body"]), log=log, **dependencies)
         except Exception as err:
-            print(json.dumps({"component": "renderer", "outcome": "error", "errorType": type(err).__name__,
-                              "messageId": record.get("messageId")}))
+            # The error type only: an exception's text could repeat what the message held.
+            log.error("error", outcome="error", errorType=type(err).__name__, messageId=record.get("messageId"))
             failures.append({"itemIdentifier": record["messageId"]})
     return {"batchItemFailures": failures}
 

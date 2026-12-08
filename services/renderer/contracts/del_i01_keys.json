@@ -1,0 +1,24 @@
+{
+  "interface": "DEL-I01",
+  "layout": "resume/{sub}/{postingKey}/g{generation}.pdf",
+  "cases": [
+    {"sub": "3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11", "postingKey": "jobicy.123456", "generation": 1,
+     "key": "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/g1.pdf"},
+    {"sub": "3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11", "postingKey": "jobicy.123456", "generation": 3,
+     "key": "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/g3.pdf"},
+    {"sub": "aaaaaaaa-0000-0000-0000-000000000001", "postingKey": "jobicy.98765", "generation": 12,
+     "key": "resume/aaaaaaaa-0000-0000-0000-000000000001/jobicy.98765/g12.pdf"}
+  ],
+  "malformedKeys": [
+    "",
+    "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/g0.pdf",
+    "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/g01.pdf",
+    "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/g1.txt",
+    "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/1.pdf",
+    "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/g1.pdf",
+    "resume/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/extra/g1.pdf",
+    "resumes/3f2b8c1e-5a7d-4e90-9b1a-2c6d4e8f0a11/jobicy.123456/g1.pdf",
+    "resume//jobicy.123456/g1.pdf",
+    "resume/3f2b8c1e 5a7d/jobicy.123456/g1.pdf"
+  ]
+}

@@ -14,11 +14,11 @@
 payload (rankedExperiences, rankedProjects, skills, and the optional rankedSectionBullets, DEL-T08). Settings are environment
 variables, so they can be tuned without a code change (OPS-I01).
 """
-import json
 import math
 import os
-import time
 from dataclasses import dataclass, field
+
+from froop_logging import emit_metric
 
 LIKELY = ("experience", "projects", "technical_skills")
 POSSIBLE = ("awards", "certifications", "publications")
@@ -315,7 +315,7 @@ def _possible_candidates(bank, index, settings):
 
 
 def _emit_attempts_metric(attempts):
-    """DEL-T03 criterion 7: an EMF metric line, which CloudWatch turns into the RenderAttempts metric."""
-    print(json.dumps({"_aws": {"Timestamp": int(time.time() * 1000), "CloudWatchMetrics": [
-        {"Namespace": "Froop/Delivery", "Dimensions": [[]], "Metrics": [{"Name": "RenderAttempts", "Unit": "Count"}]}]},
-        "RenderAttempts": attempts}))
+    """DEL-T03 criterion 7: an EMF metric line, which CloudWatch turns into the RenderAttempts metric.
+
+    Written by the shared helper (OPS-T08); RenderAttempts isn't one of its standard metrics."""
+    emit_metric("RenderAttempts", attempts, namespace="Froop/Delivery", unit="Count")

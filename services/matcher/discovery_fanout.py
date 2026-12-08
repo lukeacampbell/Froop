@@ -1,6 +1,5 @@
 """JDM-T02: materialize one subscriber page of durable work for a pending discovery."""
 import argparse
-import json
 import time
 
 import boto3
@@ -8,6 +7,7 @@ from botocore.exceptions import ClientError
 
 from froop_keys import (JOBICY_SOURCE_ID, check_item, pending_discovery_item, posting, settings,
                         subscribers_gsi1pk, subscription, work)
+from froop_logging import Logger, emit_metric
 from match_dispatch import send_pending_reference
 from jobicy_postings import _decode, _encode, load_posting_for_pending, matches_user_filters
 
@@ -103,11 +103,9 @@ def fanout_pending_page(client, table, posting_key, *, page_size=50, clock=time.
     status, row = load_posting_for_pending(client, table, posting_key, now=checked_at)
     if status == "posting_expired":
         # Record the terminal result before acknowledgement, including on interrupted retries.
-        log(json.dumps({"event": "posting_expired", "postingKey": posting_key, "sourceId": JOBICY_SOURCE_ID,
-                        "_aws": {"Timestamp": checked_at * 1000, "CloudWatchMetrics": [
-                            {"Namespace": "Froop/Matcher", "Dimensions": [["sourceId"]],
-                             "Metrics": [{"Name": "ExpiredPostings", "Unit": "Count"}]}]},
-                        "ExpiredPostings": 1}))
+        # froop_logging (OPS-I04): sourceId and postingKey are log fields, never metric dimensions.
+        Logger("matcher", out=log).bind(sourceId=JOBICY_SOURCE_ID, postingKey=posting_key).info("posting_expired")
+        emit_metric("ExpiredPostings", 1, namespace="Froop/Matcher", unit="Count", out=log)
         # A concurrent sighting can refresh a posting between the read and acknowledgement.
         invalid = {"TableName": table, "Key": _encode(posting(posting_key)),
                    "ConditionExpression": ("attribute_not_exists(PK) OR attribute_not_exists(expiresAt) "

@@ -7,7 +7,11 @@ from uuid import uuid4
 from botocore.exceptions import ClientError
 
 from froop_keys import JOBICY_SOURCE_ID, subscription, work
+from froop_logging import Logger
 from jobicy_postings import _decode, _encode
+
+
+_LOG = Logger("matcher")
 
 
 class RetryClaim(RuntimeError):
@@ -138,11 +142,13 @@ def process_match_batch(client, table, event, rank, *, lease_seconds, max_attemp
                 if current.get("state", {}).get("S") in (None, "pending", "ranking"):
                     raise RetryClaim("Ranking outcome has not been persisted")
         except Exception as exc:
-            event_name = "matcher_record_retry" if isinstance(exc, RetryClaim) else "matcher_record_failed"
-            failure = {"event": event_name, "messageId": record["messageId"],
-                       "errorType": type(exc).__name__}
+            fields = {"messageId": record["messageId"]}
             if isinstance(exc, ClientError):
-                failure["awsErrorCode"] = exc.response.get("Error", {}).get("Code", "Unknown")
-            print(json.dumps(failure))
+                fields["awsErrorCode"] = exc.response.get("Error", {}).get("Code", "Unknown")
+            # Type and file:line only: an exception message can quote bank or posting text.
+            if isinstance(exc, RetryClaim):
+                _LOG.warning("matcher_record_retry", exc=exc, **fields)
+            else:
+                _LOG.error("matcher_record_failed", exc=exc, **fields)
             failures.append({"itemIdentifier": record["messageId"]})
     return {"batchItemFailures": failures}

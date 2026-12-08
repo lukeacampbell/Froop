@@ -1,6 +1,7 @@
 """JDM-T06: run and checkpoint a single model ranking stage under a Matcher lease."""
 from dataclasses import dataclass
 from datetime import datetime, timezone
+from decimal import Decimal
 import hashlib
 import json
 import os
@@ -43,8 +44,8 @@ class MatcherRanker:
         self.db, self.table, self.bank = db, table, bank
         self.budget, self.bedrock, self.limits, self.clock = budget, bedrock, limits, clock
         self.ranker_mode = ranker_mode
-        self.metric = metric
-        self.log = log or Logger("matcher")
+        # OPS-T08: `metric(name, value, **kw)` is froop_logging.emit_metric; `log` is a froop_logging Logger.
+        self.metric, self.log = metric, log or Logger("matcher")
 
     @property
     def ranking_version(self):
@@ -70,6 +71,8 @@ class MatcherRanker:
         return _decode(raw) if raw else {}
 
     def _park(self, lease, state, reason, next_attempt=None):
+        # Codes only (state, reason): never posting or bank text.
+        self.log.info("work_parked", sub=lease.sub, postingKey=lease.posting_key, state=state, reason=reason)
         update = lease.write_guard(self.table, clock=self.clock)
         update["UpdateExpression"] = "SET #state = :state, errorCode = :reason"
         values = {":state": state, ":reason": reason}
@@ -125,6 +128,11 @@ class MatcherRanker:
         if not doc:
             return self._park(lease, "waiting_bank", "missing_bank")
         saved = self._read(work(lease.sub, lease.work_id))
+        created = saved.get("createdAt")
+        if isinstance(created, (int, float, Decimal)) and not isinstance(created, bool):
+            # Work age at ranking time (JDM-T10 criterion 3), in seconds since admission.
+            # createdAt comes back from DynamoDB as Decimal and time.time() is a float; convert both.
+            self.metric("WorkAgeSeconds", max(0, int(float(self.clock()) - float(created))), namespace="Froop/Matcher", unit="Seconds")
         version = self.ranking_version
         check = lambda: self._commit(lease, doc, {"ConditionCheck": lease.write_guard(self.table, clock=self.clock)})
         if saved.get("docId") == doc and saved.get("rankingVersion") == version and saved.get("renderPayload"):
@@ -203,6 +211,8 @@ class MatcherRanker:
             try:
                 return validated_ranking(reply, rows)
             except InvalidRanking:
+                self.metric("InvalidRankingOutput", 1)  # OPS-T08: every rejected model output
+                self.log.warning("invalid_ranking_output", sub=lease.sub, postingKey=lease.posting_key, attempt=attempt)
                 continue
         return self._park(lease, "failed", "invalid_ranking")
 

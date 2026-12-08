@@ -5,7 +5,7 @@
 | Status | Revised. It reflects Accepted decisions only. |
 | Based on | `architecture/inputs/Froop_inital_architecture.pdf` (RFC 0001, last updated 2026-11-03) |
 | Repository | https://github.com/lukeacampbell/Froop |
-| Last updated | 2026-12-07 |
+| Last updated | 2026-12-08 |
 
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
 
@@ -19,6 +19,7 @@ JDM-T12 are Done (#98). (Written 2026-11-29, when no deploy had run; see the dep
 
 | Date | Decision | Sections changed |
 |---|---|---|
+| 2026-12-08 | JDM-016, OPS-Q15: services log and emit standard metrics through `froop_logging`; the reservation package emits `BedrockSpendMicroUsd` (the reserved upper bound) and `DeferredWork` | Observability |
 | 2026-12-07 | JDM-017 (Option A): lexical ranking fallback behind `MATCHER_RANKER` when Bedrock has no quota | Risks and Open Questions (Bedrock) |
 | 2026-12-06 | OPS-013: Deploy only a dev environment | Modules, Environments and state, CI/CD |
 | 2026-11-29 | JDM-014 | Discovery implementation: DynamoDB worker, SQS, hourly schedule and dev deployment config; shared rollout remains pending JDM-Q07 |

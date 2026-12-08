@@ -172,6 +172,8 @@ def test_invalid_rows_do_not_block_recovery_or_leak_key(db, queue, capsys, page_
     assert drain(queue) == [reference("alice")]
     events = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
     assert len(events) == 2
-    assert all(event["event"] == "matcher_recovery_invalid_row" for event in events)
-    assert all(set(event) == {"event", "keyHash"} for event in events)
+    assert all(event["message"] == "matcher_recovery_invalid_row" for event in events)
+    # froop_logging envelope, and nothing from the row itself except the hash.
+    assert all(event["service"] == "matcher" and "keyHash" in event and "alice" not in json.dumps(event)
+               and "wrong-work" not in json.dumps(event) for event in events)
     assert len({event["keyHash"] for event in events}) == 2

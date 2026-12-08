@@ -10,6 +10,7 @@ import boto3
 from botocore.exceptions import ClientError
 
 from froop_keys import work
+from froop_logging import Logger
 from jobicy_postings import _decode, _encode
 
 
@@ -92,8 +93,7 @@ def _ordered_candidates(items):
         except (KeyError, ValueError, TypeError, AttributeError, OverflowError, OSError):
             # Correlate repeat sightings without copying a malformed user-controlled key to logs.
             identity = json.dumps([str(row.get("PK")), str(row.get("SK"))]).encode()
-            print(json.dumps({"event": "matcher_recovery_invalid_row",
-                              "keyHash": hashlib.sha256(identity).hexdigest()}))
+            Logger("matcher").warning("matcher_recovery_invalid_row", keyHash=hashlib.sha256(identity).hexdigest())
             continue
         candidates.append((due, row, sub, key))
     return sorted(candidates, key=lambda candidate: candidate[0])

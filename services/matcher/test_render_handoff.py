@@ -107,8 +107,9 @@ def test_1_validates_jdm_i03_contract_and_200kib_utf8_limit(db, queue, render_qu
     row = read(db, work_key)
     assert row["state"] == "failed" and row["errorCode"] == "render_payload_too_large"
     assert "renderPayload" not in row
-    logged = json.loads(capsys.readouterr().out.strip())
-    assert logged == {"event": "matcher_render_payload_invalid", "errorCode": "render_payload_too_large"}
+    logged = json.loads(capsys.readouterr().out.strip().splitlines()[-1])  # earlier lines: spend metric
+    assert (logged["message"], logged["errorCode"], logged["service"]) == (
+        "matcher_render_payload_invalid", "render_payload_too_large", "matcher")
 
     # Exact 200 KiB payload succeeds.
     del base["rankedSectionBullets"][-1]
@@ -302,11 +303,21 @@ def test_recovery_skips_invalid_work_rows_with_safe_hashed_log(db, render_queue,
     assert recover_render_pending_page(*db, *render_queue, clock=lambda: NOW) is None
     assert _raw_bodies(render_queue) == []
     event = json.loads(capsys.readouterr().out.strip())
-    assert event["event"] == "matcher_render_recovery_invalid_row"
-    assert set(event) == {"event", "keyHash"}
+    assert event["message"] == "matcher_render_recovery_invalid_row" and event["service"] == "matcher"
+    assert "keyHash" in event and "mismatched-secret" not in json.dumps(event)
 
 
 def test_shared_render_contract_example():
     raw = (Path(__file__).parent / "contracts" / "new_match.json").read_text(encoding="utf-8")
     parsed = validate_render_payload(raw)
     assert parsed["rankedSectionBullets"] == [{"bulletId": "section-bullet-1", "score": 0.6}]
+
+
+def test_jdm_t10_render_log_goes_through_the_helper_and_drops_forbidden_fields():
+    from render_handoff import _emit
+    lines = []
+    _emit(lines.append, {"event": "x", "errorCode": "c", "description": "job text", "resume": "my words",
+                         "email": "a@b.com", "prompt": "p"})
+    out = json.loads(lines[0])
+    assert out["message"] == "x" and out["errorCode"] == "c" and out["droppedFields"] == 4
+    assert not any(w in lines[0] for w in ("job text", "my words", "a@b.com"))

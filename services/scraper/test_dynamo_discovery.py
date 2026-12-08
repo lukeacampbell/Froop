@@ -447,5 +447,25 @@ class HandlerTests(unittest.TestCase):
         logged = [json.loads(call.args[0]) for call in log.call_args_list]
         self.assertEqual(logged[0]["sourceId"], SOURCE_ID)
         self.assertEqual(logged[0]["newPostings"], 3)
-        self.assertEqual(logged[1]["sourceId"], SOURCE_ID)
+        self.assertEqual(logged[0]["service"], "scraper")
         self.assertEqual(logged[1]["PostingsFound"], 3)
+        emf = logged[1]["_aws"]["CloudWatchMetrics"][0]
+        self.assertEqual((emf["Namespace"], emf["Dimensions"]), ("Froop/Discovery", [[]]))  # OPS-T08 standard metric
+
+    @patch.dict(os.environ, {"TABLE_NAME": "table", "SCRAPE_QUEUE_URL": "queue"})
+    @patch("handler.boto3.client")
+    @patch("handler.process", side_effect=FeedError("private description someone@example.com"))
+    def test_failure_log_has_type_and_location_only_and_failed_records_keeps_alarm_dimension(self, _p, _c):
+        context = Mock(function_name="froop-test")
+        context.get_remaining_time_in_millis.return_value = 120000
+        with patch("builtins.print") as log:
+            lambda_handler({"Records": [self.record]}, context)
+        text = " ".join(call.args[0] for call in log.call_args_list)
+        self.assertNotIn("private description", text)
+        self.assertNotIn("someone@", text)
+        failure, metric = [json.loads(call.args[0]) for call in log.call_args_list]
+        self.assertEqual((failure["message"], failure["errorType"], failure["sourceId"]),
+                         ("jobicy_discovery_failed", "FeedError", SOURCE_ID))
+        self.assertEqual(metric["FailedRecords"], 1)
+        self.assertEqual(metric["FunctionName"], "froop-test")
+        self.assertEqual(metric["_aws"]["CloudWatchMetrics"][0]["Dimensions"], [[], ["FunctionName"]])

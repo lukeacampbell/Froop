@@ -8,6 +8,7 @@ from botocore.config import Config
 
 from dynamo_discovery import DynamoDiscovery
 from froop_keys import SOURCE_ID
+from froop_logging import Logger, emit_metric
 from jobicy import JobicyClient
 
 
@@ -23,7 +24,7 @@ def process(record, context, store, feed, sqs, queue_url, max_pages):
     return result
 
 
-def lambda_handler(event, context):
+def lambda_handler(event, context, out=None):
     table, queue = os.environ["TABLE_NAME"], os.environ["SCRAPE_QUEUE_URL"]
     max_pages = int(os.environ.get("DISCOVERY_MAX_PAGES", "10"))
     lease = int(os.environ.get("DISCOVERY_LEASE_SECONDS", "180"))
@@ -41,26 +42,23 @@ def lambda_handler(event, context):
     failures = []
     processed = 0
     postings_found = 0
+    log = Logger("scraper", out=out).bind(sourceId=SOURCE_ID).for_request(context)
     for record in event["Records"]:
         try:
             result = process(record, context, DynamoDiscovery(dynamo, table, lease_seconds=lease, interval=interval),
                              JobicyClient(), sqs, queue, max_pages)
             processed += 1
             postings_found += int(result.get("newPostings", 0))
-            print(json.dumps({"component": "jobicy_discovery", "sourceId": SOURCE_ID, **result}))
+            log.info("jobicy_discovery", **result)
         except Exception as exc:
-            # No exception text, cursor, payload, description or user data in logs.
-            print(json.dumps({"component": "jobicy_discovery", "sourceId": SOURCE_ID,
-                              "status": "failed", "errorType": type(exc).__name__}))
+            # No exception text, cursor, payload, description or user data in logs: type and file:line only.
+            log.error("jobicy_discovery_failed", exc=exc, status="failed")
             failures.append({"itemIdentifier": record["messageId"]})
     if processed:
-        print(json.dumps({"_aws": {"Timestamp": time.time_ns() // 1000000,
-            "CloudWatchMetrics": [{"Namespace": "Froop/Discovery", "Dimensions": [["FunctionName"]],
-                "Metrics": [{"Name": "PostingsFound", "Unit": "Count"}]}]},
-            "FunctionName": context.function_name, "sourceId": SOURCE_ID, "PostingsFound": postings_found}))
+        # OPS-T08 standard metric, published without dimensions (the dashboard reads it that way).
+        emit_metric("PostingsFound", postings_found, out=out)
     if failures:
-        print(json.dumps({"_aws": {"Timestamp": time.time_ns() // 1000000,
-            "CloudWatchMetrics": [{"Namespace": "Froop/Discovery", "Dimensions": [["FunctionName"]],
-                "Metrics": [{"Name": "FailedRecords", "Unit": "Count"}]}]},
-            "FunctionName": context.function_name, "sourceId": SOURCE_ID, "FailedRecords": len(failures)}))
+        # The scrape-error alarm (infra/modules/ingestion) reads FailedRecords by FunctionName.
+        emit_metric("FailedRecords", len(failures), namespace="Froop/Discovery", unit="Count",
+                    dimensions={"FunctionName": context.function_name}, out=out)
     return {"batchItemFailures": failures}

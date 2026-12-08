@@ -1,6 +1,6 @@
 # Experience Bank Test Plan
 
-Owner: Ryan Fusco. Phase 3 draft, 2026-12-07. Approved by: _none yet_ (Ryan Fusco to review).
+Owner: Ryan Fusco. Phase 3 draft, 2026-12-07. Approved by: Ryan Fusco (2026-12-08), as owner of this area.
 Covers `experience-bank/implementation-plan.md` (EB-T01 to EB-T12) and the interfaces EB-I01 to EB-I03. Layers and the meaning of `Pass` / `Not Run` are in `AGENTS.md` in this folder.
 
 Unit tests live in `libs/experience_bank/` and `services/parser/`. They run with `python scripts/run_tests.py libs/experience_bank services/parser`.

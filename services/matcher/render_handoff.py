@@ -7,6 +7,7 @@ from botocore.exceptions import ClientError
 
 from contracts.jdm_i03 import MAX_RENDER_PAYLOAD_BYTES, InvalidRenderPayload, RenderPayloadTooLarge, validate_render_payload
 from froop_keys import match, user_pk, work
+from froop_logging import Logger
 
 _USER_PREFIX = user_pk("u")[:-1]
 _WORK_PREFIX = work("u", "w")["SK"][:-1]
@@ -23,8 +24,10 @@ def _get_item(db, table, key_dict):
 
 
 def _emit(log, payload):
-    emit = print if log is None else log
-    emit(json.dumps(payload, sort_keys=True))
+    """One froop_logging line (OPS-I04); `log` is an optional sink for the finished JSON string."""
+    fields = dict(payload)
+    message = fields.pop("event")
+    Logger("matcher", out=log).warning(message, **fields)
 
 
 def _key_hash(raw_row):
@@ -194,11 +197,14 @@ def send_render_payload(db, table, sqs, render_queue_url, sub, work_id, *, clock
     )
 
 
-def handoff_and_send(db, table, sqs, render_queue_url, lease, payload, doc_condition, *, clock=time.time, log=None):
+def handoff_and_send(db, table, sqs, render_queue_url, lease, payload, doc_condition, *, clock=time.time, log=None,
+                     on_created=None):
     """Commit the Match (JDM-T07) and deliver stored renderPayload to SQS (JDM-T08)."""
     outcome = create_match(db, table, lease, payload, doc_condition, clock=clock)
     if outcome != "created":
         return outcome
+    if on_created is not None:
+        on_created()  # JDM-T10 criterion 3: the handler counts new matches for the Matches metric
     return send_render_payload(
         db,
         table,
@@ -211,7 +217,7 @@ def handoff_and_send(db, table, sqs, render_queue_url, lease, payload, doc_condi
     )
 
 
-def make_render_handoff(db, table, sqs, render_queue_url, *, clock=time.time, log=None):
+def make_render_handoff(db, table, sqs, render_queue_url, *, clock=time.time, log=None, on_created=None):
     """Return a JDM-T06 process_ranking_batch handoff callback committing Matches and queuing renders."""
     def handoff(lease, payload, doc_condition):
         return handoff_and_send(
@@ -224,6 +230,7 @@ def make_render_handoff(db, table, sqs, render_queue_url, *, clock=time.time, lo
             doc_condition,
             clock=clock,
             log=log,
+            on_created=on_created,
         )
 
     return handoff

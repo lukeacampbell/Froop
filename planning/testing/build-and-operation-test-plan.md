@@ -1,6 +1,6 @@
 # Build and Operation Test Plan
 
-Owner: shared; Ryan Fusco coordinates. Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Approved by: _none yet_ (all three owners to review).
+Owner: shared; Ryan Fusco coordinates. Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Approved by: Graham Cohick (2026-12-08), Ryan Fusco (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco). All three owners have approved.
 Covers `build-and-operation/implementation-plan.md` (OPS-T01 to OPS-T13) and OPS-I01 to OPS-I05. The automation tasks that build more tests (OPS-T14 to OPS-T19) are `Proposed` in that plan. Layers and statuses are in `AGENTS.md` in this folder.
 
 Offline checks: `scripts/test_*.py` (IAM scan, plan checks, image build, infra conventions, observability, workflows, repo layout), `libs/froop_logging/`, `libs/froop_runtime/`, and every `*.tftest.hcl` under `infra/`.

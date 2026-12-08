@@ -1,3 +1,4 @@
+import json
 from unittest.mock import patch
 
 import boto3
@@ -96,7 +97,9 @@ def test_expired_posting_records_terminal_result_before_ack(db):
     _put_posting(*db, 1, expires_at=NOW)
     logs = []
     assert run(db, log=logs.append) == "posting_expired"
-    assert "posting_expired" in logs[0]
+    entry, metric = map(json.loads, logs)
+    assert entry["message"] == "posting_expired" and entry["postingKey"] == JOB and entry["sourceId"]
+    assert metric["ExpiredPostings"] == 1 and metric["_aws"]["CloudWatchMetrics"][0]["Dimensions"] == [[]]
     assert read(db, MARK) is None
     assert read(db, work("alice", "new:" + JOB)) is None
 

@@ -1,6 +1,6 @@
 # Job Discovery and Matching Test Plan
 
-Owner: Luke Campbell. Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Every case is `Proposed` for Luke; approval is not recorded. Approved by: _none yet_ (Luke Campbell to review).
+Owner: Luke Campbell. Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Approved by: Luke Campbell (2026-12-08, reported by Ryan Fusco), as owner of this area.
 Covers `job-discovery-and-matching/implementation-plan.md` (JDM-T01 to JDM-T13) and JDM-I01 to JDM-I05. Layers and statuses are in `AGENTS.md` in this folder.
 
 Unit tests live in `services/scraper/`, `services/matcher/`, and `libs/froop_budget/`. Jobicy HTTP is always faked.

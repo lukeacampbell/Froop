@@ -1,7 +1,7 @@
 # Froop AWS deploy tracker
 
 **Purpose.** The single living checklist of everything needed to get Froop working on AWS dev (`us-east-1`, one environment, OPS-013) by the project deadline, **2026-12-09**. It is the status companion to the OPS-T10 manual-steps runbook: the runbook says *how*, this file says *where we are*.
-**Last updated:** 2026-12-07 evening (reconciled after #88, #95, #79, #90, #97 and #98: AWS-12, AWS-22, AWS-23, AWS-25a, AWS-30 and AWS-47 changed); 2026-12-07 (reconciled after #83, #87, #50 and #51: AWS-25, AWS-25a, AWS-30, AWS-35, AWS-39, AWS-40 and AWS-47 changed); 2026-12-07 (Ryan Fusco, for Graham Cohick, re-checked AWS-09 and AWS-31 against AWS read-only); 2026-12-06 (Luke Campbell verified AWS-14 and updated AWS-44 and AWS-50; other rows retain evidence from `main` at commit fd9e2e7, PRs and workflow runs via `gh`, and the task statuses in the area plans). Nothing here was re-checked against AWS itself unless a row says so.
+**Last updated:** 2026-12-07 late evening (AWS-12 after #81 merged); 2026-12-07 evening (reconciled after #88, #95, #79, #90, #97 and #98: AWS-12, AWS-22, AWS-23, AWS-25a, AWS-30 and AWS-47 changed); 2026-12-07 (reconciled after #83, #87, #50 and #51: AWS-25, AWS-25a, AWS-30, AWS-35, AWS-39, AWS-40 and AWS-47 changed); 2026-12-07 (Ryan Fusco, for Graham Cohick, re-checked AWS-09 and AWS-31 against AWS read-only); 2026-12-06 (Luke Campbell verified AWS-14 and updated AWS-44 and AWS-50; other rows retain evidence from `main` at commit fd9e2e7, PRs and workflow runs via `gh`, and the task statuses in the area plans). Nothing here was re-checked against AWS itself unless a row says so.
 
 ## How to update (rules)
 
@@ -26,7 +26,7 @@
 | AWS-09 | CloudFront key pair: create by hand, commit the public half as `signing_public_key.pem` | Ryan | none | Done | Key pair generated outside the repository 2026-12-06; public half on `main` (PR #77, `infra/envs/dev/signing_public_key.pem`); 2026-12-07: the key registered in CloudFront's key group matches it (read-only check) | OPS-014 |
 | AWS-10 | Store the private key in the Secrets Manager secret Terraform creates, then delete the local copy | Ryan | AWS-09, AWS-29 | Done | Private key stored in the secret on 2026-12-07 (checked against the committed public key, never printed); the local copy is deleted (Ryan, 2026-12-07) | OPS-014, OPS-I03 |
 | AWS-11 | Alarm email addresses (`alarm_email_addresses`) confirmed in SNS | Ryan | AWS-30 | Done | Three team addresses in `TF_VARS_JSON`, applied by the deploy on 2026-12-07; every recipient confirmed the SNS subscription (Ryan, 2026-12-07) | OPS-T08 |
-| AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | In progress | Runbook is `infra/RUNBOOK.md`, in review in PR #81 (OPS-T10, step 12 deletion order being fixed); steps for AWS-09, AWS-10, AWS-29, AWS-31 and AWS-34 are marked already done on dev. Not yet followed from a fresh clone by a teammate (criterion 2) | OPS-T10 |
+| AWS-12 | Runbook written in `infra/` (OPS-T10) and followed from a fresh clone | Ryan | AWS-01 to AWS-11 | In progress | Runbook `infra/RUNBOOK.md` merged to `main` in PR #81 (2026-12-07, step 12 deletion order fixed before merge); steps for AWS-09, AWS-10, AWS-29, AWS-31 and AWS-34 are marked already done on dev. Not yet followed from a fresh clone by a teammate (criterion 2) | OPS-T10 |
 
 ## 2. GitHub settings
 

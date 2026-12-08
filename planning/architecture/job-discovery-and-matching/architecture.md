@@ -264,8 +264,8 @@ behavior and tests; amend dev deployment configuration; then implement subscript
 backfill and per-user matching work, followed by budget/ranking/render handoff.
 The already merged implementation does not yet implement these revisions.
 
-### JDM-017: Contingency: rank without Bedrock when the account has no Bedrock quota (Proposed, 2026-12-07)
-Status: Proposed by Ryan Fusco (2026-12-07), for Luke Campbell as JDM owner. Option B also needs all three owners (see below). Not agreed; don't build on it until Luke accepts it, or until the person working for him under OPS-016 records his agreement.
+### JDM-017: Contingency: rank without Bedrock when the account has no Bedrock quota (Option A Accepted, Option B Proposed, 2026-12-07)
+Status: Option A (lexical ranking fallback, JDM-T14): Accepted by: Luke Campbell (2026-12-07), as JDM owner (via Antigravity at Luke's instruction). Proposed by Ryan Fusco (2026-12-07). Option B (external LLM API, JDM-T15): Proposed (2026-12-07, Ryan Fusco); needs all three owners (OPS-I03 amendment, third-party text sharing, and a provider key), so don't build on Option B unless agreed.
 
 **Why.** The 2026-12-07 live smoke test (tracker AWS-40) parked every ranking with `ThrottlingException`. Service Quotas shows the Froop account at 0 on-demand and cross-region requests per minute, tokens per minute and **tokens per day** for Amazon Nova Micro, and for every other Bedrock model. AI21 Jamba 1.5 has 1 request per minute but 0 tokens per day too. A direct 5-token `converse` call to Nova Micro and to Jamba 1.5 Mini both returned "Too many tokens per day". AWS hasn't answered the support case. Without Bedrock, no Match is created and nothing downstream runs.
 

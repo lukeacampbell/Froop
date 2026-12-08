@@ -203,8 +203,8 @@ Acceptance criteria:
 DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discoveryOrigin`. DEL-028 routes backfilled matches to the dashboard and next digest. JDM-T10 schedules the worker alongside recovery.
 
 ### JDM-T14: Lexical ranking fallback for when Bedrock is unavailable (JDM-017)
-Depends on: JDM-017 (Proposed), JDM-I03, OPS-I01, OPS-I04
-Status: Proposed (2026-12-07, Ryan Fusco, for Luke Campbell). Not Planned until Luke accepts JDM-017.
+Depends on: JDM-017 (Option A Accepted), JDM-I03, OPS-I01, OPS-I04
+Status: Planned (2026-12-07; Option A accepted by Luke Campbell in JDM-017).
 Acceptance criteria:
 1. `MATCHER_RANKER` selects `bedrock` (default) or `lexical`. Any other value fails at start-up with a clear message. A Terraform variable `matcher_ranker` (ingestion module and `envs/dev`, default `bedrock`, validated) sets it, and a Terraform test pins the default.
 2. In lexical mode, every candidate from `candidates()` gets exactly one score in [0, 1], with its parent unchanged. Scores are deterministic for the same bank and posting, and the result passes the published JDM-I03 validator.

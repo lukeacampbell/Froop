@@ -7,6 +7,7 @@ import json
 
 import boto3
 import pytest
+from froop_logging import Logger
 from botocore.stub import ANY, Stubber
 from moto import mock_aws
 
@@ -75,7 +76,7 @@ def run():
         bedrock, budget = bedrock or Bedrock(), budget or Budget()
         outcome = classify_leftovers(parsed or resume(), sub=ALEX, bedrock=bedrock, budget=budget, settings=settings,
                                      token=lambda: "7f3a9c", attempt_id=lambda: f"a{len(budget.reservations)}",
-                                     log=logs.append, emit_metrics=metrics.append)
+                                     log=Logger("parser", out=logs.append), emit_metrics=metrics.append)
         return outcome, bedrock, budget
     go.logs, go.metrics = logs, metrics
     return go
@@ -368,3 +369,21 @@ def test_shared_budget_gates_bedrock_on_price_and_duplicate_attempt():
     assert classify(rates).unclassified_reason is None
     assert classify(rates).unclassified_reason == "classification_deferred"
     assert len(bedrock.calls) == 1
+
+
+# OPS-T08 (OPS-Q15): logs and metrics go through libs/froop_logging ------------------------------------------
+
+def test_classify_logs_and_metrics_go_through_the_shared_helper(capsys):
+    logs = []
+    classify_leftovers(resume(), sub=ALEX, bedrock=Bedrock(), budget=Budget(), settings=SETTINGS,
+                       token=lambda: "7f3a9c", attempt_id=lambda: "a0", log=Logger("parser", out=logs.append))
+    entries = [json.loads(line) for line in logs]
+    assert {(e["service"], e["sub"]) for e in entries} == {("parser", ALEX)}
+    assert entries[0]["message"] == "leftover_classified"
+    metrics = {}
+    for line in capsys.readouterr().out.splitlines():
+        if "_aws" in line:
+            data = json.loads(line)
+            assert data["_aws"]["CloudWatchMetrics"][0]["Namespace"] == "Froop/Parser"
+            metrics.update({k: v for k, v in data.items() if k != "_aws"})
+    assert metrics["BedrockInputTokens"] == 420 and metrics["RejectedSpans"] == 0

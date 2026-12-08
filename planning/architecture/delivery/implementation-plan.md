@@ -63,7 +63,7 @@ Acceptance criteria:
 4. The EB-T08 `other_template` sample, ranked with `rankedSectionBullets`, renders to exactly one page and includes its section bullets (a TeX test in the renderer image). This is the follow-up DEL-Q17 names.
 5. Every sample still renders to exactly one page (DEL-T03 criterion 6).
 Accepted by: Ryan Fusco (2026-12-07, delivery owner).
-Status: In Progress (2026-12-07). Branch `DEL-T08-section-bullets`: the Renderer reads `rankedSectionBullets` in `services/renderer/fit.py` and `handler.py`. The TeX tests (criteria 4 and 5) run in CI's "Renderer TeX tests".
+Status: Done (2026-12-07: merged to `main` in PR #108; CI passed on `main` at 838250a, run 47951904618, including the `Renderer TeX tests (in the renderer image)` job). Earlier notes: In Progress (2026-12-07). Branch `DEL-T08-section-bullets`: the Renderer reads `rankedSectionBullets` in `services/renderer/fit.py` and `handler.py`. The TeX tests (criteria 4 and 5) run in CI's "Renderer TeX tests".
 
 ## Renderer and Notifier
 

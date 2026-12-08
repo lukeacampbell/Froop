@@ -14,8 +14,8 @@ plus the earlier ones a failed run may have left (24 hourly or 7 daily), then:
 - `sending` for more than 15 minutes (a crash mid-send): `failed`, unmarked, not sent.
 Every change is conditional on the mark it read, so a repeated run sends nothing twice.
 Logs carry sub, postingKey, and counts only: never addresses or posting text (OPS-I04).
+Logs and the EmailsSent metric (one per email) go through libs/froop_logging (OPS-T08, OPS-Q15).
 """
-import json
 from collections import defaultdict
 from datetime import datetime, timedelta, timezone
 
@@ -24,6 +24,7 @@ from botocore.exceptions import ClientError
 
 import froop_keys
 from email_content import digest_email
+from froop_logging import Logger, emit_metric
 from signing import SigningUnavailable
 
 LOOKBACK = {"hourly": 24, "daily": 7}
@@ -62,8 +63,10 @@ def _iso(moment):
     return moment.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def run_digest(mode, scheduled, *, table, ses, sender, signer, link_days, clock, log=print):
-    """Send one digest run. Returns counts by outcome."""
+def run_digest(mode, scheduled, *, table, ses, sender, signer, link_days, clock, log=None, metric=emit_metric):
+    """Send one digest run. Returns counts by outcome. `log` is a froop_logging Logger;
+    `metric(name, value)` emits OPS-T08's EmailsSent."""
+    log = (log or Logger("notifier")).bind(mode=mode)
     counts = defaultdict(int)
     next_bucket = froop_keys.digest_bucket_gsi2pk(mode, froop_keys.next_digest_window(mode, scheduled))
     to_send = defaultdict(list)  # sub -> [match]
@@ -81,11 +84,11 @@ def run_digest(mode, scheduled, *, table, ses, sender, signer, link_days, clock,
     window = (mode, window_label(mode, scheduled), send_window(mode, scheduled))
     for sub, matches in to_send.items():
         for outcome, n in _send_student(table, ses, sender, signer, link_days, clock, sub, matches, window,
-                                        log).items():
+                                        log, metric).items():
             counts[outcome] += n
     counts.pop("to_send", None)
-    log(json.dumps({"component": "notifier", "mode": mode, "window": next(iter(buckets(mode, scheduled))),
-                    "outcome": "digest_run", **dict(sorted(counts.items()))}))
+    log.info("digest_run", window=next(iter(buckets(mode, scheduled))), outcome="digest_run",
+             **dict(sorted(counts.items())))
     return dict(counts)
 
 
@@ -116,15 +119,15 @@ def _sort(table, match, bucket, next_bucket, clock):
     return "unmarked"
 
 
-def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, window, log):
+def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, window, log, metric):
     counts = defaultdict(int)
-    context = {"component": "notifier", "sub": sub}
+    log = log.bind(sub=sub)
 
     def fail_all(claimed, reason):
         for match in claimed:
             _change(table, match, match["GSI2PK"], "sending", "failed", clock, reason=reason, unmark=True)
         counts["failed"] += len(claimed)
-        log(json.dumps({**context, "outcome": "digest_failed", "reason": reason, "matches": len(claimed)}))
+        log.info("digest_failed", outcome="digest_failed", reason=reason, matches=len(claimed))
 
     profile = table.get_item(Key=froop_keys.profile(sub), ConsistentRead=True).get("Item") or {}
     matches = sorted(matches, key=lambda m: (m.get("createdAt", ""), m["postingKey"]))
@@ -152,11 +155,11 @@ def _send_student(table, ses, sender, signer, link_days, clock, sub, matches, wi
                   if "not verified" in message else f"ses_{code}")
         fail_all(claimed, reason)
         return counts
+    metric("EmailsSent", 1)  # one email per student, however many matches it lists
     for match in claimed:
         _change(table, match, match["GSI2PK"], "sending", "sent", clock, unmark=True)
     counts["sent"] += len(claimed)
-    log(json.dumps({**context, "outcome": "digest_sent", "matches": len(claimed),
-                    "postingKeys": [m["postingKey"] for m in claimed]}))
+    log.info("digest_sent", outcome="digest_sent", matches=len(claimed), postingKeys=[m["postingKey"] for m in claimed])
     return counts
 
 

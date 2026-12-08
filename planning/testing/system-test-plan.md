@@ -74,7 +74,7 @@ Status: Not Run
 ### SYS-TC-09: Regeneration is accepted but not yet consumed
 Covers: WEB-T10, JDM-T09, JDM-I05
 Type: e2e
-Preconditions: SYS-TC-06; JDM-T09 is Blocked
+Preconditions: SYS-TC-06; JDM-T09 not yet built (Planned 2026-12-08)
 Steps: `POST` a regeneration request for a match
 Expected: today: stored as pending, no new PDF, no error. When JDM-T09 lands, update this case to expect a new PDF.
 Status: Not Run
@@ -176,5 +176,5 @@ Status: Not Run
 ## Coverage gaps to carry to Phase 3 review
 
 - Per-criterion mapping: each plan covers tasks by criteria range; OPS-T18 checks it by script.
-- JDM-T03, JDM-T04 and JDM-T09 are Blocked; their cases are placeholders.
+- JDM-T03 and JDM-T09 are Planned but not built; their cases are placeholders. JDM-T04 is Superseded (JDM-013), so it has no cases.
 - No test yet for a Matcher that never leaves "waiting for recovery" (SYS-TC-04) other than the manual note.

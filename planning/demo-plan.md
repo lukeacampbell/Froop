@@ -17,6 +17,7 @@ Owner: Graham Cohick (chosen 2026-12-08). The content below is still ideas, not 
 - Behind the scenes: CloudWatch logs or dashboard, the DynamoDB items, a CI run that deploys on merge.
 
 ## 3. Challenges
+Owner: Luke Campbell (2026-12-08). Show why Jobicy replaced per-company polling and how the team verified keyword ranking when Bedrock quota was unavailable.
 - Lambda rejected multi-platform image indexes (BuildKit attestations) until `--provenance=false --sbom=false`.
 - GitHub's immutable OIDC subject broke the CI role trust on the first deploy.
 - Never changing the student's words: verbatim bullets, uploaded LaTeX never run, a sanitizer, and one-page fitting.

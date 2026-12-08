@@ -246,7 +246,7 @@ Each module creates its own Lambdas, queues, roles, and alarms.
 
 `deploy.yml` runs on every push to main:
 - PRs and deploys run lint, unit tests, Terraform format/validate and a plan (OPS-005).
-- It builds one image per Lambda (API, parser, scraper, Matcher, Renderer, Notifier; no dispatcher is built, and JDM-003 is open), using shared bases, and pushes commit-tagged images to ECR repositories (bootstrap creates seven, OPS-004) with last-10 retention (OPS-004).
+- It builds one image per Lambda (API, parser, scraper, Matcher, Renderer, Notifier; JDM-013 superseded the separate JDM-003 dispatcher), using shared bases, and pushes commit-tagged images to ECR repositories (bootstrap creates seven, OPS-004) with last-10 retention (OPS-004).
 - It builds web/ and publishes the dashboard assets after the dev Terraform deployment (OPS-012, OPS-013).
 - It runs `terraform apply` for dev. There is no prod environment in this version (OPS-013).
 - It authenticates to AWS with GitHub's OIDC token, so no AWS keys are stored in GitHub.

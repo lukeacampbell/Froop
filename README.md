@@ -30,8 +30,8 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Code merged before first apply | 5/9 | 3 | 1 |
 | Terraform applies | 9/11 | 0 | 1 |
 | End-to-end smoke test | 1/7 | 2 | 0 |
-| Blockers and risks resolved | 4/7 | 0 | 1 |
-| **Total** | **31/51** | **9** | **3** |
+| Blockers and risks resolved | 5/7 | 0 | 1 |
+| **Total** | **32/51** | **9** | **3** |
 
 **Blocking the demo**
 

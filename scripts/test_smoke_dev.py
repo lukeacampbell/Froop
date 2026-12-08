@@ -236,8 +236,15 @@ def world():
         yield aws, dev, fake
 
 
+def size_report(over=0, postings=362):
+    return {"limits": {"input": 48000, "output": 4096, "overhead": 1000, "ranker": "lexical"},
+            "postings": postings, "overLimit": over, "rate": over / postings if postings else 0.0,
+            "recordedByReason": {}, "recordedSizeRejections": 0}
+
+
 def run(aws, dev, fake, **kw):
     lines, clock = [], Clock()
+    kw.setdefault("size_check", lambda smoke: size_report())
     smoke = sd.Smoke(aws, fake, dev, out=lines.append, sleep=clock.sleep, clock=clock, **kw)
     return smoke.run(), lines, smoke
 
@@ -246,7 +253,7 @@ def test_ops_t14_criteria_1_and_4_every_step_passes_and_prints_one_line_each(wor
     aws, dev, fake = world
     ok, lines, _ = run(aws, dev, fake)
     assert ok, lines
-    assert [line.split(" ", 1)[0] for line in lines] == ["PASS"] * 13
+    assert [line.split(" ", 1)[0] for line in lines] == ["PASS"] * 14
     assert any("two invokes complete" in line for line in lines)
     assert any("generation 1 -> 2, request released, earlier PDF kept, no email" in line for line in lines)
     assert any("one page; unsigned URL refused (403)" in line for line in lines)
@@ -403,3 +410,20 @@ def test_ops_t14_sign_in_rejects_a_refused_login():
         return sd.Response(200, {}, b"wrong password page")
     with pytest.raises(sd.StepFailed, match=r"sign-in was refused \(200\)"):
         sd.sign_in(http, "https://auth.example", "client", "https://dash.example/", EMAIL, "pw")
+
+
+def test_ops_t16_criterion_4_the_smoke_run_reports_posting_sizes_in_counts_only(world):
+    aws, dev, fake = world
+    ok, lines, _ = run(aws, dev, fake)
+    assert ok
+    line, = [x for x in lines if "SYS-TC-12" in x]
+    assert line == ("PASS postings fit the Matcher limits (SYS-TC-12, OPS-T16): 0 of 362 postings over the "
+                    "input bound 48000; 0 size rejections recorded")
+
+
+def test_ops_t16_criterion_4_too_many_oversize_postings_fail_the_run_and_still_clean_up(world):
+    aws, dev, fake = world
+    ok, lines, _ = run(aws, dev, fake, size_check=lambda smoke: size_report(over=40), size_threshold=0.05)
+    assert not ok
+    assert any(x.startswith("FAIL postings fit the Matcher limits") and "40 of 362" in x for x in lines)
+    assert lines[-1].startswith("PASS cleanup")

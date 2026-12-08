@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
 | Discovery & matching (Luke) | 5/14 | 6 | 0 | 3 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
-| Build & operation (shared) | 6/19 | 6 | 6 | 1 |
-| **Total** | **50/73** | **13** | **6** | **4** |
+| Build & operation (shared) | 6/19 | 7 | 5 | 1 |
+| **Total** | **50/73** | **14** | **5** | **4** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done. The dev runbook (OPS-T10) is merged in #81 and waits on a teammate following it from a fresh clone (AWS-12).
 

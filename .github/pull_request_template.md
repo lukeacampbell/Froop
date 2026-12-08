@@ -2,6 +2,8 @@
 
 ## Task
 
+Related PRs: <!-- none. Another open PR for this task (a follow-up)? Write "Related PRs: #12, #15". A stacked PR (base branch is that PR's branch) needs no line. -->
+
 - Task or decision: <!-- e.g. EB-T04, link to its entry in implementation-plan.md or architecture.md -->
 - Phase: <!-- the current phase, or the phase-table entry that allows an early start -->
 

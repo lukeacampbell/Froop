@@ -208,3 +208,82 @@ def test_7_attempts_are_emitted_on_failure_too():
         fit_resume(b, ranking_for(b), compile_fn=fake_compile(0), build_fn=lambda r: r, settings=SETTINGS,
                    emit_metric=counts.append)
     assert counts == [5]
+
+
+# DEL-T08: bullets with no role or project (rankedSectionBullets, DEL-Q17) ----------------------------------
+
+def with_section_bullets(b, ranking=None):
+    """`ranking` (or an empty one) plus every experience and projects section bullet, best first."""
+    ranking = dict(ranking or {"rankedExperiences": [], "rankedProjects": [], "skills": []})
+    score = iter(x / 1000 for x in range(500, 0, -1))
+    ranking["rankedSectionBullets"] = [
+        {"bulletId": x["itemId"], "score": next(score)}
+        for category in ("experience", "projects") for s in b["sections"].get(category, []) for x in s["bullets"]]
+    return ranking
+
+
+def test_8_1_section_bullets_are_candidates_with_no_entry_heading():
+    b = bank("other_template")
+    ranking = with_section_bullets(b)
+    page = select(b, ranking, replace(SETTINGS, line_budget=10_000))
+    assert sorted(c.item_id for c, _ in page.included) == sorted(x["bulletId"] for x in ranking["rankedSectionBullets"])
+    first = page.included[0][0]
+    assert first.entry_id is None and page.lines == SETTINGS.header_lines + 3 * 1 + 2 * 2  # three bullets, two sections
+    resume = to_resume(b, page)
+    experience = resume["sections"]["experience"][0]
+    assert experience["entries"] == [] and [x["text"] for x in experience["bullets"]] == [
+        "Automated weekly reports with Python scripts at Placeholder Corp", "Reviewed pull requests for a team of four"]
+    assert [x["text"] for x in resume["sections"]["projects"][0]["bullets"]] == [
+        "Built a command-line budget tracker in Go"]
+
+
+def test_8_1_decay_counts_bullets_taken_from_the_same_section():
+    b = bank("other_template")
+    e1, e2 = (x["itemId"] for x in b["sections"]["experience"][0]["bullets"])
+    p1 = b["sections"]["projects"][0]["bullets"][0]["itemId"]
+    ranking = {"rankedSectionBullets": [{"bulletId": e1, "score": 0.9}, {"bulletId": e2, "score": 0.85},
+                                        {"bulletId": p1, "score": 0.8}]}
+    page = select(b, ranking, replace(SETTINGS, line_budget=10_000))
+    assert [(c.item_id, e) for c, e in page.included] == [
+        (e1, pytest.approx(0.9)), (p1, pytest.approx(0.8)), (e2, pytest.approx(0.85 * 0.85))]  # 0.7225 < 0.8
+    assert page.taken == {b["sections"]["experience"][0]["itemId"]: 2, b["sections"]["projects"][0]["itemId"]: 1}
+    prune_one(page)  # the lowest, e2
+    assert page.taken[b["sections"]["experience"][0]["itemId"]] == 1
+
+
+def test_8_2_a_payload_without_the_field_is_unchanged():
+    b = bank("clean")
+    ranking = ranking_for(b)
+    a = select(b, ranking, SETTINGS)
+    c = select(b, {**ranking, "rankedSectionBullets": []}, SETTINGS)
+    assert [x.item_id for x, _ in a.included] == [x.item_id for x, _ in c.included] and a.lines == c.lines
+    other = bank("other_template")
+    resume = to_resume(other, select(other, {"rankedExperiences": [], "rankedProjects": [], "skills": []}, SETTINGS))
+    assert set(resume["sections"]) == set()  # as before: section-only bullets never reach the page
+
+
+def test_8_ignores_ids_that_are_not_section_bullets():
+    b = bank("clean")
+    role_bullet = b["sections"]["experience"][0]["entries"][0]["bullets"][0]["itemId"]
+    page = select(b, {"rankedSectionBullets": [{"bulletId": role_bullet, "score": 1}, {"bulletId": "nope", "score": 1}]},
+                  SETTINGS)
+    assert [c for c, _ in page.included if c.kind == "bullet"] == []
+
+
+# Criteria 4 and 5 need TeX: they run in the Renderer image (CI's "Renderer TeX tests").
+
+@pytest.mark.skipif(shutil.which("pdflatex") is None, reason="pdflatex isn't installed (runs in the image)")
+def test_8_4_other_template_renders_one_page_with_its_section_bullets():
+    b = bank("other_template")
+    result = fit_resume(b, with_section_bullets(b), emit_metric=lambda n: None)
+    assert result.pages == 1
+    included = texts(result.resume)
+    assert len(included) == 3 and "Reviewed pull requests for a team of four" in included
+
+
+@pytest.mark.skipif(shutil.which("pdflatex") is None, reason="pdflatex isn't installed (runs in the image)")
+@pytest.mark.parametrize("name", sorted(p.stem for p in BANKS.glob("*.json")))
+def test_8_5_every_sample_still_fits_one_page_with_section_bullets(name):
+    b = bank(name)
+    result = fit_resume(b, with_section_bullets(b, ranking_for(b)), emit_metric=lambda n: None)
+    assert result.pages == 1, name

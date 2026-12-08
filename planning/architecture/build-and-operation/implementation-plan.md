@@ -225,7 +225,8 @@ Acceptance criteria:
 5. Before starting, it reads the Bedrock hourly and daily caps and stops if the headroom is below a configured amount. It never sets `schedule_enabled` or `digest_schedules_enabled`.
 6. Afterwards no item or object remains under the test user's `sub` except items with a TTL; the run fails otherwise.
 7. Unit tests run the script against moto and fakes with no AWS, network, or Docker (OPS-T06 criterion 5).
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Sign-in method (criterion 2): the hosted-UI code flow with PKCE used for AWS-37. Agreed by: Graham Cohick (2026-12-08).
+Status: In Progress (2026-12-08; branch `OPS-T14-smoke-script`, built by Ryan Fusco's agent). `scripts/smoke_dev.py` runs the flow and `scripts/test_smoke_dev.py` covers criteria 1 to 7 against moto and fakes. The live run on dev is recorded in tracker rows AWS-38 to AWS-43. Done once merged and CI passes on `main`. Originally: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T15: Manual and after-deploy smoke workflow
 Depends on: OPS-T14, OPS-T06

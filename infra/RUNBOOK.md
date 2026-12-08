@@ -328,6 +328,10 @@ When Bedrock quota is unavailable (`ThrottlingException` / 0 tokens per day on `
 2. **Deploy and verify:** trigger `deploy.yml` (step 7) so Terraform updates the Lambda environment variables, then run the Matcher recovery ticks and downstream smoke test (AWS-39 to AWS-42). Wait for any queued `froop-dev-match` messages to drain or re-invoke recovery so matches are ranked with `lexical_v1`.
 3. **Switch back once Bedrock quota is granted:** confirm a small Bedrock `converse` test succeeds, then remove both `"matcher_ranker"` and `"parser"` from `TF_VARS_JSON` (restoring the defaults `bedrock` and `PARSER_MAX_LEFTOVER_SECTIONS=3`) and run `deploy.yml`. Because `ranking_v1` differs from `lexical_v1`, any re-queued work re-ranks cleanly under Bedrock.
 
+### Shared dev state (AWS-49)
+
+Use `deploy.yml` for dev applies. Run `discovery.yml` with deployment disabled for discovery checks. If a recovery requires its manual deployment job, coordinate with the other deploy owner, wait for every dev deployment to finish and hold main merges until the manual job completes. Both workflows use the same Terraform state.
+
 ## 15. Matcher: seed, refresh, investigate, redrive (JDM-T10 criterion 4, AWS-39, AWS-40)
 
 The Matcher (`froop-dev-matcher`, `services/matcher/`) has two jobs. A **recovery run** (`{"schemaVersion": 1, "task": "matcher_recovery"}`) scans bounded pages of the table, fans pending discoveries and new enrollments out as match references on `froop-dev-match`, and saves a cursor in a fenced checkpoint item. A **queue run** (SQS from `froop-dev-match`) ranks one posting for one student with Bedrock (or with keyword ranking while `MATCHER_RANKER=lexical`, step 14), writes the match, and hands a render payload to `froop-dev-render`. The hourly schedule `froop-dev-matcher-recovery-hourly` (`cron(47 * * * ? *)`) runs it when `schedule_enabled` is true (on in dev since 2026-12-08, AWS-36); while it is off, the recovery run is done by hand.

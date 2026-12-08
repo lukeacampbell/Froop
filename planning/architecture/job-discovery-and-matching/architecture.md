@@ -89,7 +89,7 @@ Alternatives: Company/title/location hashes and fuzzy merging are unnecessary an
 Consequences: On a complete successful poll, upsert observations, set `lastSeenAt`, `expiresAt = lastSeenAt + 30 days`, and mark absent postings inactive for that board. Failed/oversized/malformed responses leave availability unchanged. Read paths check active state and expiry explicitly; TTL deletion is not the availability clock. Matches retain an immutable bounded posting snapshot. A reopened same-ID job does not create a second match or email. See DB-I04.
 
 ### JDM-003: One recurring dispatcher, with hourly board polling
-Status: Proposed
+Status: Superseded (2026-12-08) by JDM-013 and OPS-I05. Jobicy discovery and Matcher recovery each have a dedicated schedule. The original proposal below is historical.
 Date: 2026-11-18
 Context: Per-source schedules are extra lifecycle work for this small project.
 Decision: One dispatcher runs every 15 minutes, enqueues due source polls (hourly by default), and resumes due work. Manual refresh uses the same queue with an atomic five-minute source cooldown. Start with a small curated Greenhouse catalog. User-added boards remain supported. API writes source/subscription records through the agreed JDM validation contract (JDM-I01); the seed script writes catalog entries. Scraper rechecks source existence and authorization scope before working. Digest scheduling remains delivery's separate concern.
@@ -277,8 +277,8 @@ What `JDM-T10` criterion 3 and `OPS-Q15` led to, and what the code taught:
 - **Criterion 4 (operating instructions)** is not written by this change; it is #121.
 - **Matcher input bound (lesson from #119).** `MATCHER_MAX_INPUT_TOKENS` is sized for the UTF-8 byte fallback, because Nova Micro rejects `CountTokens`, so the Matcher reserves with `len(json bytes) + MATCHER_REQUEST_OVERHEAD_TOKENS` instead of a real token count. That over-counts, so a real posting plus bank can exceed a bound that a true token count would pass. Revisit the bound, and switch back to `CountTokens`, if the model changes.
 
-### JDM-017: Contingency: rank without Bedrock when the account has no Bedrock quota (Option A Accepted, Option B Proposed, 2026-12-07)
-Status: Option A (lexical ranking fallback, JDM-T14): Accepted by: Luke Campbell (2026-12-07), as JDM owner (via Antigravity at Luke's instruction). Proposed by Ryan Fusco (2026-12-07). Option B (external LLM API, JDM-T15): Proposed (2026-12-07, Ryan Fusco); needs all three owners (OPS-I03 amendment, third-party text sharing, and a provider key), so don't build on Option B unless agreed.
+### JDM-017: Contingency: rank without Bedrock when the account has no Bedrock quota (Option A Accepted, Option B declined for the course, 2026-12-07)
+Status: Option A (lexical ranking fallback, JDM-T14): Accepted by: Luke Campbell (2026-12-07), as JDM owner (via Antigravity at Luke's instruction). Proposed by Ryan Fusco (2026-12-07). Option B (external LLM API, JDM-T15): declined for the course on 2026-12-08. AWS-40 verified the lexical path on dev. A second provider would require a new secret and agreement to transmit student data.
 
 **Why.** The 2026-12-07 live smoke test (tracker AWS-40) parked every ranking with `ThrottlingException`. Service Quotas shows the Froop account at 0 on-demand and cross-region requests per minute, tokens per minute and **tokens per day** for Amazon Nova Micro, and for every other Bedrock model. AI21 Jamba 1.5 has 1 request per minute but 0 tokens per day too. A direct 5-token `converse` call to Nova Micro and to Jamba 1.5 Mini both returned "Too many tokens per day". AWS hasn't answered the support case. Without Bedrock, no Match is created and nothing downstream runs.
 
@@ -315,7 +315,7 @@ Status: Option A (lexical ranking fallback, JDM-T14): Accepted by: Luke Campbell
 - **Another Bedrock model.** Rejected: every model on the account has 0 tokens per day.
 - **Cross-account Bedrock in a teammate's account.** Kept as a fallback only: it reverses OPS-Q13, needs an assumed role and new IAM in two accounts, and only works if that account has quota.
 - **An embedding model inside the Matcher image** (for example a small sentence-transformer). Rejected for now: a larger image, slower cold starts, and no time before the demo. Lexical ranking can be replaced by it later behind the same switch.
-- **An outside LLM API.** Not rejected; it is Option B above. It is slower to adopt because it needs a second secret and resume text leaving AWS, each a change the owners must accept.
+- **An outside LLM API.** Option B was considered and declined for the course. It is slower to adopt because it needs a second secret and resume text leaving AWS, each a change the owners must accept.
 
 **Consequences:**
 - Ranking quality is keyword overlap, not semantic. A bullet that describes the right skill in other words scores low. The demo should say plainly that ranking ran in keyword mode because the Bedrock quota was still pending.

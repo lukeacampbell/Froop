@@ -14,10 +14,12 @@
 | Experience bank (Ryan) | 12/12 | 0 | 0 | 0 |
 | Delivery (Ryan) | 8/8 | 0 | 0 | 0 |
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
-| Discovery & matching (Luke) | 5/14 | 6 | 0 | 3 |
+| Discovery & matching (Luke) | 9/13 | 2 | 2 | 0 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
 | Build & operation (shared) | 6/19 | 6 | 6 | 1 |
-| **Total** | **50/73** | **13** | **6** | **4** |
+| **Total** | **54/72** | **9** | **8** | **1** |
+
+The active task totals exclude the superseded dispatcher (JDM-T04) and the declined external provider (JDM-T15).
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done. The dev runbook (OPS-T10) is merged in #81 and waits on a teammate following it from a fresh clone (AWS-12).
 
@@ -27,11 +29,11 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 |---|---|---|---|
 | Account and manual steps | 10/12 | 2 | 0 |
 | GitHub settings | 2/5 | 2 | 0 |
-| Code merged before first apply | 8/9 | 1 | 0 |
+| Code merged before first apply | 9/9 | 0 | 0 |
 | Terraform applies | 11/11 | 0 | 0 |
 | End-to-end smoke test | 5/7 | 2 | 0 |
-| Blockers and risks resolved | 5/7 | 0 | 1 |
-| **Total** | **41/51** | **7** | **1** |
+| Blockers and risks resolved | 6/7 | 0 | 1 |
+| **Total** | **43/51** | **6** | **1** |
 
 **Blocking the demo**
 

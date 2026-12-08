@@ -1,0 +1,302 @@
+%-------------------------
+% Resume in Latex
+% Author : Jake Gutierrez
+% Based off of: https://github.com/sb2nov/resume
+% License : MIT
+%------------------------
+
+\documentclass[letterpaper,11pt]{article}
+
+\usepackage{latexsym}
+\usepackage[empty]{fullpage}
+\usepackage{titlesec}
+\usepackage{marvosym}
+\usepackage[usenames,dvipsnames]{color}
+\usepackage{verbatim}
+\usepackage{enumitem}
+\usepackage[hidelinks]{hyperref}
+\usepackage{fancyhdr}
+\usepackage[english]{babel}
+\usepackage{tabularx}
+\input{glyphtounicode}
+
+
+%----------FONT OPTIONS----------
+% sans-serif
+% \usepackage[sfdefault]{FiraSans}
+% \usepackage[sfdefault]{roboto}
+% \usepackage[sfdefault]{noto-sans}
+% \usepackage[default]{sourcesanspro}
+
+% serif
+% \usepackage{CormorantGaramond}
+% \usepackage{charter}
+
+
+\pagestyle{fancy}
+\fancyhf{} % clear all header and footer fields
+\fancyfoot{}
+\renewcommand{\headrulewidth}{0pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% Adjust margins
+\addtolength{\oddsidemargin}{-0.5in}
+\addtolength{\evensidemargin}{-0.5in}
+\addtolength{\textwidth}{1in}
+\addtolength{\topmargin}{-.5in}
+\addtolength{\textheight}{1.0in}
+
+\urlstyle{same}
+
+\raggedbottom
+\raggedright
+\setlength{\tabcolsep}{0in}
+
+% Sections formatting
+\titleformat{\section}{
+  \vspace{-4pt}\scshape\raggedright\large
+}{}{0em}{}[\color{black}\titlerule \vspace{-5pt}]
+
+% Ensure that generate pdf is machine readable/ATS parsable
+\pdfgentounicode=1
+
+%-------------------------
+% Custom commands
+\newcommand{\resumeItem}[1]{
+  \item\small{
+    {#1 \vspace{-2pt}}
+  }
+}
+
+\newcommand{\resumeSubheading}[4]{
+  \vspace{-2pt}\item
+    \begin{tabular*}{0.97\textwidth}[t]{l@{\extracolsep{\fill}}r}
+      \textbf{#1} & #2 \\
+      \textit{\small#3} & \textit{\small #4} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubSubheading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \textit{\small#1} & \textit{\small #2} \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeProjectHeading}[2]{
+    \item
+    \begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}
+      \small#1 & #2 \\
+    \end{tabular*}\vspace{-7pt}
+}
+
+\newcommand{\resumeSubItem}[1]{\resumeItem{#1}\vspace{-4pt}}
+
+\renewcommand\labelitemii{$\vcenter{\hbox{\tiny$\bullet$}}$}
+
+\newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in, label={}]}
+\newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
+\newcommand{\resumeItemListStart}{\begin{itemize}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
+
+%-------------------------------------------
+%%%%%%  RESUME STARTS HERE  %%%%%%%%%%%%%%%%%%%%%%%%%%%%
+
+
+\begin{document}
+
+\begin{center}
+    \textbf{\Huge \scshape Sam Example} \\ \vspace{1pt}
+    \small 555-0100 $|$ \href{mailto:sam@example.com}{\underline{sam@example.com}}
+\end{center}
+\section{Education}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Example State University}{Springfield, ST}
+      {Bachelor of Science in Computer Science}{Aug. 2023 -- May 2027}
+  \resumeSubHeadingListEnd
+\section{Experience}
+  \resumeSubHeadingListStart
+    \resumeSubheading
+      {Software Engineering Intern 1}{May 2020 -- Aug. 2020}
+      {Sample Company 1}{Remote}
+      \resumeItemListStart
+        \resumeItem{Built a data pipeline in \textbf{Python}, cutting run time by 30\%}
+        \resumeItem{Designed an internal dashboard in \textbf{Java}, for 40 daily users}
+        \resumeItem{Automated the build system in \textbf{Go}, with 95\% test coverage}
+        \resumeItem{Reduced a REST service in \textbf{TypeScript}, saving 6 hours a week}
+        \resumeItem{Improved the test suite in \textbf{SQL}, across 3 teams}
+        \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 2}{May 2021 -- Aug. 2021}
+      {Sample Company 2}{Remote}
+      \resumeItemListStart
+        \resumeItem{Designed an internal dashboard in \textbf{Java}, for 40 daily users}
+        \resumeItem{Automated the build system in \textbf{Go}, with 95\% test coverage}
+        \resumeItem{Reduced a REST service in \textbf{TypeScript}, saving 6 hours a week}
+        \resumeItem{Improved the test suite in \textbf{SQL}, across 3 teams}
+        \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+        \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 3}{May 2022 -- Aug. 2022}
+      {Sample Company 3}{Remote}
+      \resumeItemListStart
+        \resumeItem{Automated the build system in \textbf{Go}, with 95\% test coverage}
+        \resumeItem{Reduced a REST service in \textbf{TypeScript}, saving 6 hours a week}
+        \resumeItem{Improved the test suite in \textbf{SQL}, across 3 teams}
+        \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+        \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+        \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 4}{May 2023 -- Aug. 2023}
+      {Sample Company 4}{Remote}
+      \resumeItemListStart
+        \resumeItem{Reduced a REST service in \textbf{TypeScript}, saving 6 hours a week}
+        \resumeItem{Improved the test suite in \textbf{SQL}, across 3 teams}
+        \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+        \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+        \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+        \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 5}{May 2024 -- Aug. 2024}
+      {Sample Company 5}{Remote}
+      \resumeItemListStart
+        \resumeItem{Improved the test suite in \textbf{SQL}, across 3 teams}
+        \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+        \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+        \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+        \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+        \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 6}{May 2025 -- Aug. 2025}
+      {Sample Company 6}{Remote}
+      \resumeItemListStart
+        \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+        \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+        \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+        \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+        \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+        \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 7}{May 2020 -- Aug. 2020}
+      {Sample Company 7}{Remote}
+      \resumeItemListStart
+        \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+        \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+        \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+        \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+        \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+        \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 8}{May 2021 -- Aug. 2021}
+      {Sample Company 8}{Remote}
+      \resumeItemListStart
+        \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+        \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+        \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+        \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+        \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+        \resumeItem{Built the build system in \textbf{Go}, across 3 teams}
+      \resumeItemListEnd
+    \resumeSubheading
+      {Software Engineering Intern 9}{May 2022 -- Aug. 2022}
+      {Sample Company 9}{Remote}
+      \resumeItemListStart
+        \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+        \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+        \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+        \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+        \resumeItem{Built the build system in \textbf{Go}, across 3 teams}
+        \resumeItem{Designed a REST service in \textbf{TypeScript}, handling 2,000 requests a minute}
+      \resumeItemListEnd
+  \resumeSubHeadingListEnd
+
+\section{Projects}
+    \resumeSubHeadingListStart
+      \resumeProjectHeading
+          {\textbf{Project 1} $|$ \emph{Python, SQL}}{2024}
+          \resumeItemListStart
+            \resumeItem{Migrated a caching layer in \textbf{Docker}, handling 2,000 requests a minute}
+            \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+            \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+            \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+            \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Project 2} $|$ \emph{Python, SQL}}{2024}
+          \resumeItemListStart
+            \resumeItem{Tested a scheduling tool in \textbf{Kubernetes}, with zero downtime}
+            \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+            \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+            \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+            \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Project 3} $|$ \emph{Python, SQL}}{2024}
+          \resumeItemListStart
+            \resumeItem{Documented the onboarding guide in \textbf{React}, for a class of 120}
+            \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+            \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+            \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+            \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Project 4} $|$ \emph{Python, SQL}}{2024}
+          \resumeItemListStart
+            \resumeItem{Deployed a metrics exporter in \textbf{Terraform}, cutting run time by 30\%}
+            \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+            \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+            \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+            \resumeItem{Built the build system in \textbf{Go}, across 3 teams}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Project 5} $|$ \emph{Python, SQL}}{2024}
+          \resumeItemListStart
+            \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+            \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+            \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+            \resumeItem{Built the build system in \textbf{Go}, across 3 teams}
+            \resumeItem{Designed a REST service in \textbf{TypeScript}, handling 2,000 requests a minute}
+          \resumeItemListEnd
+      \resumeProjectHeading
+          {\textbf{Project 6} $|$ \emph{Python, SQL}}{2024}
+          \resumeItemListStart
+            \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+            \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+            \resumeItem{Built the build system in \textbf{Go}, across 3 teams}
+            \resumeItem{Designed a REST service in \textbf{TypeScript}, handling 2,000 requests a minute}
+            \resumeItem{Automated the test suite in \textbf{SQL}, with zero downtime}
+          \resumeItemListEnd
+    \resumeSubHeadingListEnd
+
+\section{Technical Skills}
+ \begin{itemize}[leftmargin=0.15in, label={}]
+    \small{\item{
+     \textbf{Languages}{: Python, Java, Go, SQL, TypeScript} \\
+     \textbf{Tools}{: Git, Docker, Terraform, AWS}
+    }}
+ \end{itemize}
+\section{Volunteer Work}
+  \resumeSubHeadingListStart
+    \resumeItem{Profiled a search index in \textbf{AWS Lambda}, for 40 daily users}
+    \resumeItem{Refactored a data pipeline in \textbf{Python}, with 95\% test coverage}
+    \resumeItem{Monitored an internal dashboard in \textbf{Java}, saving 6 hours a week}
+    \resumeItem{Built the build system in \textbf{Go}, across 3 teams}
+    \resumeItem{Designed a REST service in \textbf{TypeScript}, handling 2,000 requests a minute}
+    \resumeItem{Automated the test suite in \textbf{SQL}, with zero downtime}
+    \resumeItem{Reduced a caching layer in \textbf{Docker}, for a class of 120}
+    \resumeItem{Improved a scheduling tool in \textbf{Kubernetes}, cutting run time by 30\%}
+    \resumeItem{Migrated the onboarding guide in \textbf{React}, for 40 daily users}
+    \resumeItem{Tested a metrics exporter in \textbf{Terraform}, with 95\% test coverage}
+    \resumeItem{Documented a search index in \textbf{AWS Lambda}, saving 6 hours a week}
+    \resumeItem{Deployed a data pipeline in \textbf{Python}, across 3 teams}
+  \resumeSubHeadingListEnd
+
+\end{document}

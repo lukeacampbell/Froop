@@ -8,11 +8,16 @@ Renderer image, with the repository mounted:
 CI's unit-test job has no TeX, so those tests are skipped there.
 """
 import os
+import re
 import shutil
+import subprocess
+import tempfile
 import uuid
+from pathlib import Path
 
 import pytest
 
+import compile as compile_module
 from compile import CompileFailed, check_document, compile_pdf, hardened_env, page_count, timeout_from_env
 from sanitize import sanitize_resume, sanitize_source
 from template import PREAMBLE, build_document
@@ -67,7 +72,96 @@ def test_pdflatex_gets_no_aws_credentials(monkeypatch):
     assert env["openout_any"] == "p" and env["openin_any"] == "p" and env["HOME"] == "/tmp"
 
 
+# DEL-T01 criterion 5: only /tmp is writable in Lambda ----------------------------------------------------
+# Image size, compile time and cold start are measured by hand (architecture.md, "DEL-T01 measurements");
+# what follows checks, without TeX, that every place TeX writes is under /tmp.
+
+TEX_WRITE_DIRS = ("TEXMFVAR", "TEXMFCACHE", "TEXMFCONFIG", "TEXMFHOME")
+
+
+def test_t01_5_the_image_puts_every_tex_write_directory_under_tmp():
+    dockerfile = (Path(__file__).parent / "Dockerfile").read_text(encoding="utf-8")
+    final_stage = dockerfile.split("FROM ${BASE_IMAGE}", 1)[1]
+    for name in TEX_WRITE_DIRS:
+        match = re.search(rf"\b{name}=(\S+)", final_stage)
+        assert match, f"{name} isn't set in the image's final stage"
+        assert match.group(1).startswith("/tmp/"), f"{name}={match.group(1)} is outside /tmp"
+
+
+def test_t01_5_pdflatex_sees_home_and_the_tex_write_directories_under_tmp(monkeypatch):
+    for name in TEX_WRITE_DIRS:
+        monkeypatch.setenv(name, f"/tmp/{name.lower()}")
+    env = hardened_env()
+    assert env["HOME"] == "/tmp"
+    for name in TEX_WRITE_DIRS:
+        assert env[name] == f"/tmp/{name.lower()}"
+    # Every directory the environment names for writing is under /tmp.
+    writable = [env[k] for k in ("HOME", *TEX_WRITE_DIRS)]
+    assert all(v == "/tmp" or v.startswith("/tmp/") for v in writable)
+
+
+def test_t01_5_the_work_directory_is_created_under_tmp_by_default(monkeypatch):
+    seen = []
+    real = tempfile.TemporaryDirectory
+
+    def recording(*args, **kwargs):
+        seen.append(kwargs.get("dir"))
+        return real(*args, **{**kwargs, "dir": None})  # don't need a real /tmp here
+
+    monkeypatch.setattr(compile_module.os.path, "isdir", lambda p: True)
+    monkeypatch.setattr(compile_module.tempfile, "TemporaryDirectory", recording)
+    monkeypatch.setattr(compile_module.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1, "", ""))
+    with pytest.raises(CompileFailed):
+        compile_pdf(latex_doc("Hello"))
+    assert seen == ["/tmp"]
+
+
+def test_t01_5_pdflatex_runs_inside_the_work_directory_it_made(monkeypatch, tmp_path):
+    runs = []
+
+    def fake_run(command, **kwargs):
+        runs.append((kwargs["cwd"], kwargs["env"], os.path.isdir(kwargs["cwd"])))
+        return subprocess.CompletedProcess(command, 1, "", "")
+
+    monkeypatch.setattr(compile_module.subprocess, "run", fake_run)
+    with pytest.raises(CompileFailed):
+        compile_pdf(latex_doc("Hello"), workdir_parent=str(tmp_path))
+    cwd, env, existed = runs[0]
+    assert existed and Path(cwd).parent == tmp_path
+    assert not Path(cwd).exists()  # removed afterwards, even when the compile failed
+    assert env["HOME"] == "/tmp"
+
+
+@needs_tex
+def test_t01_5_a_compile_works_with_every_tex_write_directory_empty_and_elsewhere(monkeypatch, tmp_path):
+    for name in TEX_WRITE_DIRS:
+        monkeypatch.setenv(name, str(tmp_path / name.lower()))
+    assert compile_pdf(latex_doc("Hello"), workdir_parent=str(tmp_path)).pages == 1
+
+
 # Criterion 2: hardened settings, a temporary directory, a time limit -------------------------------------
+
+def test_2_pdflatex_is_run_with_no_shell_escape_and_paranoid_file_access(monkeypatch, tmp_path):
+    """The command line and environment pdflatex really gets, with no TeX needed."""
+    calls = []
+
+    def fake_run(command, **kwargs):
+        calls.append((command, kwargs))
+        return subprocess.CompletedProcess(command, 1, "", "")
+
+    monkeypatch.setattr(compile_module.subprocess, "run", fake_run)
+    monkeypatch.setenv("RENDER_COMPILE_TIMEOUT_SECONDS", "7")
+    with pytest.raises(CompileFailed):
+        compile_pdf(latex_doc("Hello"), workdir_parent=str(tmp_path))
+    (command, kwargs), = calls
+    assert command[0] == "pdflatex"
+    assert "-no-shell-escape" in command and "-shell-escape" not in command
+    assert "-shell-restricted" not in command
+    assert kwargs["env"]["openin_any"] == "p"
+    assert kwargs["env"]["openout_any"] == "p"
+    assert kwargs["env"]["shell_escape"] == "f"
+    assert kwargs["timeout"] == 7.0
+    assert os.path.dirname(kwargs["cwd"]) == str(tmp_path)  # inside a temporary directory
 
 def test_2_time_limit_defaults_to_20_seconds(monkeypatch):
     monkeypatch.delenv("RENDER_COMPILE_TIMEOUT_SECONDS", raising=False)

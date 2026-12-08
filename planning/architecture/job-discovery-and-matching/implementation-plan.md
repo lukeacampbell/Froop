@@ -215,3 +215,15 @@ Acceptance criteria:
 7. Logs carry `rankerMode` and no job or resume text. The metric `LexicalRankings` counts lexical rankings (OPS-I04).
 8. The runbook (step 14) documents the switch, the parser's `PARSER_MAX_LEFTOVER_SECTIONS=0` setting, and how to switch back.
 
+### JDM-T15: External LLM API ranking option (JDM-017 Option B)
+Depends on: JDM-017 Option B (Proposed), an OPS-I03 amendment for a second secret (all three owners), the group's acceptance that resume and job text go to an outside provider, JDM-I03, JDM-I04
+Status: Proposed (2026-12-07, Ryan Fusco, for Luke Campbell and all three owners). Not Planned until those three agreements are recorded.
+Acceptance criteria:
+1. `MATCHER_RANKER=external` sends the existing ranking request (system prompt, job, candidates, forced `record_scores` tool) to the configured endpoint and model. The endpoint, model and secret ARN come from Terraform variables, and a missing one fails at start-up with a clear message.
+2. An adapter maps the provider's reply to the Converse reply shape, and `validated_ranking` checks it unchanged. Tests cover a valid reply, a reply with prose instead of the tool, a missing or extra ID, a wrong parent, and an out-of-range score; each invalid reply parks as `invalid_ranking`.
+3. Every call reserves budget through `froop_budget` first, using the external model's entry in the versioned price table. A missing price parks as `unknown_price`. Tests use a fake HTTP client: no network.
+4. The API key is read from Secrets Manager at run time, only the Matcher's role can read that secret, and the key never appears in logs (a test checks the log lines).
+5. A provider 429 or 5xx raises, so the record goes back to the queue (partial-batch failure) and a later delivery retries it; repeated failures reach the match DLQ.
+6. The ranking version for this mode is `external_v1`, so payloads from other modes are never reused.
+7. The runbook explains creating the secret by hand, setting the provider's spending limit, switching modes, and switching back.
+

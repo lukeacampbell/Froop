@@ -18,6 +18,14 @@ output "distribution_id" { value = one(module.app[*].distribution_id) }
 output "discovery_queue_url" { value = one(module.ingestion[*].queue_url) }
 output "discovery_function_name" { value = one(module.ingestion[*].function_name) }
 output "discovery_dead_letter_queue_url" { value = one(module.ingestion[*].dead_letter_queue_url) }
+output "matcher_function_name" { value = one(module.ingestion[*].matcher_function_name) }
+output "matcher_recovery_schedule_name" { value = one(module.ingestion[*].matcher_recovery_schedule_name) }
+output "match_queue_url" { value = one(module.ingestion[*].match_queue_url) }
+output "match_dead_letter_queue_url" { value = one(module.ingestion[*].match_dead_letter_queue_url) }
+output "render_queue_arn" { value = one(module.ingestion[*].render_queue_arn) }
+output "render_queue_url" { value = one(module.ingestion[*].render_queue_url) }
+output "render_dead_letter_queue_name" { value = one(module.ingestion[*].render_dead_letter_queue_name) }
+output "render_queue_visibility_timeout_seconds" { value = one(module.ingestion[*].render_queue_visibility_timeout_seconds) }
 
 # The spend caps in the units the budget package counts (JDM-I04): whole micro-USD.
 output "bedrock_caps_micro_usd" { value = local.bedrock_caps_micro_usd }

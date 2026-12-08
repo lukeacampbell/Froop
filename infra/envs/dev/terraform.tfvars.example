@@ -6,23 +6,23 @@ permissions_boundary_arn = "arn:aws:iam::123456789012:policy/froop-boundary"
 # Images by digest, from CI (OPS-T05). Leave a module's image unset until it's ready.
 # api_image_uri     = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-api@sha256:..."
 # scraper_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-scraper@sha256:..."
+# matcher_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-matcher@sha256:..."
 
 # After the first apply with the app module, set these to the dashboard's https address.
 # callback_urls     = ["https://dxxxxxxxxxxxx.cloudfront.net/", "http://localhost:5173/"]
 # sign_out_urls     = ["https://dxxxxxxxxxxxx.cloudfront.net/", "http://localhost:5173/"]
 # dashboard_origins = ["https://dxxxxxxxxxxxx.cloudfront.net", "http://localhost:5173"]
 
-# The resumes module (parser, Renderer, Notifier) is planned once all of these are set, and the
-# app module is on. Set every one in every deploy, or the plan would delete the module (check_plan.py).
+# The resumes module (parser, Renderer, Notifier) is planned once all of these are set, the
+# ingestion module (render queue) is on, and the app module is on.
 # parser_image_uri   = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-parser@sha256:..."
 # renderer_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-renderer@sha256:..."
 # notifier_image_uri = "123456789012.dkr.ecr.us-east-1.amazonaws.com/froop-notifier@sha256:..."
-# render_queue is interim, until JDM-T10's ingestion module outputs the queue (OPS-Q14).
-# render_queue = { arn = "arn:aws:sqs:us-east-1:123456789012:froop-dev-render", dead_letter_queue_name = "froop-dev-render-dlq", visibility_timeout_seconds = 960 }
 # digest_schedules_enabled = false   # digests send real email
 
 # ses_sender_address             = "the-one-verified-sender@example.com"
-# bedrock_model_parser_leftovers = "us.anthropic.claude-haiku-..."
+# bedrock_model_parser_leftovers = "us.anthropic.claude-haiku-4-5-20251001-v1:0"
+# bedrock_model_matcher          = "us.amazon.nova-micro-v1:0"
 # alarm_email_addresses          = ["someone@example.com"]
 schedule_enabled = false
 

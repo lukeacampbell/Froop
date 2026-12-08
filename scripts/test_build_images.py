@@ -12,6 +12,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SHA = "0123456789abcdef0123456789abcdef01234567"
 # Where Terraform sets each image's environment variables (OPS-I01).
 TERRAFORM = {"api": "infra/modules/app/api.tf", "scraper": "infra/modules/ingestion/main.tf",
+             "matcher": "infra/modules/ingestion/matcher.tf",
              "parser": "infra/modules/resumes/parser.tf", "renderer": "infra/modules/resumes/delivery.tf",
              "notifier": "infra/modules/resumes/delivery.tf"}
 

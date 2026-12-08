@@ -22,7 +22,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ZERO_SHA = "0" * 40
 ANCESTOR_LIMIT = 200  # how far back an unchanged image is looked for
 # ECR repository (froop-<name>, infra/bootstrap) -> the infra/envs/dev variable that takes its image.
-TERRAFORM_VARIABLES = {name: f"{name}_image_uri" for name in ("api", "scraper", "parser", "renderer", "notifier")}
+TERRAFORM_VARIABLES = {name: f"{name}_image_uri" for name in ("api", "scraper", "matcher", "parser", "renderer", "notifier")}
 # libs/ is the shared base image (OPS-004); the build script and the CI job that checks the images change how every image is built.
 SHARED_IMAGE_INPUTS = ("libs/", "scripts/build_images.py", ".github/workflows/ci.yml")
 TEX_INPUTS = ("services/renderer/", "libs/", ".github/workflows/ci.yml")

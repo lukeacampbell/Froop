@@ -94,6 +94,8 @@ planning/
 
 Each folder's `AGENTS.md` holds the rules for that folder only. If one of them conflicts with this file, this file wins.
 
+*Pointer (2026-12-07):* a draft of the Phase 3 test plans, with the testing layers and the automation approach, is in `testing/AGENTS.md`. It follows the layout and formats above, and every plan in it awaits its owner's approval.
+
 ### Inputs
 
 - **What inputs are:** `inputs/` folders hold source material that humans provide, such as requirements, the predefined architecture, assignment specs, and traffic estimates. The root `planning/inputs/` applies to every phase. A phase's `inputs/` applies only to that phase.

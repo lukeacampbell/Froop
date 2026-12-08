@@ -41,6 +41,8 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 
+How Froop is tested, layer by layer, and the draft Phase 3 test plans: [planning/testing/AGENTS.md](planning/testing/AGENTS.md).
+
 Froop finds internship postings from the Jobicy feed and builds a tailored one-page LaTeX resume for each match, using only the student's own words. The design lives in [planning/](planning/); the AWS rollout is tracked in the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md). For the local Jobicy collector, see [services/scraper/README.md](services/scraper/README.md); for the infrastructure, see [infra/README.md](infra/README.md).
 
 ## Running the unit tests

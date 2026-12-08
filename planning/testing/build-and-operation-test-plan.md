@@ -1,0 +1,110 @@
+# Build and Operation Test Plan
+
+Owner: shared; Ryan Fusco coordinates. Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Approved by: _none yet_ (all three owners to review).
+Covers `build-and-operation/implementation-plan.md` (OPS-T01 to OPS-T13) and OPS-I01 to OPS-I05. The automation tasks that build more tests (OPS-T14 to OPS-T19) are `Proposed` in that plan. Layers and statuses are in `AGENTS.md` in this folder.
+
+Offline checks: `scripts/test_*.py` (IAM scan, plan checks, image build, infra conventions, observability, workflows, repo layout), `libs/froop_logging/`, `libs/froop_runtime/`, and every `*.tftest.hcl` under `infra/`.
+
+### OPS-TC-01: Repository layout and per-folder test runner
+Covers: OPS-T01 (criteria 1 to 4)
+Type: unit
+Preconditions: none
+Steps: `python scripts/run_tests.py`; `python -m pytest -q scripts`
+Expected: all 11 folders pass, each in its own process; layout test passes.
+Status: Pass
+
+### OPS-TC-02: Bootstrap and modules, with mocked providers
+Covers: OPS-T02 (criteria 1 to 5), OPS-T03 (criteria 1 to 4), OPS-T07 (criteria 1 to 4)
+Type: integration
+Preconditions: none
+Steps: CI `terraform` job: validate and `terraform test` for every configuration; region variable rejects anything but `us-east-1`
+Expected: pass; IAM scan (`check_iam.py`) finds no wildcard it forbids.
+Status: Pass
+
+### OPS-TC-03: Data resources
+Covers: OPS-T04 (criteria 1 to 6), OPS-I02
+Type: integration
+Preconditions: `data.tftest.hcl`; read-only dev check
+Steps: run the Terraform test; check buckets (block public access, lifecycle) and table on dev with a read-only role
+Expected: matches the criteria. Task is In Progress; the live checks are recorded in its Status.
+Status: Not Run
+
+### OPS-TC-04: Images and the deployment contract
+Covers: OPS-T05 (criteria 1 to 4), OPS-I01
+Type: integration
+Preconditions: Docker in CI only
+Steps: CI `images` job; each image stops at start-up with a clear message when a variable is missing; `test_build_images.py`, `test_ci_images.py`
+Expected: pass. Task is In Progress.
+Status: Not Run
+
+### OPS-TC-05: CI and deployment workflows
+Covers: OPS-T06 (criteria 1 to 5)
+Type: integration
+Preconditions: none
+Steps: `scripts/test_workflows.py`; CI `lint`, `unit-tests`, `web`, `terraform`, `terraform-plan`, `images`, `renderer-tex-tests`; `deploy.yml` refuses a plan with deletes
+Expected: pass. In Progress: `ci.yml` is not yet a required check on `main`.
+Status: Not Run
+
+### OPS-TC-06: Logging helper and EMF metrics
+Covers: OPS-T08 (criteria 1 to 4), OPS-I04
+Type: unit
+Preconditions: none
+Steps: `libs/froop_logging/test_logging.py`, `scripts/test_observability.py`
+Expected: JSON logs with the agreed fields; metric names match the dashboard and alarms; no field for secrets. In Progress.
+Status: Not Run
+
+### OPS-TC-07: Budget alert
+Covers: OPS-T09 (criteria 1 to 3)
+Type: integration
+Preconditions: `budget.tftest.hcl`
+Steps: run the Terraform test; read the budget on dev
+Expected: matches the criteria.
+Status: Pass
+
+### OPS-TC-08: Manual steps are documented and followable
+Covers: OPS-T10 (criteria 1 to 3)
+Type: e2e
+Preconditions: `infra/RUNBOOK.md`; a teammate with a fresh clone
+Steps: follow the runbook to the sign-in step (AWS-12)
+Expected: no step is missing. In Progress.
+Status: Not Run
+
+### OPS-TC-09: Git workflow
+Covers: OPS-T13 (criteria 1 to 7)
+Type: integration
+Preconditions: GitHub settings
+Steps: the three checks in criterion 7 (cross-owner PR, planning push, code push to `main`)
+Expected: as the criterion says. Branch protection and required check are Luke's settings.
+Status: Not Run
+
+### OPS-TC-10: Account setup and teardown
+Covers: OPS-T11 (criteria 1 to 9), OPS-T12 (criteria 1 to 3)
+Type: e2e
+Preconditions: account holder
+Steps: follow the teardown checklist after the course
+Expected: zero resources; bill is $0 one cycle later. OPS-T12 is Blocked until then.
+Status: Not Run
+
+### OPS-TC-11: OPS-I03 and OPS-I05 interfaces
+Covers: OPS-I03, OPS-I05 (amendments A, B)
+Type: integration
+Preconditions: none
+Steps: IAM scan per Lambda role; the discovery worker's variables exist in the ingestion module
+Expected: roles are least privilege; environment names match what the services read. Audit for a test of each variable (new if none).
+Status: Not Run
+
+### OPS-TC-12: Dev has no drift after a deploy
+Covers: OPS-T03, OPS-T06
+Type: e2e
+Preconditions: a finished `deploy.yml` run
+Steps: the read-only `terraform plan` for dev
+Expected: no changes. Scripted into OPS-T15's after-deploy step.
+Status: Not Run
+
+### OPS-TC-13: Alarms and the dashboard fire and read correctly
+Covers: OPS-T08 (criteria 1 to 4)
+Type: e2e
+Preconditions: dev deployed
+Steps: put one test message in a DLQ; confirm the DLQ alarm goes to ALARM; remove it
+Expected: alarm fires within its period. Part of `SYS-TC-11`.
+Status: Not Run

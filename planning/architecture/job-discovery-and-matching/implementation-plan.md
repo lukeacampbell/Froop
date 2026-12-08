@@ -91,7 +91,7 @@ Acceptance criteria:
 3. UTC hour/day boundaries and counter expiry are explicit; uncertain calls remain charged and actual usage is logged separately.
 4. Denied work returns the correct latest exhausted-window reset; a call larger than an entire cap or unknown pricing returns blocked configuration.
 5. Parser and Matcher use the same package contract; parser adoption is EB-T06 in `experience-bank/implementation-plan.md` (JDM-Q02).
-Status: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. The parser uses the shared reservation package (#28). Matcher reservation integration merged in #50.
+Status: Done (2026-12-08). Every criterion is met and its tests pass in CI on `main`: criteria 1, 2 and 4 in `libs/froop_budget/test_budget.py` (#38); criterion 3's Matcher side in #124 (actual Bedrock tokens as `BedrockInputTokens`/`BedrockOutputTokens` and a `bedrock_usage` log, apart from the reservation; CI passed on `main` at 6ac69ff), the parser side in #28; criterion 5 by the parser (#28) and the Matcher (#50) using the same package. Live Bedrock spend can't be shown on dev (0 quota, JDM-017), so the live part stays with JDM-T06. Previously: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. The parser uses the shared reservation package (#28). Matcher reservation integration merged in #50.
 
 ### JDM-T06: Implement bank-aware structured ranking
 Depends on: JDM-T02, JDM-T05, JDM-005, EB-I03, JDM-Q02

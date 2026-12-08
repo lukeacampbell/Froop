@@ -120,6 +120,7 @@ module "ingestion" {
 
   renderer_timeout_seconds        = var.fit.max_attempts * var.render_compile_timeout_seconds + 60
   matcher_image_uri               = var.matcher_image_uri
+  matcher_ranker                  = var.matcher_ranker
   bedrock_model_matcher           = var.bedrock_model_matcher
   bedrock_pricing_version         = var.bedrock_pricing_version
   bedrock_pricing                 = var.bedrock_pricing

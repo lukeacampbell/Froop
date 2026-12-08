@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-07 (night)
 
-**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The one gap is matching: the account has no Bedrock quota (0 tokens per day for every model), so the Matcher can't rank (AWS-40). The downstream checks used a contract-fixture render request in its place. JDM-017 Option A (keyword-ranking fallback behind `MATCHER_RANKER=lexical`) is accepted and `JDM-T14` is `Planned` if the quota doesn't arrive in time.
+**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The one gap is matching: the account has no Bedrock quota (0 tokens per day for every model), so the Matcher can't rank (AWS-40). The downstream checks used a contract-fixture render request in its place. JDM-017 Option A (keyword-ranking fallback behind `MATCHER_RANKER=lexical`) is accepted and `JDM-T14` is `In Progress` if the quota doesn't arrive in time.
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -14,10 +14,10 @@
 | Experience bank (Ryan) | 12/12 | 0 | 0 | 0 |
 | Delivery (Ryan) | 8/8 | 0 | 0 | 0 |
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
-| Discovery & matching (Luke) | 4/14 | 6 | 1 | 3 |
+| Discovery & matching (Luke) | 4/14 | 7 | 0 | 3 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
 | Build & operation (shared) | 6/13 | 6 | 0 | 1 |
-| **Total** | **49/67** | **13** | **1** | **4** |
+| **Total** | **49/67** | **14** | **0** | **4** |
 
 Many "In progress" tasks have their code merged and wait only on a deployed check before they're marked Done. The dev runbook (OPS-T10) is merged in #81 and waits on a teammate following it from a fresh clone (AWS-12).
 
@@ -37,7 +37,7 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
-| Bedrock quota is 0 tokens per day for every model on the account (support case unanswered); contingency JDM-017 Option A (lexical ranking) accepted (`JDM-T14` Planned) | Ryan (quota), Luke (build JDM-T14) | AWS-40, matches in the demo |
+| Bedrock quota is 0 tokens per day for every model on the account (support case unanswered); contingency JDM-017 Option A (lexical ranking) accepted (`JDM-T14` In Progress) | Ryan (quota), Luke (`JDM-T14`) | AWS-40, matches in the demo |
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
 <!-- project-status:end -->
 

@@ -204,7 +204,7 @@ DB-I04 amendment C defines the atomic enrollment receipt and per-posting `discov
 
 ### JDM-T14: Lexical ranking fallback for when Bedrock is unavailable (JDM-017)
 Depends on: JDM-017 (Option A Accepted), JDM-I03, OPS-I01, OPS-I04
-Status: Planned (2026-12-07; Option A accepted by Luke Campbell in JDM-017).
+Status: In Progress (2026-12-07; branch `JDM-T14-lexical-ranking-fallback`).
 Acceptance criteria:
 1. `MATCHER_RANKER` selects `bedrock` (default) or `lexical`. Any other value fails at start-up with a clear message. A Terraform variable `matcher_ranker` (ingestion module and `envs/dev`, default `bedrock`, validated) sets it, and a Terraform test pins the default.
 2. In lexical mode, every candidate from `candidates()` gets exactly one score in [0, 1], with its parent unchanged. Scores are deterministic for the same bank and posting, and the result passes the published JDM-I03 validator.

@@ -28,6 +28,7 @@ Who does what: the **account holder** (Ryan Fusco) does steps 0 to 5 and 9 to 13
 | 11 | Redrive a dead-letter queue | AWS-43 | when an alarm fires |
 | 12 | Delete a student's data by hand | | on request |
 | 13 | Teardown | AWS-50 | after the course (OPS-T12) |
+| 14 | Matcher: lexical fallback when Bedrock quota is unavailable | AWS-40 (JDM-017, JDM-T14) | when Bedrock has no quota |
 
 ## 0. Tools and sign-in
 
@@ -314,3 +315,14 @@ done
 ## 13. Teardown (OPS-T12, AWS-50)
 
 After the course, on the teardown date set in OPS-T12 (recommended: one week after grades are posted), follow OPS-T12's ordered list in [`implementation-plan.md`](../planning/architecture/build-and-operation/implementation-plan.md): `terraform destroy` for dev, then delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities, then remove teammates' IAM users and group and the GitHub OIDC roles. This runbook doesn't repeat that list, so it can't drift from it.
+
+## 14. Matcher: switch to lexical fallback when Bedrock quota is unavailable (JDM-017, JDM-T14)
+
+When Bedrock quota is unavailable (`ThrottlingException` / 0 tokens per day on `us.amazon.nova-micro-v1:0`, AWS-40), switch the Matcher onto deterministic keyword ranking (`MATCHER_RANKER=lexical`, version `lexical_v1`) and stop the parser from reserving Bedrock budget on leftover sections (`PARSER_MAX_LEFTOVER_SECTIONS=0`, EB-020). Both come from Terraform variables via `TF_VARS_JSON` (step 6), with no code change.
+
+1. **Switch on the fallback in `TF_VARS_JSON`:**
+   - Set `"matcher_ranker": "lexical"` (sets `MATCHER_RANKER=lexical` on `froop-dev-matcher`; skips Bedrock calls, budget reservations, and size limits, and emits `LexicalRankings` and `rankerMode`).
+   - Add the complete `"parser"` object from `infra/envs/dev/variables.tf` with `"max_leftover_sections": 0` (sets `PARSER_MAX_LEFTOVER_SECTIONS=0` on `froop-dev-parser`; Terraform requires every field of the object):
+     `"parser":{"timeout_seconds":120,"memory_mb":512,"max_retry_attempts":1,"time_limit_seconds":10,"pending_timeout_seconds":600,"max_leftover_sections":0,"max_section_chars":6000,"max_output_tokens":1500,"bedrock_timeout_seconds":20,"request_overhead_tokens":1000}`
+2. **Deploy and verify:** trigger `deploy.yml` (step 7) so Terraform updates the Lambda environment variables, then run the Matcher recovery ticks and downstream smoke test (AWS-39 to AWS-42). Wait for any queued `froop-dev-match` messages to drain or re-invoke recovery so matches are ranked with `lexical_v1`.
+3. **Switch back once Bedrock quota is granted:** confirm a small Bedrock `converse` test succeeds, then remove both `"matcher_ranker"` and `"parser"` from `TF_VARS_JSON` (restoring the defaults `bedrock` and `PARSER_MAX_LEFTOVER_SECTIONS=3`) and run `deploy.yml`. Because `ranking_v1` differs from `lexical_v1`, any re-queued work re-ranks cleanly under Bedrock.

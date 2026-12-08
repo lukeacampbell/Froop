@@ -13,17 +13,17 @@ Discover Jobicy engineering jobs and select the student’s existing experience 
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: Draft
-Last reviewed: 2026-11-29
+Area state: In Implementation (Jobicy discovery Done; Matcher in progress)
+Last reviewed: 2026-12-07
 
 ## Files
 
 | File | Holds | Status |
 |---|---|---|
-| `AGENTS.md` | This guide | Updated for Luke’s Greenhouse-only planning request. |
-| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Scope, review, ten decisions, interfaces, and remaining agreements drafted. |
+| `AGENTS.md` | This guide | Updated 2026-12-07 for deployed Jobicy discovery and ongoing Matcher implementation. |
+| `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Open Questions, Requests From Other Areas | Updated through accepted Jobicy, DB-I04 revision 2, EB-I03, DEL-028, and OPS-Q14 contracts. |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Updated 2026-11-18 for Greenhouse-only scope and proposed recovery flow. |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | JDM-T01 to JDM-T13. Ranking and enrollment backfill are under review in #50 and #51. The plan distinguishes local Greenhouse tasks from deployed Jobicy work. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | JDM-T01 to JDM-T13. JDM-T11/T12 are Done on dev; JDM-T06 (#50) and JDM-T13 backfill (#51) are under review; JDM-T07/T08/T10 remain open. |
 
 Where to look:
 

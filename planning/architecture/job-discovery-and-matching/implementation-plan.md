@@ -91,7 +91,7 @@ Acceptance criteria:
 3. UTC hour/day boundaries and counter expiry are explicit; uncertain calls remain charged and actual usage is logged separately.
 4. Denied work returns the correct latest exhausted-window reset; a call larger than an entire cap or unknown pricing returns blocked configuration.
 5. Parser and Matcher use the same package contract; parser adoption is EB-T06 in `experience-bank/implementation-plan.md` (JDM-Q02).
-Status: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. The parser uses the shared reservation package (#28). Matcher integration is under review in #50.
+Status: In Progress (JDM-I04, DB-I04 base, OPS-I01 to I05 agreed). The shared package is implemented in `libs/froop_budget`. Its offline tests cover pricing, all three caps, duplicates, concurrent callers, UTC resets and uncertain writes. The parser uses the shared reservation package (#28). Matcher reservation integration merged in #50.
 
 ### JDM-T06: Implement bank-aware structured ranking
 Depends on: JDM-T02, JDM-T05, JDM-005, EB-I03, JDM-Q02
@@ -102,7 +102,7 @@ Acceptance criteria:
 4. Job content cannot alter instructions, call tools or execute markup; stored bank text stays unchanged.
 5. Persists validated ranking once; retries after persistence reuse it. Bank replacement before commit prevents stale output and triggers reranking against the current bank.
 6. A small versioned sample set includes relevant, unrelated and misleading job descriptions for judging ranking quality before model selection; no unstated precision guarantee is assumed.
-Status: In Progress on PR #50. JDM-T02 recovery code merged in #72. Scheduled recovery and deployed verification remain with JDM-T10.
+Status: In Progress. Ranking code merged in #50; verification in the deployed Matcher remains outstanding. JDM-T02 recovery code merged in #72. Scheduled recovery and deployed verification remain with JDM-T10.
 
 ### JDM-T07: Apply settings and create matches
 Depends on: JDM-T04, JDM-T06, WEB-T07, JDM-Q01, JDM-005/007/009, DB-I03/04/05
@@ -150,7 +150,7 @@ Status: Blocked on predecessor implementation. The OPS-I05 scheduling amendment 
 
 ### JDM-T11: Implement the Jobicy adapter and local discovery harness
 Depends on: JDM-013; Luke's explicit scoped Phase 2 approval (2026-11-27).
-Status: Implemented; local validation passed; CI integration pending (not Done under OPS-005).
+Status: Done (2026-12-07). All six criteria are verified: `services/scraper/test_jobicy.py` and `services/scraper` pass in CI (`47 passed` in run `47735714635`, `discovery.yml`), [services/scraper/README.md](../../../services/scraper/README.md) documents commands, output shape, limits, and boundaries, and the deployed baseline run stored `264` postings quietly (`nextPollAt` cooldown bucket set, lease released). The live hourly schedule starts disabled by design until `AWS-36`; subsequent post-baseline passes remain tracked under `JDM-T13`.
 Acceptance criteria:
 1. Free fixed-host engineering feed; no key, redirects, AWS calls or per-company polling.
 2. Validate whole pages, preserve provider ID/link/attribution, safely convert HTML; bound response size and retries.
@@ -162,7 +162,7 @@ Implementation: services/scraper/jobicy.py; services/scraper/test_jobicy.py.
 Validation: 12 Jobicy tests plus 25 existing tests pass locally; a live three-page baseline saved 246 jobs with zero pending alerts on 2026-11-27. No resources deployed or notifications sent.
 
 ### JDM-T12: DynamoDB discovery worker and deployable ingestion module
-Status: Implemented and locally validated (Luke authorized 2026-11-29); CI/container build and deployed verification pending, not Done under OPS-005.
+Status: Done (2026-12-07). Shared contracts (`DB-I04 amendment B revision 2`, `JDM-Q10`) were accepted and reconciled in `JDM-T13` (`#42`–`#45`); CI passes Python (`47 passed` in `services/scraper`, run `47735714635`) and Terraform checks (`infra/modules/ingestion`: `2 passed`), Deploy run `47729581038` pushed the shared-base `froop-scraper` image and deployed `froop-dev-scraper`, least-privilege IAM, queues/DLQ, alarms, and the disabled hourly schedule, and the live baseline invocation stored `264` postings plus `Source` `META` and `DISCOVERY` records. Ongoing post-baseline schedule enablement (`AWS-36`) and enrollment backfill remain under `JDM-T13`.
 Depends on: JDM-013/T11; JDM-Q07 shared amendments before deployment.
 Scope: additive key helpers, fenced DynamoDB checkpoint/posting persistence,
 SQS Lambda handler, container, hourly Scheduler/SQS/DLQ Terraform module,
@@ -175,11 +175,8 @@ No matcher, PDF/email, shared-table replacement, live apply, or teammate accepta
 is implied by this scoped authorization. Production deployment remains gated by
 JDM-Q07 and account access. Shared CI integration is separately owned by operations.
 
-T12 validation (2026-11-29): 53 offline Python tests passed (16 new DynamoDB/handler
-cases); Terraform validate and two mocked plan runs passed. Docker daemon is not
-running, so container build remains unverified locally and is required by the
-new CI workflow. No AWS account calls, Terraform apply, commit or push performed.
-Runbook: infra/README.md. Production shared acceptance remains pending JDM-Q07.
+T12 historical validation (2026-11-29): 53 offline Python tests passed on the pre-split tree; `deploy.yml` and `discovery.yml` now build the shared-base container and deploy to `froop-dev` under the accepted `DB-I04 amendment B revision 2` and `JDM-Q10` contracts.
+Runbook: infra/README.md.
 
 ### Branch separation and consumer requests (2026-12-01)
 Luke requested keeping Greenhouse off this branch. JDM-T01 code/catalog/checker

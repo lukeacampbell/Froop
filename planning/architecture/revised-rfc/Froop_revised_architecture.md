@@ -12,8 +12,8 @@ This is the current version of the Froop architecture proposal. It starts from t
 **Discovery implementation (JDM-014, 2026-11-29):** the container worker,
 DynamoDB persistence, SQS retries/continuations, hourly Scheduler and dev Terraform
 module are implemented and locally validated. They consume the existing shared
-table; DB-I04 amendment B and the shared rollout remain pending JDM-Q07. No deploy
-has run. See `infra/README.md` for exact resource/data boundaries and verification.
+table. DB-I04 amendment B revision 2 is Accepted by all three owners, and JDM-T11 and
+JDM-T12 are Done (#98). (Written 2026-11-29, when no deploy had run; see the deploy tracker for the current state.) See `infra/README.md` for exact resource/data boundaries and verification.
 
 ## Change Log
 
@@ -21,7 +21,7 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 |---|---|---|
 | 2026-12-06 | OPS-013: Deploy only a dev environment | Modules, Environments and state, CI/CD |
 | 2026-11-29 | JDM-014 | Discovery implementation: DynamoDB worker, SQS, hourly schedule and dev deployment config; shared rollout remains pending JDM-Q07 |
-| 2026-11-27 | JDM-013 | Discovery provider changed to Jobicy in Luke's scope; shared source/data/UI/demo amendments marked pending JDM-Q07 |
+| 2026-11-27 | JDM-013 | Discovery provider changed to Jobicy in Luke's scope; shared source/data/UI/demo amendments were marked pending JDM-Q07; DB-I04 amendment B revision 2 is since Accepted by all three owners |
 | 2026-11-16 | EB-001: Accept only a single LaTeX resume or CV | Summary, Goals, Architecture diagram, Data Model, API, Demo Plan |
 | 2026-11-16 | EB-002: A new upload replaces the whole bank | Summary, Data Model |
 | 2026-11-16 | EB-003: Parse by section without an LLM; Bedrock only for leftover sections | AWS Services (Bedrock), Architecture diagram |
@@ -87,7 +87,7 @@ has run. See `infra/README.md` for exact resource/data boundaries and verificati
 
 Shared platform/database ownership is confirmed (SYS-Q01/02): Ryan coordinates; Ryan, Graham and Luke share decision authority. The detailed area owners are listed in `planning/architecture/AGENTS.md`.
 
-> **Current discovery scope (JDM-013, SYS-Q04; agreed 2026-12-02):** deployed discovery uses Jobicy; Greenhouse remains local. The feed covers remote jobs with publication delay and a seven-day window. The first global pass is quiet. Shared database/API/operations amendments remain pending JDM-Q07; scope agreement does not mean the end-to-end integration is implemented.
+> **Current discovery scope (JDM-013, SYS-Q04; agreed 2026-12-02):** deployed discovery uses Jobicy; Greenhouse remains local. The feed covers remote jobs with publication delay and a seven-day window. The first global pass is quiet. Shared database/API/operations amendments are agreed: DB-I04 amendment B revision 2 is Accepted by all three owners, and JDM-T11 and JDM-T12 are Done (#98). Scope agreement alone does not mean the end-to-end integration is implemented.
 
 ## Summary
 
@@ -172,9 +172,9 @@ All app data, from user profiles to job matches, lives in DynamoDB. S3 holds upl
 - **Matches:** matches never expire, so students can look back at them later. Postings still expire.
 - **Upload status:** an upload records its status: `awaiting_file` (link issued), `pending` (file arrived), `parsed`, `parsed_with_unclassified` (when a leftover section couldn't be classified: the Bedrock cost cap was reached, the section was over the size limits, or the call failed, EB-024), or `failed`. An upload still `pending` after 10 minutes reports `failed` with reason `timeout`, and when two uploads finish out of order the one issued later becomes current (EB-021). A link that's never used reports `expired`, and a student who never uploaded reports `none` (EB-019). Unclassified sections aren't retried automatically; uploading again tries again (EB-020). Students' own `\newcommand` macros aren't expanded (EB-022).
 - **Replacing the bank:** a new upload's items are written under its own `docId` and become current in one pointer switch, so no reader ever sees a half-replaced bank (EB-008). Every section is labeled with a category, and skills keep their own categories (EB-016).
-- **postingKey (JDM-008, pending JDM-Q07):** `gh.{boardToken}.{jobPostId}`. The same Greenhouse post reached through catalog/private sources has one identity; distinct provider post IDs stay distinct. Conditional puts block duplicate postings and matches.
+- **postingKey (JDM-013; JDM-008 for the local Greenhouse tools):** deployed discovery uses `jobicy.{id}` (Ryan Fusco confirmed it is compatible, JDM-Q11). The local Greenhouse tools keep `gh.{boardToken}.{jobPostId}` (JDM-008). The same provider post has one identity; distinct provider post IDs stay distinct. Conditional puts block duplicate postings and matches.
 - **Postings:** public provider records store title, company, location, description and apply link; source/subscription records hold membership separately. Postings expire 30 days after last seen; readers check expiry without waiting for TTL deletion (DB-I04).
-- **Capacity and durable work:** on-demand table and GSIs (DB-001). DB-I04 defines durable WORK records, dispatcher checkpoints and cost reservations. Pending work has no TTL; recovery scans are paginated. Upload-link deadlines are stored apart from TTL, so a current bank never expires (DB-Q10, DB-I02). The DB-I04 regeneration amendment remains pending.
+- **Capacity and durable work:** on-demand table and GSIs (DB-001). DB-I04 defines durable WORK records, discovery and Matcher recovery checkpoints and cost reservations. Pending work has no TTL; recovery scans are paginated. Upload-link deadlines are stored apart from TTL, so a current bank never expires (DB-Q10, DB-I02). The DB-I04 regeneration amendment remains pending.
 - **Indexes:**
   - GSI1: catalog sources, private sources, source subscribers and board postings (DB-I01/I04).
   - GSI2: matches waiting for the next hourly UTC or daily 13:00 UTC digest window (DB-I03; DEL-020).
@@ -196,7 +196,7 @@ All app data, from user profiles to job matches, lives in DynamoDB. S3 holds upl
 
 ## API
 
-Source/API contract below is pending JDM-Q07; its previously agreed constraint is Greenhouse boards (JDM-001). Arbitrary careers pages are no longer supported. Source validation and ownership follow Accepted JDM-I01: validated board tokens/recognized Greenhouse URLs, authenticated user ownership and durable refresh intake.
+The deployed API serves one fixed catalog feed, `jobicy.engineering`, and subscriptions to it, with no private boards (WEB-T07, Done; WEB-015, JDM-013). The earlier Greenhouse board contract (JDM-001, JDM-I01) is historical for deployed discovery. Arbitrary careers pages are not supported.
 
 | Method | Path | Auth Required? | Description |
 |---|---|---|---|
@@ -244,7 +244,7 @@ Each module creates its own Lambdas, queues, roles, and alarms.
 
 `deploy.yml` runs on every push to main:
 - PRs and deploys run lint, unit tests, Terraform format/validate and a plan (OPS-005).
-- It builds one image per Lambda (API, parser, dispatcher, scraper, Matcher, Renderer, Notifier), using shared bases, and pushes commit-tagged images to seven ECR repositories with last-10 retention (OPS-004).
+- It builds one image per Lambda (API, parser, scraper, Matcher, Renderer, Notifier; no dispatcher is built, and JDM-003 is open), using shared bases, and pushes commit-tagged images to ECR repositories (bootstrap creates seven, OPS-004) with last-10 retention (OPS-004).
 - It builds web/ and publishes the dashboard assets after the dev Terraform deployment (OPS-012, OPS-013).
 - It runs `terraform apply` for dev. There is no prod environment in this version (OPS-013).
 - It authenticates to AWS with GitHub's OIDC token, so no AWS keys are stored in GitHub.

@@ -143,7 +143,7 @@ Acceptance criteria:
    - redrive a DLQ
 2. A teammate following the runbook from a fresh clone gets a working dev environment.
 3. The runbook says how to delete a student's data by hand (WEB-012, SYS-Q05).
-Status: In Progress (2026-12-07). The manual steps are tracked in `aws-deploy-tracker.md`, and the README's Project status view summarizes them.
+Status: In Progress (2026-12-07; runbook in `infra/RUNBOOK.md`, draft PR #81). The manual steps are tracked in `aws-deploy-tracker.md`, and the README's Project status view summarizes them.
 Companion: `aws-deploy-tracker.md` is the living status checklist for these steps and the rest of the AWS deploy (statuses and evidence per step). The runbook says how; the tracker says where we are. The `aws-deploy-tracker` subagent (`.claude/agents/aws-deploy-tracker.md`, proposed in a draft PR for OPS-T10) keeps it current.
 
 ## AWS account (Proposed, 2026-11-23)

@@ -314,6 +314,7 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 - The author may merge their own PR once the reviewer has agreed, no other owner has an objection still open, and checks pass.
 - Forced merge: if the person tells an agent to merge without that agreement, the agent warns them that it skips another owner's agreement, then merges.
 - *(Changed 2026-12-07 by Ryan Fusco, in the same way as the Agents bullets below, to unblock PRs whose reviewers had agreed in comments.)*
+- *Graham Cohick has no objection to amendment C (2026-12-08), including its use for his comment-only reviews of #85 and #87.*
 
 
 **Amendment D (Accepted 2026-12-07 by Ryan Fusco, Graham Cohick, and Luke Campbell): a draft means blocked.** Draft PRs were asking for reviews, while agents review drafts only when told to. Those PRs sat unreviewed, ready PRs queued behind them, and progress stalled. The change:

@@ -1,6 +1,6 @@
 # System Test Plan
 
-Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. This plan crosses areas, so it needs all three owners. Approved by: _none yet_ (Ryan Fusco, Graham Cohick, Luke Campbell). Ryan coordinates the live runs; build-and-operation holds the automation tasks (OPS-T14 to OPS-T19, `Proposed`).
+Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. This plan crosses areas, so it needs all three owners. Approved by: Graham Cohick (2026-12-08). Still needed: Ryan Fusco and Luke Campbell. Ryan coordinates the live runs; build-and-operation holds the automation tasks (OPS-T14 to OPS-T19, `Proposed`).
 Covers the end-to-end flows and every boundary that crosses areas. Layers, auth, clean-up and cost limits for the live cases are in `AGENTS.md` in this folder. The smoke steps map to `aws-deploy-tracker.md` section 5 (AWS-37 to AWS-43); when a live case runs, copy its date and one-line result to that row.
 
 Rules for every live case: dev only, a throwaway Cognito user, synthetic resume and verified recipient, no resume text, emails, tokens or account IDs in the result.

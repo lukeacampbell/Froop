@@ -10,6 +10,7 @@ A place to collect ideas for the final demo (due 2026-12-09). Nothing here is de
 - The README Project status view and the AWS deploy tracker as the live picture of progress.
 
 ## 2. Website operation
+Owner: Graham Cohick (chosen 2026-12-08). The content below is still ideas, not agreed.
 - Live walk-through on dev: sign in through Cognito, the dashboard, Settings, sources.
 - Upload a `.tex` resume and show the parsed experience bank (if the parser is deployed by then).
 - A match with its tailored one-page PDF through a signed CloudFront link (if the Matcher lands).

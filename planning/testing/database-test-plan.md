@@ -1,6 +1,6 @@
 # Database Test Plan
 
-Owner: shared (Ryan Fusco, Graham Cohick, Luke Campbell). Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Approved by: _none yet_ (all three owners to review).
+Owner: shared (Ryan Fusco, Graham Cohick, Luke Campbell). Phase 3 draft, 2026-12-07, written by Ryan Fusco's agent. Approved by: Graham Cohick (2026-12-08). Still needed: Ryan Fusco and Luke Campbell.
 Covers `database/implementation-plan.md` (DB-T01 to DB-T03) and DB-I01 to DB-I05 (with amendments). Layers and statuses are in `AGENTS.md` in this folder.
 
 Tests live in `libs/froop_keys/` (`test_table.py`, `test_keys.py`, `test_access_patterns.py`, `test_no_hand_built_keys.py`). Every other folder's tests build their table from `froop_keys.testing`, which reads `infra/modules/data/table.json`.

@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-08
 
-**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08), and the test automation tasks OPS-T14 to OPS-T19 are `Planned`.
+**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08), and the test automation tasks OPS-T14 to OPS-T19 are `Planned`. The hourly discovery, Matcher recovery and digest schedules are on (AWS-36, 2026-12-08).
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -28,10 +28,10 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Account and manual steps | 10/12 | 2 | 0 |
 | GitHub settings | 2/5 | 2 | 0 |
 | Code merged before first apply | 8/9 | 1 | 0 |
-| Terraform applies | 10/11 | 0 | 0 |
+| Terraform applies | 11/11 | 0 | 0 |
 | End-to-end smoke test | 5/7 | 2 | 0 |
 | Blockers and risks resolved | 5/7 | 0 | 1 |
-| **Total** | **40/51** | **7** | **1** |
+| **Total** | **41/51** | **7** | **1** |
 
 **Blocking the demo**
 

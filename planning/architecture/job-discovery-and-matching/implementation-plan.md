@@ -132,7 +132,7 @@ Acceptance criteria:
 3. Command retries with the same request ID do not create a second operation; new requests receive monotonically increasing generations.
 4. Regeneration produces no new digest mark or email and keeps previous PDFs according to delivery's contract.
 JDM-T09 also owns the DB-AP16 retry path for pending upload and per-match regeneration commands. The DB-I04 shared send-marker extension is accepted and the API writer merged in #76. The JDM-T09 consumer clears the marker under the lease on redispatch. Test both an API send failure and a lost acknowledgement against the same command identity.
-Status: Planned (2026-12-08). The render handoff (#117), API intake (WEB-T10) and DB-I04 amendment A are available. JDM-T09 owns consuming and retrying the pending regeneration commands.
+Status: In Progress (2026-12-08, PR #126, written by Ryan Fusco's agent for Luke Campbell). The Matcher consumes both commands: upload fan-out after the exact upload is the current bank (DB-AP13, DB-AP21, `fanoutCursor` per DB-AP22), per-match ranking of the retained snapshot with `reason=regenerate`, release of the active request at every final state, and DB-AP16 recovery of unsent commands. Each criterion and both retry cases have a unit test in `services/matcher/test_regeneration.py`. Remaining for Done: merge, deploy, and a live regeneration on dev (SYS-TC-09).
 
 ### JDM-T10: Wire infrastructure, metrics and operating instructions
 

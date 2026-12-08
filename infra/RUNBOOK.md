@@ -29,6 +29,7 @@ Who does what: the **account holder** (Ryan Fusco) does steps 0 to 5 and 9 to 13
 | 12 | Delete a student's data by hand | | on request |
 | 13 | Teardown | AWS-50 | after the course (OPS-T12) |
 | 14 | Matcher: lexical fallback when Bedrock quota is unavailable | AWS-40 (JDM-017, JDM-T14) | when Bedrock has no quota |
+| 15 | Matcher: seed, refresh, investigate a failure, redrive, limits | AWS-39, AWS-40 (JDM-T10 criterion 4) | smoke test, and whenever matches stop appearing |
 
 ## 0. Tools and sign-in
 
@@ -213,7 +214,7 @@ Both default to false. Turn them on only after the smoke test in the tracker (se
 
 ## 11. Redrive a dead-letter queue (AWS-43)
 
-Alarms (SNS email) fire on a dead-letter queue backlog. Dead-letter queues: `froop-dev-discovery-dlq`, `froop-dev-parser-dlq`, `froop-dev-render-dlq`.
+Alarms (SNS email) fire on a dead-letter queue backlog. Dead-letter queues: `froop-dev-discovery-dlq`, `froop-dev-parser-dlq`, `froop-dev-render-dlq`, `froop-dev-match-dlq`. The Matcher's own queues have extra rules: see step 15 before redriving `froop-dev-match-dlq`.
 
 1. Find the cause first. Inspect the Lambda's logs (`aws logs tail /aws/lambda/<function> --since 1h --region us-east-1`; logs hold statuses and IDs, never resume text) and the message attributes. A redrive without a fix just fails again.
 2. Fix the cause (deploy a fix, or restore a permission or quota).
@@ -326,3 +327,48 @@ When Bedrock quota is unavailable (`ThrottlingException` / 0 tokens per day on `
      `"parser":{"timeout_seconds":120,"memory_mb":512,"max_retry_attempts":1,"time_limit_seconds":10,"pending_timeout_seconds":600,"max_leftover_sections":0,"max_section_chars":6000,"max_output_tokens":1500,"bedrock_timeout_seconds":20,"request_overhead_tokens":1000}`
 2. **Deploy and verify:** trigger `deploy.yml` (step 7) so Terraform updates the Lambda environment variables, then run the Matcher recovery ticks and downstream smoke test (AWS-39 to AWS-42). Wait for any queued `froop-dev-match` messages to drain or re-invoke recovery so matches are ranked with `lexical_v1`.
 3. **Switch back once Bedrock quota is granted:** confirm a small Bedrock `converse` test succeeds, then remove both `"matcher_ranker"` and `"parser"` from `TF_VARS_JSON` (restoring the defaults `bedrock` and `PARSER_MAX_LEFTOVER_SECTIONS=3`) and run `deploy.yml`. Because `ranking_v1` differs from `lexical_v1`, any re-queued work re-ranks cleanly under Bedrock.
+
+## 15. Matcher: seed, refresh, investigate, redrive (JDM-T10 criterion 4, AWS-39, AWS-40)
+
+The Matcher (`froop-dev-matcher`, `services/matcher/`) has two jobs. A **recovery run** (`{"schemaVersion": 1, "task": "matcher_recovery"}`) scans bounded pages of the table, fans pending discoveries and new enrollments out as match references on `froop-dev-match`, and saves a cursor in a fenced checkpoint item. A **queue run** (SQS from `froop-dev-match`) ranks one posting for one student with Bedrock (or with keyword ranking while `MATCHER_RANKER=lexical`, step 14), writes the match, and hands a render payload to `froop-dev-render`. The hourly schedule `froop-dev-matcher-recovery-hourly` (`cron(47 * * * ? *)`) runs it when `schedule_enabled` is true (on in dev since 2026-12-08, AWS-36); while it is off, the recovery run is done by hand.
+
+**Seed** (a new student's first matches; verified live on dev 2026-12-07). With schedules on, the hourly recovery run does this on its own within two hours. To do it at once, or with schedules off: a new subscription produces matches only after **two** manual invokes: tick 1 commits the enrollment work, tick 2 dispatches it to `froop-dev-match`. Wait for the first to return before the second.
+
+```sh
+for i in 1 2; do
+  aws lambda invoke --function-name froop-dev-matcher --region us-east-1 --cli-binary-format raw-in-base64-out \
+    --payload '{"schemaVersion": 1, "task": "matcher_recovery"}' /dev/stdout | head -c 300; echo; sleep 30
+done                                   # {"status": "complete", "pages": N}
+aws logs tail /aws/lambda/froop-dev-matcher --since 15m --region us-east-1     # on Git Bash, prefix with MSYS_NO_PATHCONV=1
+```
+
+Then watch `GET /matches` (or the queues below) for a few minutes. Postings with no existing Jobicy catalog need one discovery pass first (step 9).
+
+**Refresh** (new postings). The scraper (`froop-dev-jobicy-hourly`, or the manual SQS message of step 9) stores new postings as pending discoveries; the next recovery run fans them out to subscribers. A student who is new to a source gets a backfill of recent postings at enrollment. **Backfilled matches are never sent by instant email (DEL-028):** they appear on the dashboard at once and wait for the next daily digest, even for an instant-mode student. Instant email is sent only for newly discovered postings, or by invoking the Notifier directly. To send a digest by hand, invoke `froop-dev-notifier` with `{"schemaVersion": 1, "mode": "daily", "scheduledTime": "<match's DIGEST#daily# date>T13:00:00Z"}`; a second invoke for the same window sends nothing more (one email per student per window, DEL-027).
+
+**Investigate a failure.** Order matters, and the logs carry IDs and error types only (no posting or resume text):
+
+1. Queues: `aws sqs get-queue-attributes --queue-url <url> --attribute-names ApproximateNumberOfMessages ApproximateNumberOfMessagesNotVisible --region us-east-1` for `froop-dev-match`, `froop-dev-match-dlq`, `froop-dev-render`, `froop-dev-render-dlq`. Messages "not visible" are in flight or waiting out the 720 second visibility timeout after a failed attempt; they retry up to 5 times, then go to the DLQ.
+2. Matcher log: lines `matcher_record_failed` carry `errorType` and `awsErrorCode`; `FailedRecords` (namespace `Froop/Matcher`, dimension `FunctionName`) counts them. The usual causes, in the order to check:
+   - `ThrottlingException` from Bedrock: the account's Nova Micro quota. Check `aws service-quotas list-service-quotas --service-code bedrock --region us-east-1 --query "Quotas[?contains(QuotaName,'Nova Micro')].[QuotaName,Value,Adjustable]"`. On 2026-12-07 dev read 0 requests and tokens per minute for on-demand and cross-region inference and nearly every record was throttled (AWS-40). Request an increase in Service Quotas (account holder), then let the queue retry. Until it arrives, switch to keyword ranking (step 14).
+   - Parked or deferred work (and the `InvalidRankingOutput` metric for rejected model output): read the Work item's `state` and `errorCode` (partition `USER#<sub>`, key built by `froop_keys.work`). A cap deferral is `state` `deferred_budget` with `errorCode` `spend_cap`; a parked failure is `state` `failed` with an `errorCode` such as `ranking_input_too_large` or `invalid_ranking`. The `reason` field appears only in the `work_parked` log line, not on the stored item. Limits are the `MATCHER_MAX_*` variables, never code edits.
+   - `TransactionCanceledException`: a conditional write lost a race (another worker holds the ranking lease, or the match already exists). It is safe and normally retries clean.
+3. Spend: reserved micro-USD sits in three `CostCounter` windows, and any one of them can be the cap that stopped ranking. Check all three:
+   - student hour: partition `USER#<sub>`, key `COST#HOUR#<hour>` (`froop_keys.user_cost_hour`), with the `CostReservation` items (`COSTRES#...`) beside it;
+   - platform hour: partition `COST#HOUR#<hour>`, `SK` `META` (`froop_keys.platform_cost_hour`);
+   - platform day: partition `COST#DAY#<date>`, `SK` `META` (`froop_keys.platform_cost_day`).
+   Compare each with its `cost_cap_*` value.
+
+**Fix the cause, then redrive (JDM-T10 runbook rules).**
+
+- **Inspect first.** Read the failed record's Work item and the DLQ message (`aws sqs receive-message` on `froop-dev-match-dlq` with a short visibility timeout) before moving anything. A redrive without a fix fails again and spends reservations.
+- **A live lease means a duplicate, not a failure.** The ranking lease (`MATCHER_LEASE_SECONDS`, 180) is shorter than the match queue visibility (720; Terraform checks it). A reference that finds a live lease retries, and after a worker crash the redelivered reference may be the only one left. Repeated duplicates can reach the DLQ. Inspect the Work item's lease and queue stamp (durable state) and the recovery checkpoint (fence) before redriving; wait for the lease to expire rather than clearing it.
+- **Preserve IDs.** Redrive moves the original message back (`start-message-move-task`, step 11); never re-send by hand or rebuild a message, so the existing Work ID and request IDs are kept and the match is not created twice. A deliberate return of a Work item to pending clears its queue stamp: the next recovery run, or a retry, must claim it again.
+- No-duplicate guarantee: the match write is conditional on the Work item and the match key, and the render handoff stores its payload before sending, so a replay changes nothing.
+
+**Known limits.**
+
+- **Scan scaling.** Recovery finds work by scanning the table in pages of `MATCHER_RECOVERY_PAGE_SIZE` (100), at most `MATCHER_RECOVERY_MAX_PAGES` (10) per run, resuming from the saved cursor. Cost and sweep time grow with table size; one full sweep takes many hourly runs once the table is large. Fine for a course demo; a secondary index would be needed beyond that (a Proposed follow-up, not built).
+- **Conservative budget accounting.** Each Bedrock call reserves an **upper bound** before it is sent: the input size (from `CountTokens`, or the UTF-8 byte fallback plus `MATCHER_REQUEST_OVERHEAD_TOKENS`, capped at `MATCHER_MAX_INPUT_TOKENS`) plus the full `MATCHER_MAX_OUTPUT_TOKENS`, priced from the price table. That is not what Bedrock bills. The `BedrockSpendMicroUsd` metric (namespace `Froop/Bedrock`, dimension `Caller`, from #120, JDM-016) reports it once that revision is deployed; the `CostCounter` items above hold the same totals. Real spend is lower; a retried call reserves again. The caps and alarms are therefore on the safe side.
+- **Email uncertainty.** If the Notifier crashes after SES accepts a message but before the match is marked `sent`, the match is marked failed (`stuck_sending`, after 15 minutes) and is not sent again. The student may have received it, or not. SES sandbox limits also apply (step 3).
+- **Regeneration** (`POST /matches/{postingKey}/regenerate`) is accepted but nothing consumes it yet (JDM-T09 is Blocked).

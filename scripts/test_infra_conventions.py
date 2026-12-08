@@ -74,7 +74,8 @@ def test_t10_1_runbook_lists_every_manual_step_in_order():
     headings = [h.lower() for h in re.findall(r"^## \d+\. (.+)$", text, re.M)]
     order = ["tools and sign-in", "bootstrap", "bedrock model access", "ses sender", "cloudfront signing key, first half", "credits",
              "github environment", "deploy through ci", "cloudfront signing key, second half", "seed the jobicy catalog",
-             "turn on schedules", "redrive a dead-letter queue", "delete a student's data", "teardown", "matcher:"]
+             "turn on schedules", "redrive a dead-letter queue", "delete a student's data", "teardown", "matcher: switch to lexical",
+             "matcher: seed"]
     assert len(headings) == len(order)
     assert all(h.startswith(o) for h, o in zip(headings, order)), headings
     assert "aws secretsmanager put-secret-value" in text and "AWS_PLAN_ROLE_ARN" in text and "TF_VARS_JSON" in text

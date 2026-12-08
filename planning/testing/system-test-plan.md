@@ -176,5 +176,5 @@ Status: Not Run
 ## Coverage gaps to carry to Phase 3 review
 
 - Per-criterion mapping: each plan covers tasks by criteria range; OPS-T18 checks it by script.
-- JDM-T03 is Blocked and JDM-T09 is Planned but not built; their cases are placeholders. JDM-T04 is Superseded (JDM-013), so it has no cases.
+- JDM-T03 and JDM-T09 are Planned but not built; their cases are placeholders. JDM-T04 is Superseded (JDM-013), so it has no cases.
 - No test yet for a Matcher that never leaves "waiting for recovery" (SYS-TC-04) other than the manual note.

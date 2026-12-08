@@ -162,3 +162,11 @@ Preconditions: caps set low
 Steps: drive the Matcher until a cap refuses a reservation
 Expected: remaining work is deferred, not dropped; no Bedrock call is made past the cap. Live: `SYS-TC-17`.
 Status: Not Run
+
+### JDM-TC-20: Keyword ranking when Bedrock has no quota
+Covers: JDM-T14 (criteria 1 to 8)
+Type: unit, plus a live check
+Preconditions: `MATCHER_RANKER=lexical`; the bank fixtures in `libs/experience_bank/contracts/banks/`
+Steps: `services/matcher/test_lexical_ranking.py` (scores, stable order, no Bedrock or budget call, `lexical_v1` version, same JDM-I03 payload); live, AWS-40's recovery ticks on dev
+Expected: a valid render payload built from the student's own items with no model call and no reservation; a match ranked `lexical_v1` rendered on dev (AWS-40, 2026-12-08: 3 matches).
+Status: Pass

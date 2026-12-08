@@ -24,7 +24,7 @@ Format and rules come from `planning/AGENTS.md` ("File Formats", "Phase 3", "Pha
 - **`Not Run`** is the default for every live, integration, or new case, and for cases of a task that is `In Progress`.
 - Each case has a **Type**: `unit` (offline, no AWS), `integration` (offline, crosses a folder's contract or Terraform), or `e2e` (live on dev, or a browser).
 - Cases marked **new** have no test yet. They say what is missing, so that Phase 4 or a Proposed task can build it.
-- **Coverage is by task.** A case names the task and the criteria it covers; the per-criterion check is OPS-T18's script and the Phase 3 review.
+- **Coverage is by task.** A case names the task and the criteria it covers; the per-task check is OPS-T18's script (`python scripts/check_test_plan.py`, in CI's `scripts/` tests) and the per-criterion check is the Phase 3 review.
 
 ## Layers: what runs where, when, and at what cost
 

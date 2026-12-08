@@ -261,7 +261,7 @@ Acceptance criteria:
 1. A script reads each area's `implementation-plan.md` and the test plans in `planning/testing/`, and fails if a task or interface has no case that names it in `Covers:`.
 2. It fails on duplicate case IDs, a `Status:` outside `Not Run | Pass | Fail`, and a `Pass` on a case whose covered task is not `Done`.
 3. It runs in `scripts/` tests in CI.
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Status: In Progress (2026-12-08; branch `OPS-T18-coverage-check`, done by Ryan Fusco's agent). `scripts/check_test_plan.py` and `scripts/test_check_test_plan.py` cover criteria 1 to 3, and the repository's plans pass after adding OPS-TC-14 to OPS-TC-18 and JDM-TC-20 for the tasks that had no case. Done once CI passes on `main`. Originally: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T19: Dashboard browser smoke on dev
 Depends on: OPS-T14, WEB-T16

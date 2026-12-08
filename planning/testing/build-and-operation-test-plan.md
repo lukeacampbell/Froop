@@ -108,3 +108,43 @@ Preconditions: dev deployed
 Steps: put one test message in a DLQ; confirm the DLQ alarm goes to ALARM; remove it
 Expected: alarm fires within its period. Part of `SYS-TC-11`.
 Status: Not Run
+
+### OPS-TC-14: Scripted live smoke run and its workflow
+Covers: OPS-T14 (criteria 1 to 7), OPS-T15 (criteria 1 to 6)
+Type: e2e (the script's own unit tests run against moto and fakes)
+Preconditions: dev deployed; the `froop-dev` environment approves the smoke role; Bedrock cap headroom above the configured amount
+Steps: start `smoke.yml` by hand; it runs `SYS-TC-02` to `SYS-TC-11` with a throwaway user, then the read-only plan (`OPS-TC-12`)
+Expected: a pass or fail line per step and a run summary with no secrets; the throwaway user and everything under its `sub` (except TTL items) are gone afterwards, even when a step fails; the plan shows no changes.
+Status: Not Run
+
+### OPS-TC-15: Realistic-size limits
+Covers: OPS-T16 (criteria 1 to 4)
+Type: unit, plus a live variant
+Preconditions: the synthetic posting and resume fixtures (`JDM-TC-17`, `EB-TC-12`); limits read from the Lambdas' configuration
+Steps: run the fixtures through the Matcher's input builder and the parser with CountTokens working and denied; live, run `SYS-TC-12` inside OPS-T14
+Expected: typical postings are not rejected for size; oversize postings are rejected for the documented reason with nothing truncated; the live rejection rate for typical postings stays under the configured threshold.
+Status: Not Run
+
+### OPS-TC-16: Log privacy scan
+Covers: OPS-T17 (criteria 1 to 3)
+Type: unit, plus a live scan
+Preconditions: canary text (resume phrase, posting phrase, email address, token-shaped string)
+Steps: feed the canaries through each Lambda handler's success and failure paths offline (`EB-TC-14`, `DEL-TC-11`, `WEB-TC-14`); after a smoke run, scan each log group for the run's window (`SYS-TC-14`)
+Expected: no canary in any log line; the scan reports only counts and log group names, and its own output holds no canary or real address.
+Status: Not Run
+
+### OPS-TC-17: Test-plan coverage check
+Covers: OPS-T18 (criteria 1 to 3)
+Type: unit
+Preconditions: none
+Steps: `python -m pytest scripts/test_check_test_plan.py` (in CI's `scripts/` tests)
+Expected: it fails on an uncovered live task or interface, a duplicate case ID, a status outside `Not Run | Pass | Fail`, and a `Pass` on a case whose task is not Done; it passes on the repository's own plans.
+Status: Not Run
+
+### OPS-TC-18: Dashboard browser smoke
+Covers: OPS-T19 (criteria 1 to 3)
+Type: e2e
+Preconditions: OPS-T14's throwaway user; OPS-T15's workflow
+Steps: `SYS-TC-20` in a headless browser: sign in, open the Resume, Sources, Matches, Match and Settings screens, follow a PDF link
+Expected: no console error and no failed request; it runs only from the smoke workflow, never on a pull request.
+Status: Not Run

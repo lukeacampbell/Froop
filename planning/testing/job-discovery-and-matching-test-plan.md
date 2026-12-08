@@ -40,11 +40,11 @@ Expected: work items are durable; recovery re-queues stuck work. Task is In Prog
 Status: Not Run
 
 ### JDM-TC-05: Sources, subscriptions and manual refresh
-Covers: JDM-T03 (criteria 1 to 4)
+Covers: JDM-T03 (criteria 1 to 4, as amended for the fixed feed; Proposed 2026-12-08)
 Type: unit
-Preconditions: task is Blocked
-Steps: none until unblocked
-Expected: to be written when the task is `Planned`.
+Preconditions: the one catalog feed `jobicy.engineering` (JDM-I01 amendment A); moto table from `froop_keys.testing`
+Steps: `services/scraper/test_dynamo_discovery.py::test_jdm_t03_criterion_1_*`; `services/matcher/test_sources_subscriptions.py` (criteria 2 and 4); JDM-T02's dispatch tests for criterion 3's persistence-before-enqueue half
+Expected: the Source is seeded once and never overwritten; shared items name no student; a new subscriber gets existing eligible jobs; unsubscribing stops new work and keeps old matches. The refresh cooldown has no route to test under the fixed feed.
 Status: Not Run
 
 ### JDM-TC-06: Dispatcher and board reconciliation

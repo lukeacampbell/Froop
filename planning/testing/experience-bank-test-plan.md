@@ -119,6 +119,6 @@ Status: Not Run
 Covers: EB-T07
 Type: unit
 Preconditions: capture logs with a canary phrase in the resume
-Steps: parse the canary resume, including a failure path
+Steps: parse the canary resume, including a failure path (`services/parser/test_log_privacy.py`, OPS-T17)
 Expected: the canary never appears in any log line. Part of OPS-T17.
-Status: Not Run
+Status: Pass

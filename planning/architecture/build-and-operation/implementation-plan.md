@@ -225,7 +225,8 @@ Acceptance criteria:
 5. Before starting, it reads the Bedrock hourly and daily caps and stops if the headroom is below a configured amount. It never sets `schedule_enabled` or `digest_schedules_enabled`.
 6. Afterwards no item or object remains under the test user's `sub` except items with a TTL; the run fails otherwise.
 7. Unit tests run the script against moto and fakes with no AWS, network, or Docker (OPS-T06 criterion 5).
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Sign-in method (criterion 2): the hosted-UI code flow with PKCE used for AWS-37. Agreed by: Graham Cohick (2026-12-08).
+Status: In Progress (2026-12-08; branch `OPS-T14-smoke-script`, built by Ryan Fusco's agent). `scripts/smoke_dev.py` runs the flow and `scripts/test_smoke_dev.py` covers criteria 1 to 7 against moto and fakes. The live run on dev is recorded in tracker rows AWS-38 to AWS-43. Done once merged and CI passes on `main`. Originally: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T15: Manual and after-deploy smoke workflow
 Depends on: OPS-T14, OPS-T06
@@ -245,7 +246,7 @@ Acceptance criteria:
 2. Offline tests run them through the Matcher's input builder and the parser, with CountTokens both working and denied, and read the limits from the same configuration the Lambdas read (`MATCHER_MAX_INPUT_TOKENS` and the output limit). No limit is hard-coded in a test.
 3. A typical posting must not be rejected for size under the configured limits. A posting over the limit is rejected for the documented reason, and nothing is truncated.
 4. A live variant (`SYS-TC-12`) reads the deployed limits and reports the rejection rate by reason. It is part of OPS-T14 and fails when the rate for typical postings is above a configured threshold. The dev defaults (8000 input, 1500 output) are being raised to 40000 and 4096 (pending); the checks follow the configured values.
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Status: In Progress (2026-12-08; branch `OPS-T16-limits-check`, by Ryan Fusco's agent). Criterion 1: synthetic postings sized from dev's 362 stored Jobicy descriptions (short 1.1 KB, typical 5.1 KB, very long 19.7 KB; dev's median is 5.5 KB and maximum 20.3 KB) in `services/matcher/fixtures/limits/`, and one-, two- and three-page Jake's-template resumes with the parser's banks in `libs/experience_bank/contracts/limits/` (`scripts/make_limits_fixtures.py` rebuilds them). Criteria 2 and 3: `services/matcher/test_limits_realistic.py` and `services/parser/test_limits_realistic.py` read the limits from `infra/envs/dev/variables.tf` (the Matcher's 48000 input and 4096 output, the parser object), with CountTokens working and denied. Every posting with every bank is ranked whole; the largest (very long posting, three-page bank) uses 41303 of 48000 under the byte fallback; an oversize posting parks as `ranking_input_too_large` and an oversize leftover is kept whole as `section_too_long`. Criterion 4: `scripts/limits_live.py` reads the deployed Matcher limits and reports the rate by reason; run read-only on dev 2026-12-08: 0 of 362 postings over the 48000 bound (with the two- and three-page banks), no recorded size rejections. It still has to be wired into OPS-T14's smoke run. Note: criterion 4's "being raised to 40000 and 4096 (pending)" is out of date; dev runs 48000 and 4096 since PR #119. Previously: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T17: Log privacy scan
 Depends on: OPS-T08
@@ -253,7 +254,7 @@ Acceptance criteria:
 1. For each Lambda handler, an offline test feeds canary text (resume phrase, posting phrase, email address, token-shaped string) through success and failure paths and fails if a canary appears in any log line (`EB-TC-14`, `DEL-TC-11`, `WEB-TC-14`).
 2. A live check scans each Lambda's log group for a smoke run's time window for the same canaries (`SYS-TC-14`) and reports only counts and log group names.
 3. The scan's own output holds no canary and no real address.
-Status: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
+Status: In Progress (2026-12-08; branch `OPS-T17-log-privacy`, built by Ryan Fusco's agent). Criterion 1: a canary test per Lambda (`test_log_privacy*.py` in `services/parser`, `notifier`, `renderer`, `scraper` and `matcher`; the API's is WEB-TC-14's existing `test_request_handling.py::test_no_token_email_or_resume_text_in_logs`), using the canaries in `libs/froop_logging/testing.py`, with success and failure paths; no leak found. Criteria 2 and 3: `scripts/log_privacy_scan.py` and `scripts/test_log_privacy_scan.py`. Run live read-only over the 24 hours to 2026-12-08 23:00 UTC: 6 log groups, 2,664 events, 0 hits. Done once CI passes on `main`; the smoke-run window scan (SYS-TC-14) runs with OPS-T14. Originally: Planned (2026-12-08). Proposed by Ryan Fusco's agent (2026-12-07). Accepted by: Graham Cohick (2026-12-08), Luke Campbell (2026-12-08, reported by Ryan Fusco).
 
 ### OPS-T18: Test-plan coverage check
 Depends on: none

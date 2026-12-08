@@ -120,7 +120,7 @@ Covers: OPS-I04, WEB-005, EB-T07, DEL-T05, JDM-T07
 Type: e2e
 Preconditions: a finished smoke run with canary text in the synthetic resume and a canary posting phrase
 Steps: search each Lambda's CloudWatch log group for the run's window for the canaries, the test user's address, and `eyJ` token prefixes
-Expected: zero hits. Offline twins: `EB-TC-14`, `DEL-TC-11`, `WEB-TC-14`. Task: OPS-T17.
+Expected: zero hits. Offline twins: `EB-TC-14`, `DEL-TC-11`, `WEB-TC-14`. Task: OPS-T17. Tool: `python scripts/log_privacy_scan.py --start <run start> --end <run end>` (counts and log group names only). A 24-hour scan of dev on 2026-12-08 (no smoke run in it) found 0 hits in 6 log groups.
 Status: Not Run
 
 ### SYS-TC-15: Uploaded LaTeX is never run
@@ -176,5 +176,5 @@ Status: Not Run
 ## Coverage gaps to carry to Phase 3 review
 
 - Per-criterion mapping: each plan covers tasks by criteria range; OPS-T18 checks it by script.
-- JDM-T03 is Planned but not built; its cases are placeholders. JDM-T09 is In Progress (PR #126); its live case is SYS-TC-09. JDM-T04 is Superseded (JDM-013), so it has no cases.
+- JDM-T03 is Done (2026-12-08; criteria amended for the fixed feed, accepted by Luke Campbell). JDM-T09 is In Progress (PR #126); its live case is SYS-TC-09. JDM-T04 is Superseded (JDM-013), so it has no cases.
 - No test yet for a Matcher that never leaves "waiting for recovery" (SYS-TC-04) other than the manual note.

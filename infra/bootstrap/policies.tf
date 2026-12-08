@@ -219,7 +219,7 @@ data "aws_iam_policy_document" "smoke" {
   }
   statement {
     sid       = "TestObjects"
-    actions   = ["s3:ListBucket", "s3:GetObject", "s3:DeleteObject"]
+    actions   = ["s3:ListBucket", "s3:GetObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
     resources = ["arn:aws:s3:::froop-dev-*", "arn:aws:s3:::froop-dev-*/*"]
   }
   statement {
@@ -241,7 +241,7 @@ data "aws_iam_policy_document" "smoke" {
   statement {
     sid           = "NoObjectsOutsideDevAndState"
     effect        = "Deny"
-    actions       = ["s3:GetObject", "s3:DeleteObject"]
+    actions       = ["s3:GetObject", "s3:DeleteObject", "s3:DeleteObjectVersion"]
     not_resources = ["${aws_s3_bucket.state.arn}/*", "arn:aws:s3:::froop-dev-*/*"]
   }
 }

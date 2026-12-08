@@ -57,6 +57,7 @@ from froop_keys import (  # noqa: E402
 REGION = "us-east-1"
 SAMPLE = ROOT / "libs/experience_bank/samples/clean.tex"
 DEFAULT_MIN_HEADROOM = 100_000
+DEFAULT_SIZE_THRESHOLD = 0.05  # SYS-TC-12: share of stored postings allowed over the input bound
 _PLAIN_TITLE = re.compile(r"^[a-z0-9 ]{3,60}$")
 
 
@@ -217,9 +218,11 @@ def discover(aws, env="dev", email=None):
 
 class Smoke:
     def __init__(self, aws, http, dev, *, out=print, sleep=time.sleep, clock=time.time,
-                 min_headroom=DEFAULT_MIN_HEADROOM, timeouts=None):
+                 min_headroom=DEFAULT_MIN_HEADROOM, timeouts=None, size_check=None,
+                 size_threshold=DEFAULT_SIZE_THRESHOLD):
         self.aws, self.http, self.dev, self.out = aws, http, dev, out
         self.sleep, self.clock, self.min_headroom = sleep, clock, min_headroom
+        self.size_check, self.size_threshold = size_check or live_size_report, size_threshold
         self.timeouts = {"parse": 120, "match": 600, "regenerate": 600, "drain": 300, "poll": 5, "recovery_gap": 30}
         self.timeouts.update(timeouts or {})
         self.results, self.token, self.sub, self.username = [], None, None, None
@@ -479,6 +482,17 @@ class Smoke:
             raise StepFailed("dead-letter messages: " + ", ".join(f"{k} {v}" for k, v in sorted(busy.items())))
         return f"{len(depths)} dead-letter queues empty"
 
+    def sizes(self):
+        """OPS-T16 criterion 4 (SYS-TC-12): stored postings against the deployed Matcher input bound.
+        Read-only; reports counts only."""
+        import limits_live
+        report = self.size_check(self)
+        problems = limits_live.check(report, self.size_threshold)
+        if problems:
+            raise StepFailed(problems[0])
+        return (f"{report['overLimit']} of {report['postings']} postings over the input bound "
+                f"{report['limits']['input']}; {report['recordedSizeRejections']} size rejections recorded")
+
     # cleanup (criterion 6)
     def drain(self):
         def idle():
@@ -552,12 +566,20 @@ class Smoke:
                              ("daily digest sends once (SYS-TC-07, AWS-42)", self.daily_send),
                              ("DLQ redrive without a duplicate (SYS-TC-11, AWS-43)", self.redrive),
                              ("delete the bank (SYS-TC-10, AWS-43)", self.delete_bank),
-                             ("dead-letter queues empty (SYS-TC-11)", self.dlqs)):
+                             ("dead-letter queues empty (SYS-TC-11)", self.dlqs),
+                             ("postings fit the Matcher limits (SYS-TC-12, OPS-T16)", self.sizes)):
                 if not self.step(name, fn):
                     break
         finally:
             self.step("cleanup: nothing left under the student (criterion 6)", self.cleanup)
         return all(ok for _, ok, _ in self.results)
+
+
+def live_size_report(smoke):
+    """limits_live's report for the deployed Matcher, with the realistic two-page bank (OPS-T16)."""
+    import limits_live
+    bank = json.loads(limits_live.DEFAULT_BANK.read_text(encoding="utf-8"))
+    return limits_live.size_report(smoke.aws["lambda"], smoke.aws["dynamodb"], smoke.dev.table, bank)
 
 
 def clients():
@@ -574,7 +596,8 @@ def main():
         print(f"FAIL configuration: {err}")
         return 1
     smoke = Smoke(aws, make_http(), dev,
-                  min_headroom=int(os.environ.get("SMOKE_MIN_HEADROOM_MICRO_USD", DEFAULT_MIN_HEADROOM)))
+                  min_headroom=int(os.environ.get("SMOKE_MIN_HEADROOM_MICRO_USD", DEFAULT_MIN_HEADROOM)),
+                  size_threshold=float(os.environ.get("SMOKE_SIZE_REJECTION_THRESHOLD", DEFAULT_SIZE_THRESHOLD)))
     ok = smoke.run()
     print("smoke run " + ("passed" if ok else "failed"))
     return 0 if ok else 1

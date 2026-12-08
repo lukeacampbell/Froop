@@ -210,3 +210,63 @@ Acceptance criteria:
 6. The root `AGENTS.md` has a "Git workflow" section that matches OPS-016.
 7. Checks: a test PR that touches another owner's folder requests that owner's review; a direct push that changes `planning/` raises no failure; and a direct push that changes `services/` fails the workflow in criterion 4. For shared folders, GitHub requests all three owners, and the person merging checks that all three approved.
 Status: In Progress (2026-12-07; OPS-016 Accepted 2026-12-02). Criteria 1 and 2 exist on `main`, and the `.githooks` latest-main check is in use. Criteria 3 and 5 (branch protection and the required check) are GitHub settings for Luke Campbell, as the repository owner.
+
+## Test automation (Proposed, 2026-12-07)
+
+These tasks come from the Phase 3 test plans in `planning/testing/` (`AGENTS.md` there explains the layers). They are `Proposed` for all three owners until each agrees; no owner's acceptance is recorded. They aren't counted in the README task counts until a task becomes `Planned`. Order for the demo: OPS-T14, OPS-T15, OPS-T16, OPS-T17; after the demo: OPS-T18, OPS-T19. Where the code goes (for example `scripts/smoke/` or a `tests/` folder) is decided when the task is `Planned`, and it must be added to the Code Map then.
+
+### OPS-T14: Scripted live smoke run for dev (AWS-38 to AWS-43)
+Depends on: WEB-T02, WEB-T06, EB-T07, JDM-T10 (the Matcher deployed), DEL-T07
+Acceptance criteria:
+1. One command runs the end-to-end flow in `system-test-plan.md` (`SYS-TC-02` to `SYS-TC-11`) on dev and prints a pass or fail line per step, with no resume text, emails, tokens, or account IDs.
+2. It creates a throwaway Cognito user with a one-time password that exists only in memory, and deletes the user at the end, even when a step fails. No test credential is kept in the repository, in CI settings, or in logs. How the script signs in (admin flow on the app client, or the hosted-UI code flow used for AWS-37) is agreed with Graham Cohick first.
+3. It uses a synthetic resume (EB-T08) and sends email only to the verified sandbox address, read at run time from a `froop-dev` environment variable.
+4. It does the two `matcher_recovery` invokes (`SYS-TC-04`) and checks the render message, the PDF page count, the signed link, one send in the delivery state, bank deletion, and one DLQ redrive.
+5. Before starting, it reads the Bedrock hourly and daily caps and stops if the headroom is below a configured amount. It never sets `schedule_enabled` or `digest_schedules_enabled`.
+6. Afterwards no item or object remains under the test user's `sub` except items with a TTL; the run fails otherwise.
+7. Unit tests run the script against moto and fakes with no AWS, network, or Docker (OPS-T06 criterion 5).
+Status: Proposed
+
+### OPS-T15: Manual and after-deploy smoke workflow
+Depends on: OPS-T14, OPS-T06
+Acceptance criteria:
+1. A workflow `smoke.yml` starts by `workflow_dispatch` and can be called after `deploy.yml` succeeds on `main`. It never runs on a pull request.
+2. It uses GitHub OIDC with its own role in the dev environment (no stored keys), approved through the `froop-dev` environment. The role can act only on dev and only on what OPS-T14 needs, and `check_iam.py` passes for it.
+3. It runs one at a time (a `concurrency` group) and has a job timeout.
+4. After the smoke steps it runs the read-only `terraform plan` for dev and fails if it shows changes (`OPS-TC-12`).
+5. It writes a run summary with the date and a result line per step, and no secrets; a person copies it to the tracker rows AWS-38 to AWS-43.
+6. `scripts/test_workflows.py` covers the triggers, the permissions, and the absence of long-lived credentials.
+Status: Proposed
+
+### OPS-T16: Realistic-size limits check
+Depends on: JDM-T06, EB-T06
+Acceptance criteria:
+1. Synthetic postings sized like real Jobicy descriptions (short, typical, very long) and synthetic resumes of one, two and three pages are kept as fixtures, with no real company text or personal data, each under 1 MB (`JDM-TC-17`, `EB-TC-12`).
+2. Offline tests run them through the Matcher's input builder and the parser, with CountTokens both working and denied, and read the limits from the same configuration the Lambdas read (`MATCHER_MAX_INPUT_TOKENS` and the output limit). No limit is hard-coded in a test.
+3. A typical posting must not be rejected for size under the configured limits. A posting over the limit is rejected for the documented reason, and nothing is truncated.
+4. A live variant (`SYS-TC-12`) reads the deployed limits and reports the rejection rate by reason. It is part of OPS-T14 and fails when the rate for typical postings is above a configured threshold. The dev defaults (8000 input, 1500 output) are being raised to 40000 and 4096 (pending); the checks follow the configured values.
+Status: Proposed
+
+### OPS-T17: Log privacy scan
+Depends on: OPS-T08
+Acceptance criteria:
+1. For each Lambda handler, an offline test feeds canary text (resume phrase, posting phrase, email address, token-shaped string) through success and failure paths and fails if a canary appears in any log line (`EB-TC-14`, `DEL-TC-11`, `WEB-TC-14`).
+2. A live check scans each Lambda's log group for a smoke run's time window for the same canaries (`SYS-TC-14`) and reports only counts and log group names.
+3. The scan's own output holds no canary and no real address.
+Status: Proposed
+
+### OPS-T18: Test-plan coverage check
+Depends on: none
+Acceptance criteria:
+1. A script reads each area's `implementation-plan.md` and the test plans in `planning/testing/`, and fails if a task or interface has no case that names it in `Covers:`.
+2. It fails on duplicate case IDs, a `Status:` outside `Not Run | Pass | Fail`, and a `Pass` on a case whose covered task is not `Done`.
+3. It runs in `scripts/` tests in CI.
+Status: Proposed
+
+### OPS-T19: Dashboard browser smoke on dev
+Depends on: OPS-T14, WEB-T16
+Acceptance criteria:
+1. A headless browser test signs in as the throwaway user, opens the Resume, Sources, Matches, Match and Settings screens, and follows a PDF link (`SYS-TC-20`, `WEB-TC-15`).
+2. It fails on any console error or failed request, and runs only from OPS-T15's workflow, never on a pull request.
+3. It is done after the demo unless time allows.
+Status: Proposed

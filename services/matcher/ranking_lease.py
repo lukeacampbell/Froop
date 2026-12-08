@@ -1,4 +1,4 @@
-"""JDM-T02: claim a JDM-I02 queue reference before starting new-match ranking."""
+"""JDM-T02: claim a JDM-I02 queue reference before ranking. JDM-T09 adds the regeneration commands."""
 from dataclasses import dataclass
 import json
 import time
@@ -6,7 +6,7 @@ from uuid import uuid4
 
 from botocore.exceptions import ClientError
 
-from froop_keys import JOBICY_SOURCE_ID, subscription, work
+from froop_keys import JOBICY_SOURCE_ID, match, subscription, work
 from froop_logging import Logger
 from jobicy_postings import _decode, _encode
 
@@ -27,6 +27,8 @@ class RankingLease:
     generation: int
     owner: str
     lease_generation: int
+    work_type: str = "new_match"
+    target_doc_id: str | None = None  # a fan-out child ranks only against its upload's bank (JDM-I05)
 
     def write_guard(self, table, *, clock=time.time):
         """Attach this condition to the work update in the ranking result transaction."""
@@ -41,11 +43,13 @@ class RankingLease:
         }
 
 
-def claim_match_message(client, table, body, *, lease_seconds, max_attempts, clock=time.time):
+def claim_match_message(client, table, body, *, lease_seconds, max_attempts, clock=time.time, on_upload=None):
     """Return a ranking lease only after commit. None means no ranking is needed.
 
     RetryClaim and operational errors must fail this SQS record. A successful
     claim is not an acknowledgement: the caller still has to persist its outcome.
+    An upload regeneration command is handed to `on_upload(sub, row)` (JDM-T09), which
+    advances it itself; without one, the command stays pending for recovery.
     """
     if any(type(v) is not int or v <= 0 for v in (lease_seconds, max_attempts)):
         raise ValueError("lease_seconds and max_attempts must be positive integers")
@@ -69,7 +73,12 @@ def claim_match_message(client, table, body, *, lease_seconds, max_attempts, clo
                      and work_id == f"regen:{row['requestId']}:{row['postingKey']}")
         if not valid:
             raise ValueError("Invalid regeneration work reference")
-        return None
+        if kind == "upload_regenerate":
+            if on_upload is not None:
+                on_upload(sub, row)
+            return None
+        return _claim_regeneration(client, table, key, row, sub, work_id, lease_seconds=lease_seconds,
+                                   max_attempts=max_attempts, clock=clock)
     if (row["itemType"] != "Work" or row.get("workType") != "new_match"
             or row["sourceId"] != JOBICY_SOURCE_ID or row["workId"] != work_id
             or work_id != "new:" + row["postingKey"]):
@@ -122,7 +131,63 @@ def claim_match_message(client, table, body, *, lease_seconds, max_attempts, clo
         raise RetryClaim("Lease expired during acquisition")
     return lease
 
-def process_match_batch(client, table, event, rank, *, lease_seconds, max_attempts, clock=time.time):
+def _claim_regeneration(client, table, key, row, sub, work_id, *, lease_seconds, max_attempts, clock):
+    """JDM-T09: lease a per-match regeneration. Ownership is the match itself holding this request
+    (DB-AP21 admitted it under the student's own partition); no subscription or live posting is
+    needed, because the retained posting snapshot is ranked (JDM-007)."""
+    if row["state"] not in ("pending", "ranking"):
+        return None
+    now = int(clock())
+    if row.get("leaseUntil", 0) > now:
+        raise RetryClaim("Ranking lease is active")
+    request_id, generation, posting_key = row["requestId"], int(row["generation"]), row["postingKey"]
+    match_key = _encode(match(sub, posting_key))
+    held = client.get_item(TableName=table, Key=match_key, ConsistentRead=True).get("Item")
+    held = _decode(held) if held else {}
+    holds = (held.get("activeRegenerationRequestId") == request_id
+             and held.get("activeRegenerationGeneration") == generation)
+    fence = int(row["leaseGeneration"])
+    values = {":oldState": row["state"], ":generation": generation, ":fence": fence, ":id": request_id, ":now": now}
+    update = {"TableName": table, "Key": key, "ExpressionAttributeNames": {"#state": "state"},
+              "ConditionExpression": ("#state = :oldState AND generation = :generation AND requestId = :id "
+                                      "AND leaseGeneration = :fence AND "
+                                      "(attribute_not_exists(leaseUntil) OR leaseUntil <= :now)")}
+    lease = None
+    items = []
+    if not holds or row["attemptCount"] >= max_attempts:
+        values.update({":failed": "failed", ":error": "regeneration_released" if not holds else "attempts_exhausted"})
+        update["UpdateExpression"] = "SET #state = :failed, errorCode = :error REMOVE leaseOwner, leaseUntil"
+        if holds:  # a final state releases the match (DB-I04 amendment A)
+            items.append({"Update": {
+                "TableName": table, "Key": match_key,
+                "UpdateExpression": "REMOVE activeRegenerationRequestId, activeRegenerationGeneration",
+                "ConditionExpression": "activeRegenerationRequestId = :rid AND activeRegenerationGeneration = :gen",
+                "ExpressionAttributeValues": _encode({":rid": request_id, ":gen": generation})}})
+    else:
+        owner = uuid4().hex
+        lease = RankingLease(sub, work_id, posting_key, request_id, generation, owner, fence + 1,
+                             work_type="per_match_regenerate", target_doc_id=row.get("targetDocId"))
+        values.update({":ranking": "ranking", ":owner": owner, ":until": now + lease_seconds, ":one": 1})
+        update["UpdateExpression"] = ("SET #state = :ranking, leaseOwner = :owner, leaseUntil = :until "
+                                      "ADD leaseGeneration :one, attemptCount :one")
+        items.append({"ConditionCheck": {
+            "TableName": table, "Key": match_key,
+            "ConditionExpression": "activeRegenerationRequestId = :rid AND activeRegenerationGeneration = :gen",
+            "ExpressionAttributeValues": _encode({":rid": request_id, ":gen": generation})}})
+    update["ExpressionAttributeValues"] = _encode(values)
+    try:
+        client.transact_write_items(TransactItems=[*items, {"Update": update}])
+    except ClientError as exc:
+        if exc.response["Error"]["Code"] == "TransactionCanceledException":
+            raise RetryClaim("Work or match changed during claim") from exc
+        raise
+    if lease and int(clock()) >= now + lease_seconds:
+        raise RetryClaim("Lease expired during acquisition")
+    return lease
+
+
+def process_match_batch(client, table, event, rank, *, lease_seconds, max_attempts, clock=time.time,
+                        on_upload=None):
     """Run an injected ranker per acquired lease and report SQS partial batch failures.
 
     rank(lease) must return only after committing its outcome under write_guard.
@@ -132,7 +197,7 @@ def process_match_batch(client, table, event, rank, *, lease_seconds, max_attemp
     for record in event["Records"]:
         try:
             lease = claim_match_message(client, table, record["body"], lease_seconds=lease_seconds,
-                                        max_attempts=max_attempts, clock=clock)
+                                        max_attempts=max_attempts, clock=clock, on_upload=on_upload)
             if lease is not None:
                 rank(lease)
                 # Never acknowledge the last delivery on an in-memory result alone.

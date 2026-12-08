@@ -13,6 +13,7 @@ _USER_PREFIX = user_pk("u")[:-1]
 _WORK_PREFIX = work("u", "w")["SK"][:-1]
 from jobicy_postings import _decode, _encode, _whole_int
 from match_creator import create_match
+from regeneration import commit_regeneration_render, release_update, write_and_release
 
 def _primary_key(key_dict):
     return {"PK": key_dict["PK"], "SK": key_dict["SK"]}
@@ -62,37 +63,51 @@ def _mark_render_failed(db, table, sub, work_id, work_row, *, reason, remove_pay
     update = "SET #state = :failed, errorCode = :reason REMOVE leaseOwner, leaseUntil"
     if remove_payload:
         update += ", renderPayload"
+    work_update = {
+        "TableName": table,
+        "Key": _encode(_primary_key(work(sub, work_id))),
+        "UpdateExpression": update,
+        "ConditionExpression": "#state = :rp AND requestId = :rid AND generation = :gen",
+        "ExpressionAttributeNames": {"#state": "state"},
+        "ExpressionAttributeValues": _encode({
+            ":failed": "failed",
+            ":reason": reason,
+            ":rp": "render_pending",
+            ":rid": req_id,
+            ":gen": gen,
+        }),
+    }
     try:
-        db.update_item(
-            TableName=table,
-            Key=_encode(_primary_key(work(sub, work_id))),
-            UpdateExpression=update,
-            ConditionExpression="#state = :rp AND requestId = :rid AND generation = :gen",
-            ExpressionAttributeNames={"#state": "state"},
-            ExpressionAttributeValues=_encode({
-                ":failed": "failed",
-                ":reason": reason,
-                ":rp": "render_pending",
-                ":rid": req_id,
-                ":gen": gen,
-            }),
-        )
+        if work_row.get("reason") == "regenerate":
+            # JDM-T09: a final state releases the match while it still holds this request.
+            write_and_release(db, table, work_update, sub=sub, posting_key=work_row.get("postingKey"),
+                              request_id=req_id, generation=gen)
+        else:
+            db.update_item(**work_update)
         return True
     except ClientError as exc:
-        if exc.response.get("Error", {}).get("Code") == "ConditionalCheckFailedException":
+        if exc.response.get("Error", {}).get("Code") in ("ConditionalCheckFailedException",
+                                                          "TransactionCanceledException"):
             return False
         raise
 
 
-def _mark_render_complete(db, table, sub, work_id, posting_key, *, request_id, generation, sent_at):
-    match_check = {
-        "ConditionCheck": {
-            "TableName": table,
-            "Key": _encode(_primary_key(match(sub, posting_key))),
-            "ConditionExpression": "attribute_exists(PK) AND generation = :gen",
-            "ExpressionAttributeValues": _encode({":gen": generation}),
+def _mark_render_complete(db, table, sub, work_id, posting_key, *, request_id, generation, sent_at,
+                          regenerate=False):
+    if regenerate:
+        # JDM-T09: the render request is queued, so the command is final: release the match,
+        # conditional on the match still holding this request at this generation.
+        match_check = release_update(table, sub, posting_key, request_id, generation)
+        match_check["Update"]["ConditionExpression"] += " AND generation = :gen"
+    else:
+        match_check = {
+            "ConditionCheck": {
+                "TableName": table,
+                "Key": _encode(_primary_key(match(sub, posting_key))),
+                "ConditionExpression": "attribute_exists(PK) AND generation = :gen",
+                "ExpressionAttributeValues": _encode({":gen": generation}),
+            }
         }
-    }
     work_update = {
         "Update": {
             "TableName": table,
@@ -194,17 +209,24 @@ def send_render_payload(db, table, sqs, render_queue_url, sub, work_id, *, clock
         request_id=request_id,
         generation=work_gen,
         sent_at=int(clock()),
+        regenerate=work_row.get("reason") == "regenerate",
     )
 
 
 def handoff_and_send(db, table, sqs, render_queue_url, lease, payload, doc_condition, *, clock=time.time, log=None,
                      on_created=None):
-    """Commit the Match (JDM-T07) and deliver stored renderPayload to SQS (JDM-T08)."""
-    outcome = create_match(db, table, lease, payload, doc_condition, clock=clock)
-    if outcome != "created":
-        return outcome
-    if on_created is not None:
-        on_created()  # JDM-T10 criterion 3: the handler counts new matches for the Matches metric
+    """Commit the Match (JDM-T07) and deliver stored renderPayload to SQS (JDM-T08).
+    A regeneration's Match already exists: its work moves to render_pending instead (JDM-T09)."""
+    if isinstance(payload, dict) and payload.get("reason") == "regenerate":
+        outcome = commit_regeneration_render(db, table, lease, payload, doc_condition, clock=clock)
+        if outcome != "render_pending":
+            return outcome
+    else:
+        outcome = create_match(db, table, lease, payload, doc_condition, clock=clock)
+        if outcome != "created":
+            return outcome
+        if on_created is not None:
+            on_created()  # JDM-T10 criterion 3: the handler counts new matches for the Matches metric
     return send_render_payload(
         db,
         table,

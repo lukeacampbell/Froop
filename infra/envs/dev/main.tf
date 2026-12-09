@@ -102,6 +102,9 @@ module "app" {
   alarm_topic_arn                         = module.ops.alarm_topic_arn
   permissions_boundary_arn                = var.permissions_boundary_arn
   log_retention_days                      = var.log_retention_days
+  # OPS-Q16: regeneration requests reach the Matcher at once (WEB-T10 send marker); null until ingestion is on.
+  match_queue_url = try(module.ingestion[0].match_queue_url, null)
+  match_queue_arn = try(module.ingestion[0].match_queue_arn, null)
 }
 
 module "ingestion" {

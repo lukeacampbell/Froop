@@ -92,8 +92,8 @@ Covers: WEB-T16 (criteria 1 to 6)
 Type: integration
 Preconditions: `deploy.yml`
 Steps: the `web` CI job (type check, tests, build) and the served-commit check in `deploy.yml`; `servedVersion.test.ts`
-Expected: the served dashboard reports the deployed commit. In Progress.
-Status: Not Run
+Expected: the served dashboard reports the deployed commit. Passed 2026-12-09: Deploy runs on `main` pass "Build and publish the dashboard" with the served-commit check (for example 48202868869), and the `web` CI job is a required check (#142).
+Status: Pass
 
 ## Interface cases
 

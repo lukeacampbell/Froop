@@ -94,6 +94,11 @@ run "schedules" {
     condition     = jsondecode(aws_scheduler_schedule.digest["digest-daily"].target[0].input).scheduledTime == "<aws.scheduler.scheduled-time>"
     error_message = "Each run is told which window it serves (DEL-026)."
   }
+  assert {
+    # Scheduler substitutes the placeholder only when it appears literally, not unicode-escaped.
+    condition     = strcontains(aws_scheduler_schedule.digest["digest-daily"].target[0].input, "\"<aws.scheduler.scheduled-time>\"") && !strcontains(aws_scheduler_schedule.digest["digest-daily"].target[0].input, "\\u003c")
+    error_message = "The schedule input must carry <aws.scheduler.scheduled-time> unescaped, or Scheduler never fills it in."
+  }
 }
 
 run "schedules_can_be_enabled" {

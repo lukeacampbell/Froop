@@ -188,7 +188,9 @@ resource "aws_scheduler_schedule" "digest" {
   target {
     arn      = aws_lambda_function.notifier.arn
     role_arn = aws_iam_role.scheduler.arn
-    input    = jsonencode(each.value.input)
+    # jsonencode escapes "<" and ">" as unicode escapes, so Scheduler never substituted
+    # <aws.scheduler.scheduled-time> and the Notifier got the literal text (seen live 2026-12-09).
+    input = replace(replace(jsonencode(each.value.input), "\\u003c", "<"), "\\u003e", ">")
     retry_policy {
       maximum_event_age_in_seconds = 3600
       maximum_retry_attempts       = 2

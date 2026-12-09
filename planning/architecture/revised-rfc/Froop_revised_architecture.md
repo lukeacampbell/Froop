@@ -7,6 +7,8 @@
 | Repository | https://github.com/lukeacampbell/Froop |
 | Last updated | 2026-12-08 |
 
+The final, as-built edition with diagrams is [`Froop_final_architecture.md`](Froop_final_architecture.md) (2026-12-09); this document keeps the decision history.
+
 This is the current version of the Froop architecture proposal. It starts from the submitted RFC and applies every **Accepted** decision from `planning/architecture/<area>/architecture.md`. Text marked *(pending XX-Q00)* is still as originally submitted, because the open question that would change it isn't answered yet.
 
 **Discovery implementation (JDM-014, 2026-11-29):** the container worker,

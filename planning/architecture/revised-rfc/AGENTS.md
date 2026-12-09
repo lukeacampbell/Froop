@@ -10,6 +10,7 @@ The rules in `planning/AGENTS.md` and `planning/architecture/AGENTS.md` apply he
 |---|---|
 | `AGENTS.md` | This guide |
 | `Froop_revised_architecture.md` | The revised RFC, with the same sections as the original, plus a Change Log |
+| `Froop_final_architecture.md` | The final, as-built edition (2026-12-09): the same system stated without history, with Mermaid diagrams of components, flows, data, and CI/CD. Keep it in step with the revised RFC. |
 | `architecture.drawio` | The revised diagram source |
 | `architecture.png` | An image exported from `architecture.drawio`, embedded in the revised RFC |
 

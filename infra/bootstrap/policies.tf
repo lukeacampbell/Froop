@@ -229,7 +229,7 @@ data "aws_iam_policy_document" "smoke" {
   }
   statement {
     sid       = "PoisonMessageForTheRedrive"
-    actions   = ["sqs:SendMessage"]
+    actions   = ["sqs:SendMessage", "sqs:DeleteMessage"] # DeleteMessage: a failed redrive removes its own message (OPS-T14)
     resources = ["arn:aws:sqs:${local.region}:${local.account}:froop-dev-*-dlq"]
   }
   statement {

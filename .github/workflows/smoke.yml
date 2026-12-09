@@ -20,8 +20,10 @@ permissions:
   contents: read
 
 # Criterion 3: one smoke run at a time; a second waits rather than sharing the test student's state.
+# It shares Deploy's group, so it never runs while a deploy applies: a plan taken mid-apply reports
+# drift (seen 2026-12-09, run 48209245502).
 concurrency:
-  group: froop-dev-smoke
+  group: froop-dev-deploy
   cancel-in-progress: false
 
 env:

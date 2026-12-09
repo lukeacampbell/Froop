@@ -196,7 +196,10 @@ def test_ops_t15_criterion_2_smoke_role_acts_only_on_dev():
 
 
 def test_ops_t15_criterion_3_one_run_at_a_time_with_a_job_timeout():
-    assert re.search(r"\nconcurrency:\n  group: froop-dev-smoke\n  cancel-in-progress: false\n", SMOKE)
+    # Shares Deploy's group: one smoke at a time, and never while a deploy applies (a plan taken
+    # mid-apply reports drift).
+    assert re.search(r"\nconcurrency:\n  group: froop-dev-deploy\n  cancel-in-progress: false\n", SMOKE)
+    assert re.search(r"\nconcurrency:\n  group: froop-dev-deploy\n", (WORKFLOWS / "deploy.yml").read_text(encoding="utf-8"))
     (job,) = SMOKE_JOBS.values()
     assert re.search(r"timeout-minutes: \d+", job)
 

@@ -13,7 +13,7 @@ Build and Operation makes sure every part of Froop can be built, deployed, watch
 
 ## Status
 Project phase: 2. Implementation (since 2026-12-02; per-task gate in `planning/AGENTS.md`)
-Area state: In Implementation (6 of 13 tasks Done; OPS-T04, T05, T06, T08, T10 and T13 In Progress; OPS-T12 waits until after the course)
+Area state: In Implementation (18 of 19 tasks Done, 2026-12-09; OPS-T12, the teardown, Deferred until after the course)
 Last reviewed: 2026-12-07
 
 ## Files
@@ -24,7 +24,7 @@ Last reviewed: 2026-12-07
 | `architecture.md` | Scope, Initial Architecture, Architecture Review, Decisions, Interfaces, Requirements Intake, Open Questions | Draft. OPS-001 to OPS-012 and OPS-I01 to OPS-I05 are Accepted. OPS-013 (dev only) is Accepted (2026-12-06). |
 | `architecture.drawio`, `architecture.png` | The current design diagram, embedded in `architecture.md` | Current as of 2026-11-23. Update it with every change to the design. |
 | `aws-deploy-tracker.md` | The living AWS deploy checklist: status and evidence per step, with the rules for keeping it current (agents read it before AWS work; every AWS step updates its row; no secrets) | Current as of 2026-12-06 |
-| `implementation-plan.md` | Ordered tasks with acceptance criteria | Sixteen of nineteen tasks are Done. OPS-T10 awaits the fresh-clone walkthrough, OPS-T13 tracks repository settings and the planning workflow, and OPS-T12 waits until after the course. |
+| `implementation-plan.md` | Ordered tasks with acceptance criteria | Eighteen of nineteen tasks are Done (OPS-T10 and OPS-T13 on 2026-12-09). OPS-T12, the teardown, is Deferred to one week after grades (no later than 2027-02-23). |
 | Code (Phase 2) | `infra/bootstrap/`, `infra/modules/data/` and `infra/modules/ops/`, `infra/envs/`, `.github/workflows/`, the shared base image, and the logging helper in `libs/`. These folders are created by OPS-T01. | Not yet created |
 
 Where to look:
@@ -44,7 +44,7 @@ Where to look:
 - Read it before any AWS or deploy work.
 - Whoever performs, verifies, or unblocks an AWS step updates that step's row in the same change: status, evidence, and date.
 - It never contains secrets, secret ARNs, email addresses, or tokens.
-- Planning-only edits to it may go straight to `main`. The `aws-deploy-tracker` subagent (`.claude/agents/`) can reconcile it on request.
+- Planning-only edits to it go through a planning PR that needs no approval (OPS-016 amendment E). The `aws-deploy-tracker` subagent (`.claude/agents/`) can reconcile it on request.
 
 ## Working Agreement
 

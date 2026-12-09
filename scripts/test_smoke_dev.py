@@ -475,3 +475,14 @@ def test_ops_t19_criterion_2_a_browser_problem_fails_the_run_and_still_cleans_up
     assert not ok
     assert "FAIL dashboard in a browser (SYS-TC-20, OPS-T19): the Sources screen: console error" in lines
     assert lines[-1].startswith("PASS cleanup")
+
+
+def test_ops_t14_criterion_4_a_lagging_dead_letter_count_settles_and_passes(world):
+    # Live lesson (2026-12-09): right after a redrive, SQS still counted the moved message.
+    aws, dev, fake = world
+    clock = Clock()
+    smoke = sd.Smoke(aws, fake, dev, out=lambda line: None, sleep=clock.sleep, clock=clock)
+    reads = iter([1, 0, 0, 0] + [0] * 20)
+    smoke._depth = lambda url: next(reads)
+    assert smoke.dlqs().endswith("dead-letter queues empty")
+    assert clock.now > NOW  # it waited once instead of failing on the first read

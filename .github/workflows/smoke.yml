@@ -20,10 +20,11 @@ permissions:
   contents: read
 
 # Criterion 3: one smoke run at a time; a second waits rather than sharing the test student's state.
-# It shares Deploy's group, so it never runs while a deploy applies: a plan taken mid-apply reports
-# drift (seen 2026-12-09, run 48209245502).
+# Its own group: sharing Deploy's let a pending smoke run cancel a pending deploy (2026-12-09).
+# Instead, its first step waits while a deploy is queued or applying, since a plan taken
+# mid-apply reports drift (run 48209245502).
 concurrency:
-  group: froop-dev-deploy
+  group: froop-dev-smoke
   cancel-in-progress: false
 
 env:
@@ -39,10 +40,25 @@ jobs:
     permissions:
       contents: read
       id-token: write
+      actions: read # to see whether a Deploy run is queued or applying
     env:
       AWS_REGION: ${{ vars.AWS_REGION }}
       TF_IN_AUTOMATION: 'true'
     steps:
+      - name: Wait for any running deploy
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          for _ in $(seq 1 60); do
+            busy=$(gh run list -R "$GITHUB_REPOSITORY" --workflow deploy.yml --limit 20 --json status               --jq '[.[] | select(.status != "completed")] | length')
+            if [ "$busy" -eq 0 ]; then exit 0; fi
+            echo "a deploy is queued or applying; waiting"
+            sleep 20
+          done
+          echo "FAIL a deploy is still running after 20 minutes" | tee plan.txt
+          exit 1
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0 # scripts/ci_images.py digests walks the commit's ancestors to find the running images

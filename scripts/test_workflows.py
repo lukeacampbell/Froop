@@ -187,7 +187,12 @@ def test_ops_t15_criterion_2_smoke_role_acts_only_on_dev():
     for arn in re.findall(r'"(arn:aws:(?:lambda|dynamodb|sqs|s3)[^"]*)"', smoke):
         assert "froop-dev" in arn, arn
     assert '"aws:ResourceTag/Environment"' in smoke and 'values   = ["dev"]' in smoke
-    assert '"secretsmanager:GetSecretValue", "iam:*"' in smoke
+    deny = smoke.split('"NeverTheKeyOrIamWrites"', 1)[1].split("\n  }", 1)[0]
+    for action in ("secretsmanager:GetSecretValue", "iam:Create*", "iam:Put*", "iam:Attach*", "iam:PassRole", "iam:Update*"):
+        assert f'"{action}"' in deny, action
+    assert '"iam:Get*"' not in deny and '"iam:List*"' not in deny  # the read-only plan reads IAM (OPS-TC-12)
+    redrive = smoke.split('"RedriveIntoTheMatchQueue"', 1)[1].split("\n  }", 1)[0]
+    assert ':froop-dev-match"]' in redrive and '"sqs:SendMessage"' in redrive
 
 
 def test_ops_t15_criterion_3_one_run_at_a_time_with_a_job_timeout():

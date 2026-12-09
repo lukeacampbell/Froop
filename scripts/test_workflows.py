@@ -213,3 +213,13 @@ def test_ops_t15_criterion_5_the_summary_has_the_date_and_step_lines_only():
 def test_ops_t15_criterion_6_smoke_stores_no_long_lived_credentials():
     assert not re.search(r"secrets\.|aws-access-key-id|aws-secret-access-key|AWS_SECRET_ACCESS_KEY|AWS_ACCESS_KEY_ID", SMOKE, re.I)
     assert not re.search(r"[\w.+-]+@[\w-]+\.[\w.]+", SMOKE.replace("actions/checkout@v4", "").replace("@v5", "").replace("@v4", "").replace("@v3", ""))
+
+
+def test_ops_t19_criterion_2_only_the_smoke_workflow_runs_the_browser():
+    assert "SMOKE_BROWSER: '1'" in SMOKE and "playwright install --with-deps chromium" in SMOKE
+    assert "pull_request" not in SMOKE.split("\njobs:", 1)[0]
+    for other in WORKFLOWS.glob("*.yml"):
+        if other.name != "smoke.yml":
+            text = other.read_text(encoding="utf-8")
+            assert "SMOKE_BROWSER" not in text and "playwright" not in text, other.name
+    assert "playwright" not in (ROOT / "requirements-dev.txt").read_text(encoding="utf-8")

@@ -16,8 +16,8 @@
 | Web app & API (Graham) | 16/17 | 1 | 0 | 0 |
 | Discovery & matching (Luke) | 12/13 | 1 | 0 | 0 |
 | Database (shared) | 3/3 | 0 | 0 | 0 |
-| Build & operation (shared) | 13/19 | 4 | 1 | 1 |
-| **Total** | **64/72** | **6** | **1** | **1** |
+| Build & operation (shared) | 13/19 | 5 | 0 | 1 |
+| **Total** | **64/72** | **7** | **0** | **1** |
 
 The active task totals exclude the superseded dispatcher (JDM-T04) and the declined external provider (JDM-T15).
 

@@ -220,10 +220,12 @@ def discover(aws, env="dev", email=None):
 class Smoke:
     def __init__(self, aws, http, dev, *, out=print, sleep=time.sleep, clock=time.time,
                  min_headroom=DEFAULT_MIN_HEADROOM, timeouts=None, size_check=None,
-                 size_threshold=DEFAULT_SIZE_THRESHOLD):
+                 size_threshold=DEFAULT_SIZE_THRESHOLD, browser=None):
         self.aws, self.http, self.dev, self.out = aws, http, dev, out
         self.sleep, self.clock, self.min_headroom = sleep, clock, min_headroom
         self.size_check, self.size_threshold = size_check or live_size_report, size_threshold
+        self.browser = browser  # OPS-T19: None skips the browser step; smoke.yml turns it on
+        self._password = None  # the throwaway student's, kept only for the browser step; never printed
         self.timeouts = {"parse": 120, "match": 600, "regenerate": 600, "drain": 300, "poll": 5, "recovery_gap": 30}
         self.timeouts.update(timeouts or {})
         self.results, self.token, self.sub, self.username = [], None, None, None
@@ -291,6 +293,7 @@ class Smoke:
         self.sub = next(a["Value"] for a in user["Attributes"] if a["Name"] == "sub")
         idp.admin_set_user_password(UserPoolId=self.dev.pool_id, Username=self.username, Password=password,
                                     Permanent=True)
+        self._password = password
         self.token = sign_in(self.http, self.dev.domain_url, self.dev.client_id, self.dev.redirect_uri,
                              self.dev.email, password)
         self.api("GET", "/me")
@@ -396,6 +399,16 @@ class Smoke:
             raise StepFailed("the regeneration changed the email state")
         return (f"generation {self.first_generation} -> {m['resume']['generation']}, request released, "
                 "earlier PDF kept, no email")
+
+    def dashboard(self):
+        """OPS-T19 (SYS-TC-20): every screen in a headless browser, then the match's PDF link."""
+        if self.browser is None:
+            raise StepSkipped("SMOKE_BROWSER is not set; the smoke workflow runs it")
+        import dashboard_smoke
+        try:
+            return self.browser(self.dev.redirect_uri, self.dev.email, self._password, self.posting_key)
+        except dashboard_smoke.BrowserSmokeFailed as err:
+            raise StepFailed(str(err)) from None
 
     def _match_item(self):
         key = {k: {"S": v} for k, v in match(self.sub, self.posting_key).items() if k in ("PK", "SK")}
@@ -595,6 +608,7 @@ class Smoke:
                              ("match created and rendered (SYS-TC-05, AWS-40)", self.match_rendered),
                              ("signed one-page PDF (SYS-TC-06, AWS-41)", self.pdf),
                              ("regeneration (SYS-TC-09, JDM-T09)", self.regenerate),
+                             ("dashboard in a browser (SYS-TC-20, OPS-T19)", self.dashboard),
                              ("daily digest sends once (SYS-TC-07, AWS-42)", self.daily_send),
                              ("DLQ redrive without a duplicate (SYS-TC-11, AWS-43)", self.redrive),
                              ("delete the bank (SYS-TC-10, AWS-43)", self.delete_bank),
@@ -614,6 +628,11 @@ def live_size_report(smoke):
     return limits_live.size_report(smoke.aws["lambda"], smoke.aws["dynamodb"], smoke.dev.table, bank)
 
 
+def live_browser():
+    import dashboard_smoke
+    return dashboard_smoke.run_in_chromium
+
+
 def clients():
     import boto3
     return {name: boto3.client(name, region_name=REGION)
@@ -629,7 +648,8 @@ def main():
         return 1
     smoke = Smoke(aws, make_http(), dev,
                   min_headroom=int(os.environ.get("SMOKE_MIN_HEADROOM_MICRO_USD", DEFAULT_MIN_HEADROOM)),
-                  size_threshold=float(os.environ.get("SMOKE_SIZE_REJECTION_THRESHOLD", DEFAULT_SIZE_THRESHOLD)))
+                  size_threshold=float(os.environ.get("SMOKE_SIZE_REJECTION_THRESHOLD", DEFAULT_SIZE_THRESHOLD)),
+                  browser=live_browser() if os.environ.get("SMOKE_BROWSER") else None)
     ok = smoke.run()
     print("smoke run " + ("passed" if ok else "failed"))
     return 0 if ok else 1

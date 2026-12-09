@@ -226,7 +226,7 @@ class Smoke:
         self.size_check, self.size_threshold = size_check or live_size_report, size_threshold
         self.browser = browser  # OPS-T19: None skips the browser step; smoke.yml turns it on
         self._password = None  # the throwaway student's, kept only for the browser step; never printed
-        self.timeouts = {"parse": 120, "match": 600, "regenerate": 600, "drain": 300, "poll": 5, "recovery_gap": 30}
+        self.timeouts = {"parse": 120, "match": 600, "regenerate": 600, "drain": 300, "poll": 5, "recovery_gap": 30, "dlq_settle": 120}
         self.timeouts.update(timeouts or {})
         self.results, self.token, self.sub, self.username = [], None, None, None
         self.posting_key, self.first_generation, self.notify_before = None, None, None
@@ -516,16 +516,22 @@ class Smoke:
         return f"bank deleted; upload status {status['status']}"
 
     def dlqs(self):
-        depths = {}
-        for name, url in self.dev.queues.items():
-            if name.endswith("dlq"):
-                attrs = self.aws["sqs"].get_queue_attributes(QueueUrl=url, AttributeNames=[
-                    "ApproximateNumberOfMessages", "ApproximateNumberOfMessagesNotVisible"])["Attributes"]
-                depths[name] = sum(int(v) for v in attrs.values())
-        busy = {k: v for k, v in depths.items() if v}
-        if busy:
-            raise StepFailed("dead-letter messages: " + ", ".join(f"{k} {v}" for k, v in sorted(busy.items())))
-        return f"{len(depths)} dead-letter queues empty"
+        """Every dead-letter queue is empty. SQS's approximate counts lag a just-finished redrive, so
+        a count above zero is read again until it settles (seen live 2026-12-09, run 48209245502)."""
+        def depths():
+            return {name: self._depth(url) for name, url in self.dev.queues.items() if name.endswith("dlq")}
+        last = {}
+
+        def settled():
+            last.clear()
+            last.update(depths())
+            return not any(last.values())
+        try:
+            self.wait("the dead-letter counts to settle", settled, "dlq_settle")
+        except StepFailed:
+            busy = {k: v for k, v in last.items() if v}
+            raise StepFailed("dead-letter messages: " + ", ".join(f"{k} {v}" for k, v in sorted(busy.items()))) from None
+        return f"{len(last)} dead-letter queues empty"
 
     def sizes(self):
         """OPS-T16 criterion 4 (SYS-TC-12): stored postings against the deployed Matcher input bound.

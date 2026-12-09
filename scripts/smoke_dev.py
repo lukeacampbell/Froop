@@ -57,6 +57,7 @@ from froop_keys import (  # noqa: E402
 REGION = "us-east-1"
 SAMPLE = ROOT / "libs/experience_bank/samples/clean.tex"
 DEFAULT_MIN_HEADROOM = 100_000
+REDRIVE_ATTEMPTS = 3  # move tasks tried when SQS has not yet counted the dead letter
 DEFAULT_SIZE_THRESHOLD = 0.05  # SYS-TC-12: share of stored postings allowed over the input bound
 _PLAIN_TITLE = re.compile(r"^[a-z0-9 ]{3,60}$")
 
@@ -436,27 +437,58 @@ class Smoke:
         if len(works) != 1:
             raise StepFailed("the match's new-match work was not found")
         before = self._match_item()
-        sqs.send_message(QueueUrl=dlq, MessageBody=json.dumps(
-            {"schemaVersion": 1, "sub": self.sub, "workId": works[0]["workId"]["S"]}))
+        work_id = works[0]["workId"]["S"]
+        sqs.send_message(QueueUrl=dlq, MessageBody=json.dumps({"schemaVersion": 1, "sub": self.sub, "workId": work_id}))
         arn = lambda url: sqs.get_queue_attributes(QueueUrl=url, AttributeNames=["QueueArn"])["Attributes"]["QueueArn"]  # noqa: E731
-        # SQS counts lag: a move task started before the message is counted moves nothing.
-        self.wait("the dead letter to be counted", lambda: self._depth(dlq) >= 1, "drain")
-        handle = sqs.start_message_move_task(SourceArn=arn(dlq), DestinationArn=arn(source))["TaskHandle"]
-
-        def moved():
-            tasks = [t for t in sqs.list_message_move_tasks(SourceArn=arn(dlq), MaxResults=10).get("Results", [])
-                     if t.get("TaskHandle", handle) == handle]
-            task = tasks[0] if tasks else {}
-            if task.get("Status") in ("FAILED", "CANCELLED"):
-                raise StepFailed(f"the move task ended {task['Status']}")
-            if task.get("Status") == "COMPLETED" and int(task.get("ApproximateNumberOfMessagesMoved", 0)) < 1:
-                raise StepFailed("the move task moved no message")
-            return task.get("Status") == "COMPLETED" and not self._depth(dlq) and not self._depth(source)
-        self.wait("the redrive", moved, "drain")
+        try:
+            # SQS counts lag: a move task started before the message is counted moves nothing
+            # (seen live 2026-12-08 and 2026-12-09), so an empty move is retried a few times.
+            self.wait("the dead letter to be counted", lambda: self._depth(dlq) >= 1, "drain")
+            for attempt in range(1, REDRIVE_ATTEMPTS + 1):
+                earlier = self._move_tasks(arn(dlq))
+                handle = sqs.start_message_move_task(SourceArn=arn(dlq), DestinationArn=arn(source))["TaskHandle"]
+                finished = lambda: self._move_finished(arn(dlq), handle, earlier, dlq, source)  # noqa: E731
+                if self.wait("the redrive", finished, "drain") == "moved":
+                    break
+                if attempt == REDRIVE_ATTEMPTS:
+                    raise StepFailed("the move task moved no message")
+                self.sleep(self.timeouts["poll"])
+        except Exception:
+            self._remove_dead_letter(dlq, work_id)  # a failed step never leaves its message to page someone
+            raise
         after = self._match_item()
         if (after.get("generation"), after.get("renderStatus")) != (before.get("generation"), before.get("renderStatus")):
             raise StepFailed("the redriven reference changed the match")
         return "duplicate reference moved back and consumed; match unchanged"
+
+    def _move_tasks(self, dlq_arn):
+        return self.aws["sqs"].list_message_move_tasks(SourceArn=dlq_arn, MaxResults=10).get("Results", [])
+
+    def _move_finished(self, dlq_arn, handle, earlier, dlq, source):
+        """'moved' once the task moved the message and both queues are empty; 'empty' if it moved
+        nothing; None while it runs. Only a running task carries its TaskHandle, so a finished one
+        is ours if it is not among the tasks listed before it started."""
+        seen = {t.get("StartedTimestamp") for t in earlier}
+        task = next((t for t in self._move_tasks(dlq_arn) if t.get("TaskHandle") == handle
+                     or ("TaskHandle" not in t and t.get("StartedTimestamp") not in seen)), {})
+        if task.get("Status") in ("FAILED", "CANCELLED"):
+            raise StepFailed(f"the move task ended {task['Status']}")
+        if task.get("Status") != "COMPLETED":
+            return None
+        if int(task.get("ApproximateNumberOfMessagesMoved", 0)) < 1:
+            return "empty"
+        return "moved" if not self._depth(dlq) and not self._depth(source) else None
+
+    def _remove_dead_letter(self, dlq, work_id):
+        """Delete only this run's duplicate reference from the match DLQ."""
+        sqs = self.aws["sqs"]
+        for msg in sqs.receive_message(QueueUrl=dlq, MaxNumberOfMessages=10, WaitTimeSeconds=1).get("Messages", []):
+            try:
+                body = json.loads(msg["Body"])
+            except ValueError:
+                continue
+            if body.get("sub") == self.sub and body.get("workId") == work_id:
+                sqs.delete_message(QueueUrl=dlq, ReceiptHandle=msg["ReceiptHandle"])
 
     def _depth(self, url):
         attrs = self.aws["sqs"].get_queue_attributes(QueueUrl=url, AttributeNames=[

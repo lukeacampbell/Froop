@@ -193,7 +193,9 @@ class Sqs:
             self.client.delete_message(QueueUrl=self._url(SourceArn), ReceiptHandle=msg["ReceiptHandle"])
             moved += 1
         handle = f"t{len(self.tasks)}"
-        self.tasks.insert(0, {"Status": "COMPLETED", "TaskHandle": handle, "ApproximateNumberOfMessagesMoved": moved})
+        # As SQS reports it: a finished task has no TaskHandle, only its start time.
+        self.tasks.insert(0, {"Status": "COMPLETED", "StartedTimestamp": 1000 + len(self.tasks),
+                              "ApproximateNumberOfMessagesMoved": moved})
         return {"TaskHandle": handle}
 
     def list_message_move_tasks(self, SourceArn, MaxResults):
@@ -290,22 +292,39 @@ def test_ops_t14_criterion_4_the_redrive_never_moves_someone_elses_dead_letter(w
     assert aws["sqs"].moved == []
 
 
-def test_ops_t14_criterion_4_a_move_task_that_moved_nothing_fails_the_redrive(world):
-    # Live lesson (2026-12-08): a task started before SQS counted the message completed with 0 moved.
+def _empty_moves(sqs, count):
+    """The first `count` move tasks complete having moved nothing (SQS had not counted the message)."""
+    original = sqs.start_message_move_task
+
+    def move(SourceArn, DestinationArn):
+        if len(sqs.tasks) < count:
+            sqs.tasks.insert(0, {"Status": "COMPLETED", "StartedTimestamp": 1000 + len(sqs.tasks),
+                                 "ApproximateNumberOfMessagesMoved": 0})
+            return {"TaskHandle": f"empty{len(sqs.tasks)}"}
+        return original(SourceArn, DestinationArn)
+    sqs.start_message_move_task = move
+
+
+def test_ops_t14_criterion_4_an_empty_move_is_retried_and_the_redrive_passes(world):
+    # Live lesson (2026-12-08, 2026-12-09): a task started before SQS counted the message moved 0.
     aws, dev, fake = world
     smoke = sd.Smoke(aws, fake, dev, out=lambda line: None)
     fake.create_match()
     smoke.sub, smoke.posting_key = SUB, "jobicy.42"
-    sqs = aws["sqs"]
-    original = sqs.start_message_move_task
+    _empty_moves(aws["sqs"], sd.REDRIVE_ATTEMPTS - 1)
+    assert smoke.redrive().startswith("duplicate reference moved back")
+    assert len(aws["sqs"].moved) == 1 and len(aws["sqs"].tasks) == sd.REDRIVE_ATTEMPTS
 
-    def empty_move(SourceArn, DestinationArn):
-        sqs.tasks.insert(0, {"Status": "COMPLETED", "TaskHandle": "empty", "ApproximateNumberOfMessagesMoved": 0})
-        return {"TaskHandle": "empty"}
-    sqs.start_message_move_task = empty_move
+
+def test_ops_t14_criterion_4_moves_that_never_move_fail_and_leave_no_dead_letter(world):
+    aws, dev, fake = world
+    smoke = sd.Smoke(aws, fake, dev, out=lambda line: None)
+    fake.create_match()
+    smoke.sub, smoke.posting_key = SUB, "jobicy.42"
+    _empty_moves(aws["sqs"], sd.REDRIVE_ATTEMPTS)
     with pytest.raises(sd.StepFailed, match="the move task moved no message"):
         smoke.redrive()
-    sqs.start_message_move_task = original
+    assert smoke._depth(dev.queues["match-dlq"]) == 0 and aws["sqs"].moved == []
 
 
 def test_ops_t14_criteria_1_and_2_output_holds_no_email_token_or_password(world):

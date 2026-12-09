@@ -8,3 +8,6 @@ libs/experience_bank/samples/** -text
 # Container builds read these on Linux: keep LF so line continuations and profile values work.
 **/Dockerfile text eol=lf
 *.profile text eol=lf
+
+# OPS-T16 limits resumes: the parser test compares their parsed text with committed banks, so keep LF on Windows checkouts.
+libs/experience_bank/contracts/limits/*.tex text eol=lf

@@ -40,6 +40,10 @@ git clone https://github.com/lukeacampbell/Froop.git && cd Froop
 git config core.hooksPath .githooks
 python -m venv .venv && . .venv/bin/activate        # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
+for d in services/* libs/*; do                       # each folder's own requirements, as CI installs them
+  if [ -f "$d/requirements-dev.txt" ]; then pip install -r "$d/requirements-dev.txt"
+  elif [ -f "$d/requirements.txt" ]; then pip install -r "$d/requirements.txt"; fi
+done
 python scripts/run_tests.py                          # optional: every folder's tests, no AWS needed
 ```
 
@@ -168,6 +172,8 @@ Every push to `main` runs `.github/workflows/deploy.yml`. One deploy runs at a t
 | `dashboard` | Runs only when the static-site bucket and distribution exist. Builds `web/` with dev's API URL and Cognito settings, syncs it to the static-site bucket, and invalidates CloudFront. |
 
 The first deploys apply in stages as inputs appear (on dev, `data`, `ops`, `app` and `ingestion` are already applied: AWS-29, AWS-31, AWS-32): `data` and `ops` always; `app` once the API image and `signing_public_key.pem` exist; `ingestion` once the scraper image is set; `resumes` once its three images and `render_queue` are set. Read the plan in the job log before approving `terraform`. `discovery.yml`, if still present, is the interim Jobicy deploy and shares the same state and lock: use one path at a time (AWS-49). Nobody runs `terraform apply` for dev from a laptop.
+
+**Check the deploy worked (OPS-T14, OPS-T15).** Start the `smoke.yml` workflow by hand (`gh workflow run smoke.yml`, then approve it for `froop-dev`), or run the same flow from your clone as the account holder: `python scripts/smoke_dev.py` (needs the admin profile; to also drive the dashboard in Chromium, `pip install playwright==1.65.3 && playwright install chromium` and set `SMOKE_BROWSER=1`; leave it unset otherwise, since any value turns it on). It signs in a throwaway student, uploads a synthetic resume, gets a rendered match and signed PDF, redrives a DLQ, deletes everything it made, and prints one PASS or FAIL line per step. `run passed` means dev works.
 
 If a deploy fails after the first approval, fix the cause and push again; applies and image tags are safe to repeat. If Terraform reports a held state lock, wait for the other run; only if no run is active, `terraform force-unlock` with the lock ID, as the account holder.
 
@@ -315,7 +321,15 @@ done
 
 ## 13. Teardown (OPS-T12, AWS-50)
 
-After the course, on the teardown date set in OPS-T12 (recommended: one week after grades are posted), follow OPS-T12's ordered list in [`implementation-plan.md`](../planning/architecture/build-and-operation/implementation-plan.md): `terraform destroy` for dev, then delete the ECR images and repositories, the state bucket, the signing-key secret, and the SES identities, then remove teammates' IAM users and group and the GitHub OIDC roles. This runbook doesn't repeat that list, so it can't drift from it.
+**Teardown date:** one week after the course's final grades are posted, and no later than 2027-02-23, one week before the account's AWS free plan ends on 2027-03-02 (OPS-T12 criterion 1). The account holder does every step, in this order (OPS-T12 criterion 2):
+
+1. **Stop the schedules.** In `TF_VARS_JSON`, set `"schedule_enabled": false` and `"digest_schedules_enabled": false`, and let a deploy apply it, so nothing runs during teardown.
+2. **Destroy dev.** Empty the `uploads`, `resumes` and `static-site` buckets (every object version), then, as the account holder with the state bucket still present, run `terraform init` and `terraform destroy` in `infra/envs/dev` with the same variables as CI. This is the one laptop apply allowed for dev.
+3. **Delete what destroy leaves:** every image and the 7 `froop-*` ECR repositories (`aws ecr delete-repository --force`); the signing-key secret if it is still in its recovery window (`aws secretsmanager delete-secret --force-delete-without-recovery`); and the SES identities (`aws sesv2 delete-email-identity`).
+4. **Remove access:** the IAM users `graham-cohick` and `luke-campbell`, the `froop-developers` group and its policies, the roles `froop-github-deploy`, `froop-github-plan` and the smoke role, the `froop-boundary` policy, and the GitHub OIDC provider if nothing else uses it (`terraform destroy` in `infra/bootstrap` removes the roles, boundary and repositories it created).
+5. **Delete the state bucket last:** empty every object version, then delete it.
+6. **In GitHub:** delete the `froop-dev` environment and the repository variables (`TF_VARS_JSON`, the role ARNs, `AWS_ACCOUNT_ID` and the rest of `gh variable list`).
+7. **One billing cycle later,** confirm the bill is $0 (criterion 3), and update tracker AWS-50.
 
 ## 14. Matcher: switch to lexical fallback when Bedrock quota is unavailable (JDM-017, JDM-T14)
 

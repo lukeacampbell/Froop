@@ -66,23 +66,23 @@ Covers: OPS-T10 (criteria 1 to 3)
 Type: e2e
 Preconditions: `infra/RUNBOOK.md`; a teammate with a fresh clone
 Steps: follow the runbook to the sign-in step (AWS-12)
-Expected: no step is missing. In Progress.
-Status: Not Run
+Expected: no step is missing. Passed 2026-12-09: followed from a fresh clone (tests, no-change bootstrap plan, smoke run passed; tracker AWS-12); the two gaps found were fixed in the same PR.
+Status: Pass
 
 ### OPS-TC-09: Git workflow
 Covers: OPS-T13 (criteria 1 to 7)
 Type: integration
 Preconditions: GitHub settings
 Steps: the three checks in criterion 7 (cross-owner PR, planning push, code push to `main`)
-Expected: as the criterion says. Branch protection and required check are Luke's settings.
-Status: Not Run
+Expected: as the criterion says (amended by OPS-016 amendment E). Passed 2026-12-09: CODEOWNERS requested Luke Campbell on #144 (`services/matcher/`); planning PRs merge on checks alone; the `Protect main` ruleset rejects direct pushes (#142, AWS-16).
+Status: Pass
 
 ### OPS-TC-10: Account setup and teardown
 Covers: OPS-T11 (criteria 1 to 9), OPS-T12 (criteria 1 to 3)
 Type: e2e
 Preconditions: account holder
 Steps: follow the teardown checklist after the course
-Expected: zero resources; bill is $0 one cycle later. OPS-T12 is Blocked until then.
+Expected: zero resources; bill is $0 one cycle later. OPS-T12 is Deferred until after the course (teardown no later than 2027-02-23).
 Status: Not Run
 
 ### OPS-TC-11: OPS-I03 and OPS-I05 interfaces

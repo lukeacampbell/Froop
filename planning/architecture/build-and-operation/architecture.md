@@ -325,14 +325,21 @@ None of this is a judgment of the work itself. It shows the gaps that review on 
 - **A draft that asks for a review is a mistake.** An agent that finds one tells its author: publish it if nothing blocks it, or name the blocker.
 Accepted by: Ryan Fusco (2026-12-07), Graham Cohick (2026-12-07), Luke Campbell (2026-12-07, relayed by Ryan Fusco).
 
+**Amendment E (Accepted 2026-12-09): every change, planning included, goes through a pull request.** Luke Campbell's `Protect main` ruleset (#142, tracker AWS-16) now requires a pull request for every push to `main`, squash merges only, eight passing CI checks, and no bypass, so planning can no longer be pushed straight to `main`. The 2026-12-02 amendment's reason (planning shouldn't wait on a review) still holds, so planning PRs need no review. The change:
+- **Planning goes through a PR too.** Branch it as `plan/<area>-<topic>` or `<ITEM-ID>-<slug>`, start the title with the item's ID, and edit only your own area's items (mark anything for another owner `Proposed`, as before).
+- **A planning-only PR needs no approval.** Its author squash-merges it once the required checks pass. A PR that also changes code follows the code rules (one approval, amendment B).
+- **No after-the-fact check is needed.** OPS-T13's workflow for direct code pushes (its criterion 4) is replaced by the ruleset, which rejects every direct push.
+- **Squash-only and branch deletion come from the ruleset and the merge command.** The ruleset allows only squash merges into `main`, and agents merge with `gh pr merge --squash --delete-branch`. Turning off merge commits and rebases repository-wide, the PR-title default and automatic branch deletion are optional settings for the repository owner, not required (OPS-T13 criterion 5 as amended).
+Accepted by: Ryan Fusco (2026-12-09). Accepted by: Graham Cohick (2026-12-09, Ryan Fusco answering for him per the team's proxy arrangement). Luke Campbell (2026-12-09, reported by Ryan Fusco): the ruleset he applied is this amendment's rule; he may object on its PR.
+
 Decision:
 - **Start from the latest, every time.** Before starting any work, including each new agent session, fetch and compare with `origin/main`. Bring in new commits before writing anything, and reread any that touch the task, interface, or files you're about to change. This rule exists because the JDM-T12 branch was built on a stale `main` (see Context). `.githooks/check-latest.sh` automates it: Claude Code runs it at session start and on prompts, other agents run it first, and the git hooks (`git config core.hooksPath .githooks`, once per clone) block a commit on a stale `main`.
 - **What counts as code:** anything under `services/`, `libs/`, `web/`, `infra/`, `.github/`, `.githooks/`, or `.claude/`, and any test, Dockerfile, or dependency file wherever it is. Everything else is planning and docs: `planning/`, the root `AGENTS.md` and `CLAUDE.md`, and the root `README.md`.
 - **Code lands only through a pull request.** Nobody pushes code to `main` directly, including the repository owner and agents. A PR may also change planning files, for example to update a task's status.
-- **Planning may be committed straight to `main`:**
-  - Pull first, keep each commit to one logical change, start the message with the item's ID, and push the same day.
+- **Planning goes through a pull request too (amendment E), with no review required:**
+  - Pull first, keep each PR to one logical change, start the title with the item's ID, and merge it the same day once checks pass.
   - Edit only your own area's items, and record anything that concerns another owner as `Proposed`.
-  - Opening a `plan/<area>-<topic>` PR is still allowed when you want someone to review your text before it lands.
+  - Ask for a review on the PR when you want someone to check your text before it lands.
 - **Branch names for code:** `<TASK-ID>-<short-slug>` (for example `EB-T04-jakes-resume-entries`), or `fix/<issue-number>-<short-slug>` for a Phase 4 or Phase 6 issue. One task per branch. Merge or rebase `main` into it often, and push local commits the same day, so nobody builds on a stale `main`.
 - **Commit messages** start with the task or decision ID: `EB-T04: parse Jake's Resume entries`, `OPS-016: propose git workflow`. A co-author trailer for an AI tool is up to the author.
 - **Pull requests:**
@@ -370,7 +377,7 @@ Alternatives:
 - Git LFS for the large catalogs. Rejected: it adds a tool and a storage quota for files that are generated anyway.
 
 Consequences:
-- **GitHub can't require pull requests for some paths only.** Branch protection's "require a pull request" applies to every push to `main`, planning included, so OPS-T13 doesn't turn it on. The rule for code is kept by agreement, and checked after the fact by a workflow that flags any push to `main` that changes code without a merged PR (OPS-T13).
+- **GitHub can't require pull requests for some paths only.** Branch protection's "require a pull request" applies to every push to `main`, planning included. Since amendment E it is on (the `Protect main` ruleset), so planning goes through PRs as well, without a required review.
 - OPS-T13 adds the template, CODEOWNERS, the after-the-fact check, and repository settings. Luke Campbell, as the repository owner, applies the GitHub settings.
 - The repository's `AGENTS.md` gets a "Git workflow" section that summarizes this decision for agents.
 - **The JDM-T12 code** was merged as PR #2 (2026-12-02) without a review, before this decision was in force. Under this decision, its shared-folder files (`libs/froop_keys/`, `infra/envs/dev/`, and `.github/workflows/discovery.yml`) still need every owner's review. JDM-Q09 and JDM-Q10 cover that review.

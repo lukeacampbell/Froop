@@ -114,7 +114,7 @@ Covers: OPS-T14 (criteria 1 to 7), OPS-T15 (criteria 1 to 6)
 Type: e2e (the script's own unit tests run against moto and fakes)
 Preconditions: dev deployed; the `froop-dev` environment approves the smoke role; Bedrock cap headroom above the configured amount
 Steps: start `smoke.yml` by hand; it runs `SYS-TC-02` to `SYS-TC-11` with a throwaway user, then the read-only plan (`OPS-TC-12`)
-Expected: a pass or fail line per step and a run summary with no secrets; the throwaway user and everything under its `sub` (except TTL items) are gone afterwards, even when a step fails; the plan shows no changes.
+Expected: a pass or fail line per step and a run summary with no secrets; the throwaway user and everything under its `sub` (except TTL items) are gone afterwards, even when a step fails; the plan shows no changes. Run 48212700931 (2026-12-09, by hand) passed every step and the no-drift plan; Status stays Not Run until OPS-T15 is Done (the `froop-dev` reviewer, AWS-13).
 Status: Not Run
 
 ### OPS-TC-15: Realistic-size limits

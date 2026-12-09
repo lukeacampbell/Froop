@@ -5,7 +5,7 @@
 
 **Phase 2: Implementation** (see [planning/AGENTS.md](planning/AGENTS.md)) · **Due 2026-12-09** · Updated 2026-12-09
 
-**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08). A scripted smoke run (OPS-T14, `scripts/smoke_dev.py`) passed live on dev on 2026-12-08, including regeneration (JDM-T09 Done) and a DLQ redrive; the log privacy scan (OPS-T17) found nothing; the limits check (OPS-T16, Done) runs inside the smoke run and shows every stored posting fits (0 of 362 over the bound). The hourly discovery, Matcher recovery and digest schedules are on (AWS-36, 2026-12-08). Since #134 (OPS-Q16, deployed 2026-12-09) the API sends regeneration requests at once: a live regeneration finished in 5 s with no recovery run. An instant-mode email was sent once live (AWS-42); the daily digest's live send waits for the 2026-12-09 13:00 UTC window. The smoke run now also drives the dashboard in a headless browser (OPS-T19, Done): five screens and the PDF link, no console error or failed request.
+**Where we are:** Everything is deployed to dev, and the live smoke test (2026-12-07 night) proves sign-in, upload and parse (AWS-38), the Renderer's one-page PDF behind a signed CloudFront link (AWS-41), the daily digest email, sent once (AWS-42), and bank deletion. EB-T07, DEL-T07 and WEB-T04 are Done. The account has no Bedrock quota (0 tokens per day for every model), so the Matcher ranks by keyword instead: JDM-017 Option A (keyword ranking, `JDM-T14`, #122, Done) is switched on in dev (2026-12-08, `MATCHER_RANKER=lexical`), and a live keyword-ranked match is proven (AWS-40 Done: 3 matches, ranked `lexical_v1`, rendered). Every Phase 3 test plan is approved by its owners (2026-12-08). A scripted smoke run (OPS-T14, `scripts/smoke_dev.py`) passed live on dev on 2026-12-08, including regeneration (JDM-T09 Done) and a DLQ redrive; the log privacy scan (OPS-T17) found nothing; the limits check (OPS-T16, Done) runs inside the smoke run and shows every stored posting fits (0 of 362 over the bound). The hourly discovery, Matcher recovery and digest schedules are on (AWS-36, 2026-12-08). Since #134 (OPS-Q16, deployed 2026-12-09) the API sends regeneration requests at once: a live regeneration finished in 5 s with no recovery run. An instant-mode email was sent once live (AWS-42); the daily digest's live send waits for the 2026-12-09 13:00 UTC window. The smoke run now also drives the dashboard in a headless browser (OPS-T19, Done): five screens and the PDF link, no console error or failed request. The smoke workflow runs on GitHub (AWS-51 Done, run 48212700931: every step and a no-drift plan); OPS-T15 waits only on Luke's `froop-dev` reviewer (AWS-13).
 
 **Tasks** (from each area's `implementation-plan.md`)
 
@@ -28,18 +28,19 @@ Many "In progress" tasks have their code merged and wait only on a deployed chec
 | Stage | Done | In progress | Blocked |
 |---|---|---|---|
 | Account and manual steps | 10/12 | 2 | 0 |
-| GitHub settings | 3/6 | 1 | 0 |
+| GitHub settings | 4/6 | 1 | 0 |
 | Code merged before first apply | 9/9 | 0 | 0 |
 | Terraform applies | 11/11 | 0 | 0 |
 | End-to-end smoke test | 6/7 | 1 | 0 |
 | Blockers and risks resolved | 6/7 | 0 | 1 |
-| **Total** | **45/52** | **4** | **1** |
+| **Total** | **46/52** | **4** | **1** |
 
 **Blocking the demo**
 
 | Blocker | Owner | Unblocks |
 |---|---|---|
 | Make `ci.yml` a required check on `main` | Luke | OPS-T06 and OPS-T13 Done |
+| Add the `froop-dev` environment's required reviewer (AWS-13) | Luke | OPS-T15 Done |
 <!-- project-status:end -->
 
 How Froop is tested, layer by layer, and the draft Phase 3 test plans: [planning/testing/AGENTS.md](planning/testing/AGENTS.md).

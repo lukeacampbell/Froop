@@ -1,5 +1,18 @@
 # Froop
 
+**Froop finds new internship postings and builds a tailored one-page LaTeX resume for each match, using only the student's own words.** A student uploads one LaTeX resume; Froop splits it into a verbatim *experience bank*, checks the Jobicy engineering feed every hour, ranks the student's existing bullets for each posting that passes their filters, and emails a one-page PDF. No resume text is ever rewritten or generated.
+
+Serverless on AWS (Lambda, DynamoDB, S3, SQS, EventBridge Scheduler, Bedrock, SES, Cognito, API Gateway, CloudFront), deployed with Terraform and GitHub Actions. A CS 1660 group project by Luke Campbell, Ryan Fusco, and Graham Cohick.
+
+| Read this | For |
+|---|---|
+| [Final architecture (RFC 0001, as built)](planning/architecture/revised-rfc/Froop_final_architecture.md) | The whole system, with component, flow, data, and CI/CD diagrams |
+| [Revised RFC](planning/architecture/revised-rfc/Froop_revised_architecture.md) | The decision history (Change Log) behind it |
+| [planning/](planning/) | What each area builds, why, and how we know it works |
+| [Deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md) · [infra/README.md](infra/README.md) · [infra/RUNBOOK.md](infra/RUNBOOK.md) | The AWS rollout and how to operate dev |
+| [planning/testing/AGENTS.md](planning/testing/AGENTS.md) | How Froop is tested, layer by layer |
+| [AGENTS.md](AGENTS.md) | How to work in this repository (humans and agents) |
+
 <!-- project-status:start -->
 ## Project status
 
@@ -42,9 +55,68 @@ The deploy totals exclude the teardown (AWS-50), Deferred with OPS-T12. AWS-42 w
 Done (AWS-16). Every change, planning included, goes through a PR (OPS-016 amendment E): the main ruleset requires eight CI checks and squash merges, and planning-only PRs need no approval. Ryan reviews deployments to `froop-dev`. Optional for Luke: turn off merge commits and rebases repository-wide.
 <!-- project-status:end -->
 
-How Froop is tested, layer by layer, and the draft Phase 3 test plans: [planning/testing/AGENTS.md](planning/testing/AGENTS.md).
+## Architecture
 
-Froop finds internship postings from the Jobicy feed and builds a tailored one-page LaTeX resume for each match, using only the student's own words. The design lives in [planning/](planning/); the AWS rollout is tracked in the [deploy tracker](planning/architecture/build-and-operation/aws-deploy-tracker.md). For the local Jobicy collector, see [services/scraper/README.md](services/scraper/README.md); for the infrastructure, see [infra/README.md](infra/README.md).
+```mermaid
+flowchart LR
+  student(["Student"])
+  subgraph web["Web app and API"]
+    cognito["Cognito"]
+    cf["CloudFront + S3<br/>React dashboard"]
+    api["API Gateway → API Lambda"]
+  end
+  subgraph bank["Experience bank"]
+    uploads[("S3 uploads/")]
+    parser["Parser Lambda"]
+  end
+  subgraph jdm["Discovery and matching"]
+    sched["EventBridge Scheduler"]
+    scraper["Scraper Lambda"]
+    jobicy(["Jobicy feed"])
+    matcher["Matcher Lambda"]
+  end
+  subgraph del["Delivery"]
+    renderer["Renderer Lambda (TeX)"]
+    resumes[("S3 resume/")]
+    notifier["Notifier Lambda"]
+    ses["SES"]
+  end
+  ddb[("DynamoDB<br/>single table")]
+
+  student --> cognito
+  student --> cf
+  student --> api --> ddb
+  student -- "presigned .tex upload" --> uploads --> parser --> ddb
+  sched -- hourly --> scraper -- fetch --> jobicy
+  scraper -- new postings --> ddb
+  sched -- recovery --> matcher
+  ddb -. pending postings .-> matcher
+  matcher -- "SQS render" --> renderer --> resumes
+  renderer -- instant --> notifier
+  sched -- digests --> notifier --> ses --> student
+  cf -- signed links --> resumes
+```
+
+1. **Upload:** the dashboard gets a presigned POST from the API; the `.tex` file lands in S3 and the parser stores each role, bullet, and skill verbatim in DynamoDB.
+2. **Discover:** every hour the scraper reads new Jobicy postings through an SQS queue and writes each one once.
+3. **Match:** the Matcher fans each new posting out to subscribed students, filters by their settings, and ranks their bank items (keyword ranking in dev; Bedrock when quota allows).
+4. **Render and deliver:** the Renderer compiles a one-page PDF into S3; the Notifier sends it at once or in an hourly or daily digest through SES. The dashboard shows every match with a signed CloudFront link.
+
+Every queue has a dead-letter queue and an alarm, and every step is idempotent. Details, sequence diagrams, and the data model: [final architecture](planning/architecture/revised-rfc/Froop_final_architecture.md).
+
+## Repository layout
+
+| Folder | Holds | Owner |
+|---|---|---|
+| `web/` | React dashboard (Vite, TypeScript) | Graham Cohick |
+| `services/api/` | API Lambda (FastAPI + Mangum) | Graham Cohick |
+| `services/parser/`, `libs/experience_bank/` | Resume parser and the experience-bank package | Ryan Fusco |
+| `services/renderer/`, `services/notifier/` | One-page PDF rendering and email delivery | Ryan Fusco |
+| `services/scraper/`, `services/matcher/`, `libs/froop_budget/` | Jobicy discovery, matching and ranking, Bedrock budget | Luke Campbell |
+| `libs/froop_keys/`, `libs/froop_logging/`, `libs/froop_runtime/` | DynamoDB keys and test table, JSON logs and metrics, shared base image | Shared |
+| `infra/` | Terraform: `bootstrap/`, `modules/{data,app,resumes,ingestion,ops}`, `envs/dev` | Shared |
+| `scripts/` | Test runner, image builds, live smoke test, CI checks | Shared |
+| `planning/` | Architecture, decisions, implementation plans, test plans | Each area |
 
 ## Running the unit tests
 

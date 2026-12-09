@@ -42,8 +42,8 @@ Covers: OPS-T06 (criteria 1 to 5)
 Type: integration
 Preconditions: none
 Steps: `scripts/test_workflows.py`; CI `lint`, `unit-tests`, `web`, `terraform`, `terraform-plan`, `images`, `renderer-tex-tests`; `deploy.yml` refuses a plan with deletes
-Expected: pass. In Progress: `ci.yml` is not yet a required check on `main`.
-Status: Not Run
+Expected: pass. Passed 2026-12-09: the CI jobs pass on every PR and on `main`, and the Protect main ruleset requires them (#142).
+Status: Pass
 
 ### OPS-TC-06: Logging helper and EMF metrics
 Covers: OPS-T08 (criteria 1 to 4), OPS-I04
@@ -98,8 +98,8 @@ Covers: OPS-T03, OPS-T06
 Type: e2e
 Preconditions: a finished `deploy.yml` run
 Steps: the read-only `terraform plan` for dev
-Expected: no changes. Scripted into OPS-T15's after-deploy step.
-Status: Not Run
+Expected: no changes. Scripted into OPS-T15's after-deploy step. Passed 2026-12-09: smoke run 48212700931 waited for the Deploy of 568b9c8, then `PASS plan: dev has no drift`.
+Status: Pass
 
 ### OPS-TC-13: Alarms and the dashboard fire and read correctly
 Covers: OPS-T08 (criteria 1 to 4)
@@ -114,8 +114,8 @@ Covers: OPS-T14 (criteria 1 to 7), OPS-T15 (criteria 1 to 6)
 Type: e2e (the script's own unit tests run against moto and fakes)
 Preconditions: dev deployed; the `froop-dev` environment approves the smoke role; Bedrock cap headroom above the configured amount
 Steps: start `smoke.yml` by hand; it runs `SYS-TC-02` to `SYS-TC-11` with a throwaway user, then the read-only plan (`OPS-TC-12`)
-Expected: a pass or fail line per step and a run summary with no secrets; the throwaway user and everything under its `sub` (except TTL items) are gone afterwards, even when a step fails; the plan shows no changes. Run 48212700931 (2026-12-09, by hand) passed every step and the no-drift plan; Status stays Not Run until OPS-T15 is Done (the `froop-dev` reviewer, AWS-13).
-Status: Not Run
+Expected: a pass or fail line per step and a run summary with no secrets; the throwaway user and everything under its `sub` (except TTL items) are gone afterwards, even when a step fails; the plan shows no changes. Run 48212700931 (2026-12-09, by hand) passed every step and the no-drift plan; OPS-T15 Done 2026-12-09 (AWS-13).
+Status: Pass
 
 ### OPS-TC-15: Realistic-size limits
 Covers: OPS-T16 (criteria 1 to 4)

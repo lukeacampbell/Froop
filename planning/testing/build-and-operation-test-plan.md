@@ -146,5 +146,5 @@ Covers: OPS-T19 (criteria 1 to 3)
 Type: e2e
 Preconditions: OPS-T14's throwaway user; OPS-T15's workflow
 Steps: `SYS-TC-20` in a headless browser: sign in, open the Resume, Sources, Matches, Match and Settings screens, follow a PDF link
-Expected: no console error and no failed request; it runs only from the smoke workflow, never on a pull request.
-Status: Not Run
+Expected: no console error and no failed request; it runs only from the smoke workflow, never on a pull request. Passed 2026-12-09 on dev (local run of the smoke with `SMOKE_BROWSER=1`): 5 screens and the PDF link, no console error or failed request.
+Status: Pass

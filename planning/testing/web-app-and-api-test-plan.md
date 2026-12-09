@@ -136,5 +136,5 @@ Covers: WEB-T11 to WEB-T15
 Type: e2e
 Preconditions: dev deployed; a test user (OPS-T14)
 Steps: sign in, open Resume, Sources, Matches, Settings in a headless browser
-Expected: no console errors; each screen renders. After the demo (OPS-T19).
-Status: Not Run
+Expected: no console errors; each screen renders. After the demo (OPS-T19). Passed 2026-12-09 on dev through OPS-T19.
+Status: Pass

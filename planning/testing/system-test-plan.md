@@ -170,8 +170,8 @@ Covers: WEB-T11 to WEB-T15, WEB-TC-15
 Type: e2e
 Preconditions: SYS-TC-01; OPS-T19
 Steps: headless browser signs in, visits every screen, opens a PDF link
-Expected: no console errors. After the demo.
-Status: Not Run
+Expected: no console errors. After the demo. Passed 2026-12-09 on dev through OPS-T19 (`scripts/dashboard_smoke.py`).
+Status: Pass
 
 ## Coverage gaps to carry to Phase 3 review
 

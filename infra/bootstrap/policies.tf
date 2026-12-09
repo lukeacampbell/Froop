@@ -233,9 +233,18 @@ data "aws_iam_policy_document" "smoke" {
     resources = ["arn:aws:sqs:${local.region}:${local.account}:froop-dev-*-dlq"]
   }
   statement {
-    sid       = "NeverTheKeyOrIam"
-    effect    = "Deny"
-    actions   = ["secretsmanager:GetSecretValue", "iam:*", "sts:AssumeRole"]
+    # OPS-T14 criterion 4: StartMessageMoveTask needs send permission on the destination queue.
+    sid       = "RedriveIntoTheMatchQueue"
+    actions   = ["sqs:SendMessage"]
+    resources = ["arn:aws:sqs:${local.region}:${local.account}:froop-dev-match"]
+  }
+  statement {
+    # The read-only plan (OPS-TC-12) reads IAM (GetRole, ListRolePolicies...), so only IAM writes are denied.
+    sid    = "NeverTheKeyOrIamWrites"
+    effect = "Deny"
+    actions = ["secretsmanager:GetSecretValue", "sts:AssumeRole", "iam:Create*", "iam:Delete*", "iam:Put*",
+      "iam:Attach*", "iam:Detach*", "iam:Update*", "iam:Add*", "iam:Remove*", "iam:Set*", "iam:Tag*",
+    "iam:Untag*", "iam:Upload*", "iam:Change*", "iam:Enable*", "iam:Deactivate*", "iam:Reset*", "iam:Resync*", "iam:PassRole"]
     resources = ["*"]
   }
   statement {

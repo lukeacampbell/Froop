@@ -247,6 +247,7 @@ def size_report(over=0, postings=362):
 def run(aws, dev, fake, **kw):
     lines, clock = [], Clock()
     kw.setdefault("size_check", lambda smoke: size_report())
+    kw.setdefault("browser", lambda url, user, password, posting_key: "6 screens with no console error")
     smoke = sd.Smoke(aws, fake, dev, out=lines.append, sleep=clock.sleep, clock=clock, **kw)
     return smoke.run(), lines, smoke
 
@@ -255,7 +256,7 @@ def test_ops_t14_criteria_1_and_4_every_step_passes_and_prints_one_line_each(wor
     aws, dev, fake = world
     ok, lines, _ = run(aws, dev, fake)
     assert ok, lines
-    assert [line.split(" ", 1)[0] for line in lines] == ["PASS"] * 14
+    assert [line.split(" ", 1)[0] for line in lines] == ["PASS"] * 15
     assert any("two invokes complete" in line for line in lines)
     assert any("generation 1 -> 2, request released, earlier PDF kept, no email" in line for line in lines)
     assert any("one page; unsigned URL refused (403)" in line for line in lines)
@@ -445,4 +446,32 @@ def test_ops_t16_criterion_4_too_many_oversize_postings_fail_the_run_and_still_c
     ok, lines, _ = run(aws, dev, fake, size_check=lambda smoke: size_report(over=40), size_threshold=0.05)
     assert not ok
     assert any(x.startswith("FAIL postings fit the Matcher limits") and "40 of 362" in x for x in lines)
+    assert lines[-1].startswith("PASS cleanup")
+
+
+def test_ops_t19_criterion_2_without_smoke_browser_the_browser_step_is_skipped(world):
+    aws, dev, fake = world
+    ok, lines, _ = run(aws, dev, fake, browser=None)
+    assert ok and any(line.startswith("SKIP dashboard in a browser") for line in lines)
+
+
+def test_ops_t19_criterion_1_the_browser_gets_the_throwaway_student_and_its_match(world):
+    aws, dev, fake = world
+    seen = []
+    ok, lines, smoke = run(aws, dev, fake, browser=lambda *args: seen.append(args) or "fine")
+    assert ok and len(seen) == 1
+    url, user, password, posting_key = seen[0]
+    assert (url, user, posting_key) == (dev.redirect_uri, dev.email, "jobicy.42") and password
+    assert not any(password in line for line in lines)
+
+
+def test_ops_t19_criterion_2_a_browser_problem_fails_the_run_and_still_cleans_up(world):
+    import dashboard_smoke
+    aws, dev, fake = world
+
+    def broken(*args):
+        raise dashboard_smoke.BrowserSmokeFailed("the Sources screen: console error")
+    ok, lines, _ = run(aws, dev, fake, browser=broken)
+    assert not ok
+    assert "FAIL dashboard in a browser (SYS-TC-20, OPS-T19): the Sources screen: console error" in lines
     assert lines[-1].startswith("PASS cleanup")

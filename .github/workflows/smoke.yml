@@ -4,6 +4,7 @@
 # student and sends one digest email). It never runs on a pull request.
 # Criterion 2: AWS only through OIDC, as froop-github-smoke (infra/bootstrap), which trusts only the
 # froop-dev environment; the environment's reviewer approves each run. No key or secret is stored.
+# OPS-T19: the smoke steps include the dashboard in a headless browser (SMOKE_BROWSER).
 # Criterion 5: the run summary has the date and one line per step, and no secrets; a person copies it
 # to the tracker rows AWS-38 to AWS-43.
 name: Smoke
@@ -57,9 +58,12 @@ jobs:
         env:
           # The verified sandbox address that receives the digest, from the froop-dev environment.
           SMOKE_EMAIL: ${{ vars.SMOKE_EMAIL }}
+          # OPS-T19: the dashboard in headless Chromium. Only this workflow turns it on, never a pull request.
+          SMOKE_BROWSER: '1'
         run: |
           set -euo pipefail
-          python -m pip install -q -r requirements-dev.txt
+          python -m pip install -q -r requirements-dev.txt playwright==1.65.3
+          python -m playwright install --with-deps chromium
           python scripts/smoke_dev.py | tee smoke.txt
       - uses: hashicorp/setup-terraform@v3
         if: always() && steps.smoke.outcome != 'skipped'

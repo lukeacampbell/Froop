@@ -31,12 +31,12 @@ Owner: Graham Cohick (chosen 2026-12-08). Five-minute presenter notes. Any teamm
 7. **4:00–5:00** Behind the scenes: the CloudWatch dashboard, and a Deploy run that built and published the page being shown (the served `version.json` names the commit).
 
 **If something fails live**
-- Sign-in or the API is down: describe the verified sign-in, parse, and signed-PDF results from the [deploy tracker](architecture/build-and-operation/aws-deploy-tracker.md) (AWS-37, AWS-38, AWS-41).
+- Sign-in or the API is down: describe the verified sign-in, parse, and signed-PDF results from the [deploy tracker](architecture/build-and-operation/aws-deploy-tracker.md) (AWS-37, AWS-38, AWS-41), or show the latest Smoke workflow run, whose browser step opens these same five screens and the PDF (OPS-T19).
 - The live upload is slow to parse: switch to the bank uploaded the day before.
 - No new match appears: use the matches made beforehand; ranking is by keyword because the account has no Bedrock quota (Luke's Challenges section explains it).
 
 **Leave out**
-- Keep regeneration for questions. The live smoke test took a match from generation 1 to 2, retained its earlier PDF and sent no extra email (JDM-T09, SYS-TC-09).
+- Keep regeneration for questions. The live smoke test took a match from generation 1 to 2, retained its earlier PDF and sent no extra email (JDM-T09, SYS-TC-09). Since #134 (OPS-Q16, 2026-12-09) a regeneration finishes in seconds, so it can be shown live if asked.
 - Deleting the experience bank on stage: it works (AWS-43), but it removes the demo data.
 
 **Handoff to Luke:** “You’ve seen how the student gets a tailored PDF. Luke will show how we kept discovery affordable and made ranking work with the quota we had.”

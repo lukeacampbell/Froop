@@ -102,8 +102,8 @@ Covers: JDM-T06, JDM-T10, OPS-I05 amendment A
 Type: e2e
 Preconditions: a handful of real-sized postings (fetched through the fake-free adapter once, stored as synthetic fixtures with no real company text kept in git)
 Steps: read the Matcher's deployed limits (`MATCHER_MAX_INPUT_TOKENS` and the output limit) from its configuration; run the postings; count rejections by reason
-Expected: the case reads the deployed values and does not hard-code them. Note: dev's 8000/1500 were raised to 48000/4096 by PR #119 (deployed 2026-12-07); with 8000 plus the byte-count fallback most real postings are rejected, which this case must catch. After the raise, typical postings pass. Offline twin: `JDM-TC-17`. Run read-only on dev 2026-12-08 through `scripts/limits_live.py` (OPS-T16, which OPS-T14's smoke run calls): 0 of 362 stored postings over the 48000 input bound, no recorded size rejections; stays Not Run until JDM-T06 (its other covered task) is Done.
-Status: Not Run
+Expected: the case reads the deployed values and does not hard-code them. Note: dev's 8000/1500 were raised to 48000/4096 by PR #119 (deployed 2026-12-07); with 8000 plus the byte-count fallback most real postings are rejected, which this case must catch. After the raise, typical postings pass. Offline twin: `JDM-TC-17`. Run read-only on dev 2026-12-08 through `scripts/limits_live.py` (OPS-T16, which OPS-T14's smoke run calls): 0 of 362 stored postings over the 48000 input bound, no recorded size rejections; JDM-T06 Done 2026-12-09.
+Status: Pass
 
 ### SYS-TC-13: Real-sized resume through the parser on dev
 Covers: EB-T03, EB-T04, EB-T06, WEB-T06

@@ -525,6 +525,7 @@ Answered: OPS-Q11 (OPS-012), OPS-Q01 (OPS-001), OPS-Q02 (OPS-002), OPS-Q03 (OPS-
   - Owner: Graham Cohick (`infra/modules/app`, the API), with build-and-operation (`infra/envs/dev`)
   - Blocks: nothing; regeneration works through recovery (verified live 2026-12-08, JDM-T09 note)
   - *Implemented on branch `OPS-Q16-dev-match-queue` (2026-12-08, Ryan Fusco's agent): two lines in `infra/envs/dev/main.tf`; `module.ingestion` already outputs the ARN, and `froop-boundary` already allows `sqs:SendMessage`. Graham Cohick accepted the answer (0671eba), so PR #134 is ready. It is resolved once #134 merges and dev deploys it.*
+  - *Resolved (2026-12-09, Ryan Fusco's agent): #134 merged and deployed (Deploy run 48202868869); the API has `MATCH_QUEUE_URL`, and a live regeneration with no recovery invoke finished in 5 s.*
 - **OPS-Q07: Are the RFC-derived Requirements Intake rows right?** Luke Campbell and Graham Cohick need to confirm the rows for their areas.
   - *Graham Cohick confirms the `web-app-and-api` row (2026-11-18), as revised from WEB-001 to WEB-011. Its regeneration queue is pending WEB-Q03. Luke confirms his amended row in OPS-I05 (2026-11-21).*
   - *Ryan Fusco confirms the `experience-bank` and `delivery` rows and his part of the shared `database` and `all` rows (2026-12-07). Luke Campbell updated the `job-discovery-and-matching` row for deployed Jobicy discovery and confirmed the `database` and `all` rows (2026-12-07).*
